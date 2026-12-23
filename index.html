@@ -476,6 +476,8 @@ h1 {
   const libere = (im) => { if (im && im.close) im.close(); };
   // par image : les téléchargements en cours (pour pouvoir les abandonner) et le nombre d'échecs de suite
   const enCours = {}, relances = {};
+  // les fichiers abandonnés en route (fichier vers nom de l'image), et ceux qu'on reprend en tâche de fond (voir reprend)
+  const abandonnes = new Map(), fond = new Map();
   // après le premier affichage, une image est lue par fetch puis décodée par createImageBitmap sur le fichier : une seule
   // fois, hors du fil principal. Sans ces outils (vieux Safari) ou en fichier local (fetch n'y marche pas) : un élément image
   let parBlob = !!(window.fetch && window.createImageBitmap && window.AbortController) && location.protocol !== 'file:';
@@ -508,12 +510,12 @@ h1 {
     // peut abandonner le téléchargement. Priorité basse, comme avant avec les éléments image
     if (parBlob && scene.classList.contains('pret')) {
       const ac = new AbortController();
-      (enCours[nom] = enCours[nom] || new Set()).add(ac);
+      (enCours[nom] = enCours[nom] || new Map()).set(ac, src);
       fetch(src, { signal: ac.signal, priority: 'low' })
         .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status))))
         .then((b) => createImageBitmap(b).catch((e) => { parBlob = false; throw e; }))  // refusé : la suite passe par l'élément image
         .then(garde, echec)
-        .finally(() => { if (enCours[nom]) enCours[nom].delete(ac); });
+        .finally(() => { if (enCours[nom]) enCours[nom].delete(ac); reprend(); });
       return;
     }
     // avant (le petit ciel, le petit château et le halo) ou sans fetch : un élément image (il reprend le préchargement du
@@ -527,6 +529,20 @@ h1 {
     };
     im.onerror = echec;
     im.src = src;
+  }
+  // un fichier abandonné en route (saut du plan) est redemandé quand plus rien d'autre n'est en route, sans être décodé :
+  // il finit dans le cache du navigateur, et revenir à l'endroit quitté ne repart pas de zéro. Dès que de vraies demandes
+  // partent ailleurs, prepare() l'abandonne à nouveau
+  const enRoute = () => Object.values(enCours).some((m) => m.size);
+  function reprend() {
+    if (enRoute()) return;
+    for (const [src, nom] of abandonnes) {
+      const ac = new AbortController();
+      fond.set(src, { ac, nom });
+      fetch(src, { signal: ac.signal, priority: 'low' }).then((r) => r.blob())
+        .then(() => { const f = fond.get(src); if (f && f.ac === ac) fond.delete(src); }, () => {});
+    }
+    abandonnes.clear();
   }
   function pret() {
     if (pretes.ciel && pretes.chateau && !scene.classList.contains('pret')) {
@@ -579,7 +595,10 @@ h1 {
     for (const n of Object.keys(pretes)) if (!garder.has(n)) { libere(pretes[n].im); delete pretes[n]; delete voulues[n]; }
     for (const n of Object.keys(voulues)) if (!garder.has(n)) delete voulues[n];
     // ce qui est encore en route pour une image oubliée est abandonné : le réseau va aux images du nouvel endroit
-    for (const n of Object.keys(enCours)) if (!garder.has(n)) { for (const ac of enCours[n]) ac.abort(); delete enCours[n]; }
+    for (const n of Object.keys(enCours)) if (!garder.has(n)) { for (const [ac, src] of enCours[n]) { ac.abort(); abandonnes.set(src, n); } delete enCours[n]; }
+    // pareil pour ce qui est repris en tâche de fond, si de vraies demandes sont en route
+    if (enRoute()) for (const [src, f] of fond) if (!garder.has(f.nom)) { f.ac.abort(); fond.delete(src); abandonnes.set(src, f.nom); }
+    for (const [src, n] of abandonnes) if (garder.has(n)) abandonnes.delete(src);
   }
 
   // la brume : du bruit calculé une fois, en bandes qu'on répète à l'infini vers la droite
@@ -1288,7 +1307,8 @@ h1 {
     const petit = etroit.matches, { dessus, h, eh, pb, mh, mb, libre } = cadre(cle.el || cle);
     let y = dessus + h / 2 - vh * (petit ? 0.58 : 0.5);
     if (h <= libre) y = borne(y, dessus + h - (vh - mb), dessus - mh);
-    else if (h <= pb - eh) y = dessus - (eh + pb - h) / 2;
+    // à peine plus haut que la place (de moins de 24 px) : un seul arrêt, au milieu, seule la marge intérieure du bloc déborde
+    else if (h <= pb - eh + 24) y = dessus - (eh + pb - h) / 2;
     else y = dessus - mh + (cle.k || 0) * (h - libre);
     return borne(y, 0, max);
   }
@@ -1398,9 +1418,12 @@ h1 {
     const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : 0;
     if (t - dernierCran > 240 || (d && cranPris && Math.sign(d) !== cranPris && Math.abs(d) >= 4)) cranPris = 0;
     dernierCran = t;
-    const franc = e.deltaMode !== 0 || (Math.abs(d) >= 50 && Math.abs(d) >= Math.abs(dPrec));
+    // un cran franc vaut 1 à 1,5 fois le précédent : deux événements d'inertie que le navigateur a fusionnés (une image
+    // ratée) font près de deux fois le précédent, ce n'est pas un cran
+    const franc = e.deltaMode !== 0 || (Math.abs(d) >= 50 && Math.abs(d) >= Math.abs(dPrec) && Math.abs(d) <= 1.5 * Math.abs(dPrec));
     dPrec = d;
-    if (!d || (cranPris && !franc)) return;
+    // animations réduites : le saut est immédiat, aucun trajet n'absorbe la suite du geste : un geste, un arrêt
+    if (!d || (cranPris && (!franc || reduit))) return;
     cranPris = Math.sign(d);
     pas(cranPris);
   }, { passive: false });
@@ -1448,12 +1471,14 @@ h1 {
   // Tab amène un lien d'un bloc à l'écran à la façon du navigateur : on pose aussitôt le bloc sur son arrêt, celui où le
   // lien se voit en entier, ni sous l'en-tête ni sous le plan (seulement au clavier : un clic sur un lien ne fait rien bouger)
   document.addEventListener('focusin', (e) => {
-    const el = e.target, bloc = el.closest && el.closest('.recit .bloc, .recit .citation, .recit .final');
+    const el = e.target, bloc = el.closest && el.closest('.recit .bloc, .recit .citation, .recit .accueil, .recit .final');
     if (!bloc || bloc === el) return;
     requestAnimationFrame(() => {
       let clavier = true;
       try { clavier = el.matches(':focus-visible'); } catch (_) {}
       if (trajet || !clavier || document.activeElement !== el) return;
+      // un bouton de l'accueil (Maj + Tab depuis le hall) : le navigateur a remonté la page, on la pose sur l'arrêt du haut
+      if (bloc.matches('.accueil')) { if (scrollY > 1) scrollTo(0, 0); return; }
       aJour();
       const z = el.getBoundingClientRect(), c = cadre(bloc), siens = arrets.filter((x) => x.cle === bloc || x.cle.el === bloc);
       const voit = (h, b) => siens.find((x) => z.top - (x.y - scrollY) >= h && z.bottom - (x.y - scrollY) <= b);
