@@ -426,8 +426,7 @@ h1 {
   const LUNE = { x: 0.4196, y: 0.307, r: 0.0352 }; // la lune, dans l'image du ciel
   const BORD_G = 777, BORD_D = 829;                // bord intérieur des falaises, à mi-hauteur (en pixels de chaque moitié)
   const D = { ciel: 40, brumeLoin: 11, chateau: 8, brumeBas: 6.4, brumeMilieu: 4.2, cadre: 2.6, loup: 2.6, epeiste: 2.5, brumeProche: 1.9 };
-  const ZFIN = 4;    // à la fin, le château est vu deux fois plus gros
-  const FIN = 0.78;  // part du chapitre pendant laquelle la caméra avance, ensuite l'iris se ferme sur la porte
+  const IRIS = 0.88; // à partir de là, l'iris se ferme sur la porte, pendant que la caméra avance encore
 
   // la porte : les vues de près (fermée et ouverte) sont la vue de loin agrandie 1,49 fois, posée ici
   const ALIGNE = { x: 441.9, y: 472.6, k: 1 / 1.49 };
@@ -455,13 +454,19 @@ h1 {
 
   const chapitres = [...document.querySelectorAll('.chapitre')].map((el) => ({ el, scene: el.dataset.scene, etage: +el.dataset.etage || 0, a: 0, b: 1 }));
   const N = chapitres.length;
+  const I_PORTE = chapitres.findIndex((c) => c.scene === 'porte'), I_HALL = chapitres.findIndex((c) => c.scene === 'hall');
+  const longueur = (i) => Math.max(1, chapitres[i].b - chapitres[i].a);
 
   // état
   let W = 0, H = 0, dpr = 1, unite = 1, L = null, F = { x: 0, y: 0 }, haut = 0;
   let G = 0, Gs = 0, z = 0, premier = true, temps = 0, raf = 0, tPrec = 0, noirSaut = 0;
-  let visible = true, actif = true, px = 0, py = 0, brumes = null, brumeVisible = 0, chPrep = -1;
+  let visible = true, actif = true, px = 0, py = 0, brumes = null, brumeVisible = 0, chPrep = -1, mesures = 0;
   const pointeur = { x: 0, y: 0, cx: 0, cy: 0 };
   const pretes = {}, voulues = {}, tailleExt = {}, ombres = {};
+  // une image qui vient d'arriver est dessinée une fois en tout petit, cachée sous le fond : la carte graphique la reçoit
+  // tout de suite, au lieu de bloquer une image du trajet la première fois qu'elle apparaît
+  const aChauffer = [];
+  const libere = (im) => { if (im && im.close) im.close(); };
 
   // chargement : la plus petite taille qui suffit, sinon la plus grande
   function charge(nom, besoin) {
@@ -472,12 +477,18 @@ h1 {
     const im = new Image();
     im.decoding = 'async';
     im.onload = () => {
-      const fini = () => {
-        if (!voulues[nom] && !pretes[nom]) return;  // oubliée entre-temps
-        if (!pretes[nom] || pretes[nom].l < l) pretes[nom] = { im, l, t0: (pretes[nom] && pretes[nom].t0) || performance.now() };
-        if (nom === 'battantG' || nom === 'battantD') ombres[nom] = silhouette(im);
+      const garde = (src) => {
+        if ((!voulues[nom] && !pretes[nom]) || (pretes[nom] && pretes[nom].l >= l)) { if (src !== im) libere(src); return; }  // oubliée ou déjà là
+        const avant = pretes[nom];
+        pretes[nom] = { im: src, l, t0: (avant && avant.t0) || performance.now() };
+        if (avant) libere(avant.im);
+        if (nom === 'battantG' || nom === 'battantD') ombres[nom] = silhouette(src);
+        aChauffer.push(nom);
         pret(); demande();
       };
+      // l'image est décodée une bonne fois, hors du fil principal, et gardée telle quelle : sinon le navigateur peut jeter
+      // le décodage et le refaire au moment de la dessiner, ce qui bloque une image du trajet (30 ms et plus)
+      const fini = () => { if (window.createImageBitmap) createImageBitmap(im).then(garde, () => garde(im)); else garde(im); };
       if (im.decode) im.decode().then(fini, fini); else fini();
     };
     im.onerror = () => { if (voulues[nom] === l) voulues[nom] = 0; };
@@ -494,7 +505,7 @@ h1 {
   const apparition = (nom) => { const p = pretes[nom]; return !p ? 0 : reduit ? 1 : Math.min(1, (performance.now() - p.t0) / 420); };
   // la silhouette noire d'un battant, pour l'assombrir quand il tourne
   function silhouette(im) {
-    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
     const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
     return c;
   }
@@ -521,10 +532,17 @@ h1 {
     chPrep = i;
     const garder = new Set(besoins(chapitres[0]).filter((n) => i <= 1));
     const deDebut = scene.classList.contains('pret');
+    // tant que la scène n'est pas prête, on garde le ciel, le château et le halo, même si on arrive au milieu de la page
+    // (lien vers une salle, F5) : c'est leur arrivée qui la rend prête. Ils sont demandés en petite taille dès le début,
+    // et rien d'autre ne part avant : on ne sait pas encore où on va (sur un lien vers une salle, le navigateur n'y descend
+    // qu'après le premier dessin). Dès que la scène est prête, tout le reste est demandé, à la bonne taille
+    if (!deDebut) for (const n of ['ciel', 'chateau', 'halo']) garder.add(n);
     for (let j = Math.max(0, i - 1); j <= Math.min(N - 1, i + 2); j++) for (const n of besoins(chapitres[j])) garder.add(n);
-    for (const n of garder) if (deDebut || EXT.has(n)) charge(n, tailleVoulue(n));
+    if (deDebut) for (const n of garder) charge(n, tailleVoulue(n));
     if (deDebut && i + 3 < N) for (const n of besoins(chapitres[i + 3])) { garder.add(n); charge(n, 0); }
-    for (const n of Object.keys(pretes)) if (!garder.has(n)) { delete pretes[n]; delete voulues[n]; }
+    // la salle encore à l'écran reste en mémoire : quand on descend très vite, l'image (lissée) a du retard sur le défilement
+    for (const n of besoins(chapitres[Math.floor(borne(Gs, 0, N - 1e-6))])) garder.add(n);
+    for (const n of Object.keys(pretes)) if (!garder.has(n)) { libere(pretes[n].im); delete pretes[n]; delete voulues[n]; }
     for (const n of Object.keys(voulues)) if (!garder.has(n)) delete voulues[n];
   }
 
@@ -649,7 +667,7 @@ h1 {
     };
     F = { x: porteX, y: porteY };
     Object.assign(tailleExt, {
-      ciel: cw * 1.12 * dpr, chateau: chW * 2 * dpr, halo: 0, cadreG: L.cadreG.l * 1.6 * dpr,
+      ciel: cw * 1.12 * dpr, chateau: chW * 2.5 * dpr, halo: 0, cadreG: L.cadreG.l * 1.6 * dpr,
       cadreD: L.cadreD.l * 1.6 * dpr, epeiste: el * 1.6 * dpr, loup: ll * 1.6 * dpr,
     });
   }
@@ -758,7 +776,7 @@ h1 {
     const [x, y, k] = pose(r.x, r.y, d);
     const l = r.l * k, h = r.h * k;
     if (x > W || y > H || x + l < 0 || y + h < 0) return;
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha * apparition(nom);  // en fondu si l'image arrive pendant qu'on regarde
     ctx.drawImage(p.im, x, y, l, h);
   }
   function bande(tex, d, yBase, hBase, lBase, vit, alpha) {
@@ -777,20 +795,30 @@ h1 {
       xb += lBase;
     }
   }
+  // la caméra avance vers le château : elle part en douceur, puis garde la même vitesse jusqu'à la porte, sans jamais
+  // s'arrêter. À la fin, le château est vu deux fois et demie plus gros
+  function profondeur(u) {
+    const a = 0.39, b = 0.5, p0 = 2 * Math.PI / 0.78, p1 = 4.25;
+    if (u <= a) return 2 - 2 * Math.cos(Math.PI * u / 0.78);
+    if (u <= b) { const x = u - a; return 2 + p0 * x + (p1 - p0) * x * x / (2 * (b - a)); }
+    return 2 + (p0 + p1) / 2 * (b - a) + p1 * (u - b);
+  }
   function exterieur(u, dt) {
-    z = ZFIN * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, u / FIN)));
+    z = profondeur(u);
     if (!pretes.ciel || !pretes.chateau || !L) return;
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
-    // le ciel et la lueur de la lune
+    // le ciel et la lueur de la lune (en fondu, comme les autres images, s'ils reviennent pendant qu'on regarde)
+    const aCiel = apparition('ciel');
     let [x, y, k] = pose(L.cx, L.cy, D.ciel);
+    ctx.globalAlpha = aCiel;
     ctx.drawImage(pretes.ciel.im, x, y, L.cw * k, L.ch * k);
     const [mx, my, mk] = pose(L.cx + LUNE.x * L.cw, L.cy + LUNE.y * L.ch, D.ciel);
     const mr = LUNE.r * L.cw * mk;
     const halo = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 5);
     halo.addColorStop(0, 'rgba(210,222,255,.2)'); halo.addColorStop(.35, 'rgba(170,190,230,.07)'); halo.addColorStop(1, 'rgba(150,170,220,0)');
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = reduit ? 1 : 0.85 + 0.15 * Math.sin(temps * 0.5);
+    ctx.globalAlpha = (reduit ? 1 : 0.85 + 0.15 * Math.sin(temps * 0.5)) * aCiel;
     ctx.fillStyle = halo;
     ctx.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
     ctx.globalCompositeOperation = 'source-over';
@@ -830,8 +858,9 @@ h1 {
     couche('epeiste', L.ep, D.epeiste, fondu(D.epeiste, 1.2, 1.9));
     if (brumes) bande(brumes.a, D.brumeProche, H * 0.3, H * 0.9, W * 1.5, 24, 0.22);
     ctx.globalAlpha = 1;
-    // arrivés devant le château, l'iris se ferme sur la porte
-    iris(F.x, F.y, 1 - lisse(FIN + 0.04, 1, u));
+    // devant le château, l'iris se ferme de plus en plus vite sur la porte, sans arrêter la caméra
+    const fe = borne((u - IRIS) / (1 - IRIS), 0, 1);
+    iris(F.x, F.y, 1 - fe * fe);
   }
 
   // ---------- la porte ----------
@@ -839,7 +868,7 @@ h1 {
   function battant(nom, boite, sens, th, alpha) {
     const p = pretes[nom];
     if (!p || alpha <= 0.003) return;
-    const im = p.im, iw = im.naturalWidth, ih = im.naturalHeight;
+    const im = p.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
     const [x0, y0, x1, y1] = boite, lb = x1 - x0, gond = sens > 0 ? x0 : x1, n = 32;
     const co = Math.cos(th), si = Math.sin(th);
     const proj = (dd) => { const m = DIST / (DIST - dd * si); return [PORTE_P.x + (gond + sens * dd * co - PORTE_P.x) * m, m]; };
@@ -857,14 +886,20 @@ h1 {
   // la caméra de la porte, dans les pixels de la vue de loin
   function cameraPorte(u) {
     const IL = IMAGES.porteLarge, sc = Math.max(W / IL.l, H / IL.h);
-    const Z = 1 + 0.62 * lisse(0.02, 0.36, u) + 0.16 * lisse(0.32, 0.72, u) + 1.2 * Math.pow(lisse(0.66, 1, u), 1.3);
+    // la caméra arrive déjà lancée (elle avançait dehors, au même rythme), ralentit devant la porte qui s'ouvre,
+    // puis file dans le couloir sans freiner : le hall apparaît pendant qu'elle avance encore
+    const xe = borne(u / 0.36, 0, 1), xc = borne((u - 0.66) / 0.34, 0, 1);
+    const Z = 1 + 0.62 * xe * (0.53 + xe * (1.94 - 1.47 * xe)) + 0.16 * lisse(0.32, 0.72, u) + 1.2 * xc * xc;
     const t = lisse(0, 1, (Z - 1) / 0.49);
     let Cx = mix(IL.l / 2, ALIGNE.x + 1344 * ALIGNE.k, t), Cy = mix(IL.h / 2, ALIGNE.y + 756 * ALIGNE.k, t);
     const vise = lisse(0.5, 1, u);
     Cx = mix(Cx, ALIGNE.x + FUITE_P.x * ALIGNE.k, vise);
     Cy = mix(Cy, ALIGNE.y + FUITE_P.y * ALIGNE.k, vise);
     const s = sc * Z;
-    Cx -= px * W * 0.008 / s; Cy -= py * H * 0.008 / s;
+    // la parallaxe s'efface autour de Z = 1,49 : là, la vue de près remplit juste l'écran et les bornes changent,
+    // vue() la ramènerait alors à zéro d'un coup et l'image sauterait
+    const kp = lisse(0, 0.04, Math.abs(Z - 1.49));
+    Cx -= kp * px * W * 0.008 / s; Cy -= kp * py * H * 0.008 / s;
     const bo = Z < 1.49 ? [0, 0, IL.l, IL.h] : [ALIGNE.x, ALIGNE.y, ALIGNE.x + 2688 * ALIGNE.k, ALIGNE.y + 1512 * ALIGNE.k];
     return { cam: vue(Cx, Cy, s, bo), Z };
   }
@@ -925,26 +960,37 @@ h1 {
       lumiere(0.34 * Math.sin(Math.PI * aO), lx, ly, 0.55);
     }
     const [dx, dy] = versEcran(cam, PORTE_L.x, PORTE_L.y);
-    // on entre : la lumière monte, et le hall apparaît dedans
+    // on entre : la lumière monte, et le hall apparaît dedans ; à la fin, on dessine exactement le début du hall
+    // (ses torches, sa lumière au même endroit, sa poussière), pour que le passage ne se voie pas
     const aH = lisse(0.86, 1, u);
-    if (aH > 0 && pretes.hall) {
-      const ch = cameraSalle('hall', 0, false);
-      poser(ch);
-      ctx.globalAlpha = aH * apparition('hall');
-      ctx.drawImage(pretes.hall.im, 0, 0, IMAGES.hall.l, IMAGES.hall.h);
-      ctx.globalAlpha = 1;
+    let [fx, fy] = versEcran(cam, ALIGNE.x + FUITE_P.x * ALIGNE.k, ALIGNE.y + FUITE_P.y * ALIGNE.k);
+    if (aH > 0) {
+      // le hall arrive déjà en mouvement, au rythme qu'il aura dans son chapitre
+      const ch = cameraSalle('hall', (u - 1) * longueur(I_PORTE) / longueur(I_HALL));
+      if (pretes.hall) {
+        poser(ch);
+        ctx.globalAlpha = aH * apparition('hall');
+        ctx.drawImage(pretes.hall.im, 0, 0, IMAGES.hall.l, IMAGES.hall.h);
+        lumieres('hall', IMAGES.hall, SALLES.hall.chaud, 0, aH * apparition('hall'));
+        ctx.globalAlpha = 1;
+      }
+      const [hx, hy] = versEcran(ch, IMAGES.hall.l * 0.5, IMAGES.hall.h * 0.45);
+      fx = mix(fx, hx, aH); fy = mix(fy, hy, aH);
     }
-    const [fx, fy] = versEcran(cam, ALIGNE.x + FUITE_P.x * ALIGNE.k, ALIGNE.y + FUITE_P.y * ALIGNE.k);
     lumiere(0.55 * lisse(0.8, 0.93, u) * (1 - 0.6 * lisse(0.93, 1, u)), fx, fy);
-    poussiere(dt, 1, 0.5 * lisse(0.6, 0.8, u));
-    iris(dx, dy, lisse(0, 0.1, u));
+    poussiere(dt, 1, mix(0.5 * lisse(0.6, 0.8, u), 0.75, aH));
+    // l'iris s'ouvre vite, puis de plus en plus doucement, pendant que la caméra avance déjà
+    const fo = borne(u / 0.13, 0, 1);
+    iris(dx, dy, 1 - (1 - fo) * (1 - fo));
   }
 
   // ---------- les salles ----------
-  function cameraSalle(nom, u, derniere) {
-    const S = SALLES[nom], I = IMAGES[nom];
-    const fin = derniere ? 1 : 0.86;
-    const zz = mix(S.z[0], S.z[1], lisse(0, 1, u / fin));
+  // le zoom avance au même rythme du début à la fin du chapitre, fondus au noir compris : on ne s'arrête jamais entre
+  // deux salles. Le hall commence un peu avant son chapitre : il apparaît déjà en mouvement dans la lumière de la porte
+  const AVANT_HALL = 0.16;
+  function cameraSalle(nom, u) {
+    const S = SALLES[nom], I = IMAGES[nom], av = nom === 'hall' ? AVANT_HALL : 0;
+    const zz = S.z[0] * Math.pow(S.z[1] / S.z[0], borne((u + av) / (1 + av), 0, 1));
     return camera(I.l, I.h, S.f[0] * I.l, S.f[1] * I.h, zz, 0, 0.45 * lisse(0, 1, u));
   }
   function etiquettes(cam, a) {
@@ -960,7 +1006,7 @@ h1 {
   }
   function salle(nom, u, dt, derniere) {
     const S = SALLES[nom], I = IMAGES[nom], p = pretes[nom];
-    const cam = cameraSalle(nom, u, derniere);
+    const cam = cameraSalle(nom, u);
     if (p) {
       poser(cam);
       ctx.globalAlpha = apparition(nom);
@@ -1001,6 +1047,11 @@ h1 {
   // ---------- ce qui est posé par-dessus : le nom de l'étage, le plan ----------
   let etageMontre = 0, etageA = -1, planVu = null, planCh = -1;
   const liensPlan = [...planListe.querySelectorAll('a[data-ch]')];
+  // le focus est dans le plan et vient du clavier (après un clic ou un toucher, on peut cacher le plan comme d'habitude)
+  function focusClavierDansPlan() {
+    if (!plan.contains(document.activeElement)) return false;
+    try { return plan.querySelector(':focus-visible') !== null; } catch (_) { return true; }
+  }
   function surimpressions(i, u) {
     const c = chapitres[i];
     let n = 0, a = 0;
@@ -1009,7 +1060,8 @@ h1 {
     if (n && n !== etageMontre) { etageMontre = n; etageNum.textContent = ETAGES[n][0]; etageNom.textContent = ETAGES[n][1]; }
     a = Math.round(a * 100) / 100;
     if (a !== etageA) { etageA = a; etage.style.opacity = a; etage.style.transform = `translateY(${((1 - a) * 14).toFixed(1)}px)`; }
-    const vu = Gs > 0.25 && Gs < N - 0.02;
+    // le plan reste affiché tant que le focus clavier est dedans : le cacher ferait perdre le focus (Tab partirait au pied de page)
+    const vu = (Gs > 0.25 && Gs < N - 0.02) || focusClavierDansPlan();
     if (vu !== planVu) { planVu = vu; plan.classList.toggle('visible', vu); if (!vu) fermePlan(); }
     if (i !== planCh) {
       planCh = i;
@@ -1025,10 +1077,12 @@ h1 {
 
   function dessine(dt) {
     if (!W) return;
-    px = pointeur.x + (reduit ? 0 : Math.sin(temps * 0.11) * 0.35);
-    py = pointeur.y + (reduit ? 0 : Math.cos(temps * 0.083) * 0.22);
+    // sans animation (réglage du système), pas de parallaxe du tout : l'image ne suit que le défilement
+    px = reduit ? 0 : pointeur.x + Math.sin(temps * 0.11) * 0.35;
+    py = reduit ? 0 : pointeur.y + Math.cos(temps * 0.083) * 0.22;
     const g = borne(Gs, 0, N - 1e-6), i = Math.floor(g), u = g - i, c = chapitres[i];
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (aChauffer.length) { const p = pretes[aChauffer.shift()]; if (p) ctx.drawImage(p.im, 0, 0, 2, 2); }  // une par image affichée
     ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
     if (c.scene === 'exterieur') exterieur(u, dt);
     else if (c.scene === 'porte') porte(u, dt);
@@ -1043,8 +1097,10 @@ h1 {
     raf = 0;
     const dt = tPrec ? Math.min(0.05, (ts - tPrec) / 1000) : 1 / 60;
     tPrec = ts;
+    avanceTrajet(ts);
     if (!reduit) temps += dt;
-    Gs = reduit ? G : Gs + (G - Gs) * (1 - Math.pow(0.002, dt));
+    // pendant un trajet guidé, le défilement est déjà parfaitement régulier : l'image le suit presque sans retard
+    Gs = reduit ? G : Gs + (G - Gs) * (1 - Math.pow(trajet ? 1e-5 : 0.002, dt));
     if (Math.abs(G - Gs) < 1e-4) Gs = G;
     const lp = 1 - Math.pow(0.05, dt);
     pointeur.x += (pointeur.cx - pointeur.x) * lp;
@@ -1052,7 +1108,7 @@ h1 {
     if (brumes && brumeVisible < 1) brumeVisible = reduit ? 1 : Math.min(1, brumeVisible + dt / 1.6);
     if (noirSaut > 0) noirSaut = reduit ? 0 : Math.max(0, noirSaut - dt / 0.5);
     dessine(dt);
-    if (actif && (!reduit || Gs !== G)) raf = requestAnimationFrame(boucle);
+    if (actif && (!reduit || Gs !== G || trajet)) raf = requestAnimationFrame(boucle);
     else tPrec = 0;
   }
   function demande() { if (!raf && actif) raf = requestAnimationFrame(boucle); }
@@ -1072,20 +1128,33 @@ h1 {
     const i = Math.floor(borne(g, 0, N - 1e-6)), c = chapitres[i];
     return c.a + (g - i) * (c.b - c.a);
   }
+  // la taille a changé mais mesure() n'est pas encore passée : on mesure tout de suite. Sinon on lirait le défilement
+  // avec les positions de l'ancienne taille (faux saut par le noir, traversée de tous les étages)
+  function aJour() {
+    if (scene.clientWidth === W && scene.clientHeight === H) return true;
+    cancelAnimationFrame(attente);
+    mesure();
+    return false;
+  }
   function suit() {
+    if (!aJour()) return;
     G = gDe(scrollY);
-    if (Math.abs(G - Gs) > 1.5 && !reduit && !auto) { noirSaut = 1; Gs = G; }
+    if (Math.abs(G - Gs) > 1.5 && !reduit && !trajet) { noirSaut = 1; Gs = G; }
     prepare(Math.floor(borne(G, 0, N - 1e-6)));
     demande();
   }
 
   function mesure() {
+    // si la taille change (fenêtre redimensionnée, téléphone tourné), on reste au même endroit du voyage
+    const avant = premier ? -1 : G, wAvant = W, hAvant = H;
     W = scene.clientWidth; H = scene.clientHeight;
     if (!W || !H) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (W * H * dpr * dpr > 5.2e6) dpr = Math.sqrt(5.2e6 / (W * H));
     const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
-    if (toile.width !== bw || toile.height !== bh) { toile.width = bw; toile.height = bh; }
+    // changer la taille du canvas le vide : on le redessine plus bas, sinon cette image s'afficherait toute noire
+    const vide = toile.width !== bw || toile.height !== bh;
+    if (vide) { toile.width = bw; toile.height = bh; }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     unite = Math.min(W, H) / 800;
@@ -1094,9 +1163,19 @@ h1 {
     for (const c of chapitres) c.a = c.el.getBoundingClientRect().top + scrollY;
     chapitres.forEach((c, i) => { c.b = i + 1 < N ? chapitres[i + 1].a : Math.max(c.a + 1, fin); });
     disposition();
+    // tout est en hauteur d'écran : à une autre taille, le même endroit n'est plus au même nombre de pixels
+    // (après la fin du voyage, on reste tout en bas, sur le pied de page)
+    if (avant >= 0 && wAvant && hAvant && (W !== wAvant || H !== hAvant)) {
+      scrollTo(0, avant < N ? positionDe(avant) : document.documentElement.scrollHeight);
+    }
     G = gDe(scrollY);
     if (premier || reduit) { Gs = G; premier = false; }
     chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6)));
+    arrets = calculeArrets();
+    // un trajet en cours repart d'ici vers le même bloc, à sa nouvelle place, sans à-coup
+    if (trajet) va(arretDe(trajet.cle), trajet.cle);
+    if (vide) dessine(0);
+    mesures++;
     demande();
   }
 
@@ -1119,27 +1198,149 @@ h1 {
   // d'abord les petites images du dehors, pour afficher vite
   for (const nom of ['ciel', 'chateau', 'halo']) charge(nom, 0);
 
-  // « Entrer » : la caméra fait tout le chemin jusqu'au hall ; toucher, molette ou clavier reprennent la main
-  let auto = 0;
-  const stopAuto = () => { if (auto) { cancelAnimationFrame(auto); auto = 0; } };
-  entrer.addEventListener('click', () => {
-    const r = blocHall.getBoundingClientRect();
-    const but = Math.max(0, scrollY + r.top + r.height / 2 - innerHeight / 2);
-    stopAuto();
-    if (reduit) { scrollTo(0, but); return; }
-    const depart = scrollY, dist = but - depart;
-    const duree = Math.min(11000, Math.max(2500, Math.abs(dist) / innerHeight * 1150));
-    const t0 = performance.now();
-    const pas = (t) => {
-      const v = Math.min(1, (t - t0) / duree);
-      const e = v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
-      scrollTo(0, depart + dist * e);
-      auto = v < 1 ? requestAnimationFrame(pas) : 0;
-    };
-    auto = requestAnimationFrame(pas);
+  // ---------- le défilement guidé ----------
+  // un cran de molette, un glissement du doigt ou une flèche du clavier suffit : la page avance toute seule jusqu'au
+  // bloc de texte suivant, en ralentissant longuement avant de s'arrêter dessus. Un autre cran repart.
+  const VITESSE = 1.2;              // en hauteurs d'écran par seconde, une fois lancé
+  const ACCEL = 0.6, FREIN = 1.2;   // en secondes : le temps de prendre la vitesse, et celui de s'arrêter
+  const reperes = [...document.querySelectorAll('.recit .bloc, .recit .citation, .recit .final')];
+  const etroit = matchMedia('(max-width: 699px)');
+  let arrets = [{ cle: 'haut', y: 0 }], trajet = null;
+
+  // la position de défilement qui pose un bloc à l'écran : au milieu (un peu plus bas sur téléphone, pour voir la scène
+  // au-dessus), sans le couper ni le cacher derrière le bouton du plan
+  function arretDe(cle) {
+    const vh = innerHeight, max = Math.max(0, document.documentElement.scrollHeight - vh);
+    if (cle === 'haut') return 0;
+    if (cle === 'bas') return max;
+    const petit = etroit.matches, mh = petit ? 16 : 24, mb = petit ? 72 : 24;
+    const r = cle.getBoundingClientRect(), dessus = r.top + scrollY;
+    let y = dessus + r.height / 2 - vh * (petit ? 0.58 : 0.5);
+    y = r.height > vh - mh - mb ? dessus - mh : borne(y, dessus + r.height - (vh - mb), dessus - mh);
+    return borne(y, 0, max);
+  }
+  // les arrêts, du haut vers le bas : le haut de la page, chaque bloc de texte, le bas de la page. Deux arrêts trop
+  // proches n'en font qu'un (le dernier texte et le bas de la page)
+  function calculeArrets() {
+    const liste = [{ cle: 'haut', y: 0 }, ...reperes.map((el) => ({ cle: el, y: arretDe(el) })), { cle: 'bas', y: arretDe('bas') }];
+    liste.sort((a, b) => a.y - b.y);
+    const res = [];
+    for (const a of liste) {
+      const der = res[res.length - 1];
+      if (der && der.cle !== 'haut' && a.y - der.y < innerHeight * 0.3) res[res.length - 1] = a;
+      else if (!der || a.y > der.y) res.push(a);
+    }
+    return res;
+  }
+
+  // un trajet : on part d'ici avec l'élan qu'on avait (il s'efface en une demi-seconde), on prend la vitesse en douceur,
+  // on la garde, puis on freine longuement jusqu'à l'arrêt. La vitesse ne change jamais d'un coup
+  const S1 = (x) => x * x * x * (1 - x / 2);   // le chemin parcouru pendant qu'on prend de la vitesse (de 0 à 0,5)
+  function position(tr, t) {
+    const s = (t - tr.t0) / 1000;
+    let p = tr.D;
+    if (s < tr.T) {
+      if (s <= 0) p = 0;
+      else if (s < tr.ta) p = tr.v * tr.ta * S1(s / tr.ta);
+      else if (s <= tr.T - tr.td) p = tr.v * (tr.ta / 2 + s - tr.ta);
+      else p = tr.D - tr.v * tr.td * S1((tr.T - s) / tr.td);
+    }
+    const m = borne(s / tr.Tm, 0, 1);
+    return tr.depart + tr.v0 * tr.Tm * (1 - Math.pow(1 - m, 3)) / 3 + tr.signe * p;
+  }
+  function va(but, cle) {
+    const t = performance.now();
+    if (reduit) { trajet = null; scrollTo(0, but); return; }
+    const v0 = trajet ? (position(trajet, t) - position(trajet, t - 16)) / 0.016 : 0;
+    const depart = scrollY, Tm = 0.5, delta = but - depart - v0 * Tm / 3, D = Math.abs(delta);
+    let v = VITESSE * innerHeight, ta = ACCEL, td = FREIN;
+    const court = v * (ta + td) / 2;
+    if (D < court) { const r = Math.sqrt(D / court); ta *= r; td *= r; v *= r; }
+    const T = D > 0.5 ? D / v + (ta + td) / 2 : 0;
+    trajet = { depart, but, cle, sens: Math.sign(but - depart), signe: Math.sign(delta), D, v, ta, td, T, Tm, v0, t0: t, fin: Math.max(T, v0 ? Tm : 0), pose: depart, tPrec: 0 };
+    demande();
+  }
+  function avanceTrajet(ts) {
+    if (!trajet) return;
+    // rien n'a été dessiné depuis un moment (onglet caché) : on reprend là où on en était
+    if (trajet.tPrec && ts - trajet.tPrec > 100) trajet.t0 += ts - trajet.tPrec - 16;
+    trajet.tPrec = ts;
+    // la page a bougé sans nous (barre de défilement, recherche dans la page) : on rend la main
+    if (Math.abs(scrollY - trajet.pose) > 3) { trajet = null; return; }
+    const fini = (ts - trajet.t0) / 1000 >= trajet.fin;
+    scrollTo(0, fini ? trajet.but : position(trajet, ts));
+    trajet.pose = scrollY;
+    G = gDe(scrollY);
+    prepare(Math.floor(borne(G, 0, N - 1e-6)));
+    if (fini) trajet = null;
+  }
+  // un cran vers le bas (sens 1) ou vers le haut (sens -1)
+  function pas(sens) {
+    aJour();
+    let depuis = scrollY;
+    if (trajet && trajet.sens === sens) {
+      // on y va déjà : on laisse finir, sauf si le cran arrive pendant le freinage, il enchaîne alors sur le bloc suivant
+      if ((performance.now() - trajet.t0) / 1000 < trajet.fin - 0.35) return;
+      depuis = trajet.but;
+    }
+    const marge = innerHeight * 0.05;
+    const a = sens > 0 ? arrets.find((x) => x.y > depuis + marge) : [...arrets].reverse().find((x) => x.y < depuis - marge);
+    if (a) va(a.y, a.cle);
+  }
+
+  // la molette : un geste (une rafale d'événements, l'inertie d'un pavé tactile comprise) ne compte que pour un cran
+  let dernierCran = 0, cranPris = false;
+  addEventListener('wheel', (e) => {
+    if (e.ctrlKey) return;                                     // zoom au pavé tactile : on laisse faire
+    if (!planListe.hidden && plan.contains(e.target)) return;  // le plan ouvert garde sa molette
+    e.preventDefault();
+    const t = performance.now();
+    if (t - dernierCran > 240) cranPris = false;
+    dernierCran = t;
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : 0;
+    if (!d || cranPris) return;
+    cranPris = true;
+    pas(d > 0 ? 1 : -1);
+  }, { passive: false });
+  // le doigt : glisser vers le haut avance d'un bloc, vers le bas recule (le défilement du navigateur est bloqué)
+  let doigt = null;
+  addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    doigt = e.touches.length === 1 && !plan.contains(e.target) ? { x: t.clientX, y: t.clientY, fait: false } : null;
+  }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (!doigt) return;
+    if (e.touches.length !== 1) { doigt = null; return; }  // à deux doigts, on zoome : on laisse faire
+    if (e.cancelable) e.preventDefault();
+    const t = e.touches[0], dx = doigt.x - t.clientX, dy = doigt.y - t.clientY;
+    if (!doigt.fait && Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { doigt.fait = true; pas(dy > 0 ? 1 : -1); }
+  }, { passive: false });
+  const finDoigt = () => { doigt = null; };
+  addEventListener('touchend', finDoigt, { passive: true });
+  addEventListener('touchcancel', finDoigt, { passive: true });
+  // le clavier : flèches, Page suivante et précédente, Espace (Maj + Espace pour remonter)
+  addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const el = e.target;
+    if (plan.contains(el) || (el.closest && el.closest('input, textarea, select, [contenteditable]'))) return;
+    let sens = 0;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') sens = 1;
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp') sens = -1;
+    else if (e.key === ' ' || e.key === 'Spacebar') {
+      if (el.closest && el.closest('a, button')) return;  // Espace active le lien ou le bouton
+      sens = e.shiftKey ? -1 : 1;
+    }
+    if (!sens) return;
+    e.preventDefault();
+    if (!e.repeat) pas(sens);
   });
-  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, stopAuto, { passive: true });
-  addEventListener('pointerdown', (e) => { if (e.target !== entrer) stopAuto(); }, { passive: true });
+
+  // « Entrer » : la caméra fait tout le chemin jusqu'au hall, d'un seul trajet
+  entrer.addEventListener('click', () => {
+    entrer.blur();  // sinon Espace ou Entrée relanceraient le bouton
+    aJour();
+    va(arretDe(blocHall), blocHall);
+  });
 
   // le plan : aller directement à une salle, en passant par le noir
   function fermePlan() { if (!planListe.hidden) { planListe.hidden = true; planBouton.setAttribute('aria-expanded', 'false'); } }
@@ -1150,7 +1351,8 @@ h1 {
     if (ouvrir) (planListe.querySelector('[aria-current]') || liensPlan[0]).focus();
   });
   function saut(g) {
-    stopAuto();
+    trajet = null;
+    aJour();
     const y = positionDe(g);
     if (Math.abs(g - Gs) > 0.5 && !reduit) noirSaut = 1;
     scrollTo(0, y);
@@ -1166,15 +1368,33 @@ h1 {
     if (i < 0) return;
     fermePlan();
     planBouton.focus();
-    saut(i + (+l.dataset.u || 0));
+    aJour();
+    const ch = chapitres[i].el, a = i === 0 ? arrets[0] : arrets.find((x) => x.cle instanceof Element && ch.contains(x.cle));
+    saut(a ? gDe(a.y) : i + (+l.dataset.u || 0));
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !planListe.hidden) { fermePlan(); planBouton.focus(); } });
+  // sans animation, rien n'est redessiné au repos : quand le focus quitte le plan, on redessine pour le cacher s'il le faut
+  plan.addEventListener('focusout', () => demande());
   addEventListener('pointerdown', (e) => { if (!planListe.hidden && !plan.contains(e.target)) fermePlan(); }, { passive: true });
 
   // pour les tests
   window.__scene = {
     etat: () => ({ G: +G.toFixed(3), Gs: +Gs.toFixed(3), images: Object.fromEntries(Object.entries(pretes).map(([n, p]) => [n, p.l])) }),
     aller: (g) => scrollTo(0, positionDe(g)),
+    arrets: () => arrets.map((a) => Math.round(a.y)),
+    trajet: () => (trajet ? { but: Math.round(trajet.but), fin: trajet.fin } : null),
+    pas: (sens) => pas(sens),
+    memoire: () => Object.values(pretes).reduce((m, p) => m + (p.im.width || 0) * (p.im.height || 0) * 4, 0),
+    // la caméra du moment : la scène et son agrandissement, pour mesurer la fluidité
+    camera: () => {
+      const g = borne(Gs, 0, N - 1e-6), i = Math.floor(g), u = g - i, c = chapitres[i];
+      let k = 1;
+      if (c.scene === 'exterieur') k = D.chateau / (D.chateau - profondeur(u));
+      else if (c.scene === 'porte') k = cameraPorte(u).Z;
+      else if (c.scene === 'descente') k = 1.12 * mix(1, 1.2, u);
+      else { const m = cameraSalle(c.scene, u); k = m.s / m.sc; }
+      return { scene: c.scene, i, u: +u.toFixed(4), k, Gs, y: scrollY };
+    },
     pret: (g) => besoins(chapitres[Math.floor(borne(g, 0, N - 1e-6))]).every((n) => pretes[n] && pretes[n].l >= Math.min(tailleVoulue(n), IMAGES[n].tailles[IMAGES[n].tailles.length - 1][0])),
   };
 }
