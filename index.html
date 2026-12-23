@@ -198,6 +198,7 @@ h1 {
 .pied nav { display: flex; gap: 4px; }
 .pied a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-family: var(--police-capitales); font-size: .78rem; letter-spacing: .1em; color: var(--argent); text-decoration: none; }
 .pied a:hover { color: var(--argent-vif); }
+.pied .signature { flex-basis: 100%; margin-top: .4rem; text-align: center; font-family: var(--police-capitales); font-size: .7rem; letter-spacing: .16em; color: var(--texte-doux); opacity: .55; }
 
 @media (max-width: 699px) {
   .entete a { padding: 0 8px; font-size: .74rem; letter-spacing: .08em; }
@@ -299,7 +300,7 @@ h1 {
               <li>Auto-suffisance : équiper chaque membre du meilleur stuff</li>
               <li>Tisser des alliances stratégiques quand l'enjeu le mérite</li>
             </ul>
-            <p class="detail">La carte du monde, faite par un membre de la guilde.</p>
+            <p class="detail">La carte du monde, faite par Vieltos4.</p>
             <a class="bouton" href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">Ouvrir la carte</a>
           </div>
         </div>
@@ -400,6 +401,7 @@ h1 {
   <footer class="pied">
     <p>The Wolves Of The Trinity, guilde du serveur Minecraft SAO Chronicles.</p>
     <nav aria-label="Liens du pied de page"><a href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Le wiki</a><a href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">La carte</a><a href="https://discord.gg/KfaDcDwTez" target="_blank" rel="noopener">Discord</a></nav>
+    <p class="signature">powered by gregexe</p>
   </footer>
 </main>
 
@@ -890,17 +892,26 @@ h1 {
     // puis file dans le couloir sans freiner : le hall apparaît pendant qu'elle avance encore
     const xe = borne(u / 0.36, 0, 1), xc = borne((u - 0.66) / 0.34, 0, 1);
     const Z = 1 + 0.62 * xe * (0.53 + xe * (1.94 - 1.47 * xe)) + 0.16 * lisse(0.32, 0.72, u) + 1.2 * xc * xc;
-    const t = lisse(0, 1, (Z - 1) / 0.49);
-    let Cx = mix(IL.l / 2, ALIGNE.x + 1344 * ALIGNE.k, t), Cy = mix(IL.h / 2, ALIGNE.y + 756 * ALIGNE.k, t);
-    const vise = lisse(0.5, 1, u);
-    Cx = mix(Cx, ALIGNE.x + FUITE_P.x * ALIGNE.k, vise);
-    Cy = mix(Cy, ALIGNE.y + FUITE_P.y * ALIGNE.k, vise);
-    const s = sc * Z;
-    // la parallaxe s'efface autour de Z = 1,49 : là, la vue de près remplit juste l'écran et les bornes changent,
-    // vue() la ramènerait alors à zéro d'un coup et l'image sauterait
-    const kp = lisse(0, 0.04, Math.abs(Z - 1.49));
-    Cx -= kp * px * W * 0.008 / s; Cy -= kp * py * H * 0.008 / s;
-    const bo = Z < 1.49 ? [0, 0, IL.l, IL.h] : [ALIGNE.x, ALIGNE.y, ALIGNE.x + 2688 * ALIGNE.k, ALIGNE.y + 1512 * ALIGNE.k];
+    // la caméra avance en ligne droite, sans rien qui glisse puis revienne. De loin, c'est un pur zoom autour du point qui
+    // amène exactement sur la vue de près (à Z = 1,49, elle remplit juste l'écran). De près, le fond du couloir monte
+    // doucement vers le milieu de l'écran, au même rythme qu'avant ce relais, sans jamais redescendre. Pas de parallaxe
+    // ici : là où la vue de près remplit juste l'écran, elle devrait s'effacer d'un coup et l'image tremblerait
+    const k = ALIGNE.k, s = sc * Z;
+    const C1x = IL.l / 2, C1y = IL.h / 2, C2x = ALIGNE.x + 1344 * k, C2y = ALIGNE.y + 756 * k;
+    const Px = (1.49 * C2x - C1x) / 0.49, Py = (1.49 * C2y - C1y) / 0.49;
+    let Cx, Cy;
+    if (Z <= 1.49) {
+      Cx = Px + (C1x - Px) / Z; Cy = Py + (C1y - Py) / Z;
+    } else {
+      const Fx = ALIGNE.x + FUITE_P.x * k, Fy = ALIGNE.y + FUITE_P.y * k, s0 = sc * 1.49;
+      const S0x = W / 2 + (Fx - C2x) * s0, S0y = H / 2 + (Fy - C2y) * s0;  // le fond du couloir à l'écran, au relais
+      const Vx = (Fx - Px) * sc, Vy = (Fy - Py) * sc;                     // et sa vitesse à ce moment-là
+      const Ty = H * 0.44, ecart = S0y - Ty;
+      const Sy = ecart > 1 && Vy < 0 ? Ty + ecart * Math.pow(1.49 / Z, -Vy * 1.49 / ecart) : S0y + Vy * (Z - 1.49);
+      const Sx = S0x + Vx * (Z - 1.49);
+      Cx = Fx - (Sx - W / 2) / s; Cy = Fy - (Sy - H / 2) / s;
+    }
+    const bo = Z < 1.49 ? [0, 0, IL.l, IL.h] : [ALIGNE.x, ALIGNE.y, ALIGNE.x + 2688 * k, ALIGNE.y + 1512 * k];
     return { cam: vue(Cx, Cy, s, bo), Z };
   }
   function porte(u, dt) {
