@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Wolves Of The Trinity</title>
+<meta name="description" content="The Wolves Of The Trinity, guilde du serveur Minecraft SAO Chronicles. Trois lames. Une meute. Un destin.">
+<meta name="theme-color" content="#c8a96a">
+<link rel="icon" href="favicon-loup.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://thewolvesofthetrinity.eu/">
+<meta property="og:site_name" content="The Wolves Of The Trinity">
+<meta property="og:title" content="The Wolves Of The Trinity">
+<meta property="og:description" content="Trois lames. Une meute. Un destin. La guilde des loups sur SAO Chronicles.">
+<meta property="og:image" content="https://thewolvesofthetrinity.eu/img/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="img/ciel-1600.webp" fetchpriority="high">
+<link rel="preload" as="image" href="img/chateau-1300.webp" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root {
+  --nuit: #07080c;
+  --texte: #dfe4ec;
+  --texte-doux: #a9b2bf;
+  --argent: #c4cedb;
+  --argent-vif: #eef2f7;
+  --bord: rgba(200, 212, 228, .22);
+  --or: #c8a96a;
+  --police-titre: "Grenze Gotisch", "Cinzel", Georgia, serif;
+  --police-capitales: "Cinzel", "Trajan Pro", Georgia, "Times New Roman", serif;
+  --police-texte: "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif;
+  color-scheme: dark;
+}
+:root[data-theme=light], :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--nuit); }
+body {
+  margin: 0; background: var(--nuit); color: var(--texte);
+  font-family: var(--police-texte); font-size: 1.15rem; line-height: 1.5;
+  -webkit-text-size-adjust: 100%; overflow-x: clip;
+}
+a { color: var(--argent-vif); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--argent-vif); outline-offset: 3px; border-radius: 2px; }
+
+/* en-tête */
+.entete {
+  position: fixed; z-index: 20; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: calc(4px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 10px max(8px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.entete::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(4, 5, 8, .78), rgba(4, 5, 8, 0)); }
+.entete a {
+  pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
+  font-family: var(--police-capitales); font-size: .8rem; letter-spacing: .12em; color: var(--argent); text-decoration: none;
+}
+.entete a:hover { color: var(--argent-vif); }
+.entete nav { display: flex; }
+.marque img { width: 26px; height: auto; margin-right: 9px; }
+.marque span { font-weight: 700; letter-spacing: .22em; color: var(--argent-vif); }
+
+/* la scène : une image nette à la fois, dessinée à la bonne taille */
+.voyage { position: relative; }
+.scene {
+  position: -webkit-sticky; position: sticky; top: 0; z-index: 0;
+  height: 100vh; height: 100svh; overflow: hidden;
+  background: radial-gradient(ellipse 80% 60% at 42% 32%, #1b212c, #0a0c11 62%, #07080c);
+}
+.rendu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease; }
+.scene.pret .rendu { opacity: 1; }
+.voile {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(3, 4, 7, .55), rgba(3, 4, 7, 0) 22%),
+    radial-gradient(ellipse 90% 80% at 50% 52%, rgba(3, 4, 7, 0) 60%, rgba(3, 4, 7, .5) 100%);
+}
+/* le nom de l'étage, pendant la descente */
+.etage {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 16px; text-align: center; pointer-events: none; opacity: 0;
+}
+.etage-num {
+  font-family: var(--police-capitales); font-weight: 700; font-size: clamp(2.1rem, 1.2rem + 3.6vw, 4.4rem); letter-spacing: .14em;
+  color: var(--argent-vif); text-shadow: 0 2px 6px #000, 0 0 34px rgba(0, 0, 0, .95);
+}
+.etage-nom {
+  margin-top: .2rem; font-style: italic; font-weight: 500; font-size: clamp(1.25rem, 1rem + 1.1vw, 1.9rem);
+  color: var(--argent); text-shadow: 0 1px 4px #000, 0 0 22px rgba(0, 0, 0, .95);
+}
+
+/* le récit, posé sur la scène */
+.recit { position: relative; z-index: 1; margin-top: -100vh; margin-top: -100svh; }
+.accueil {
+  position: relative; min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: calc(78px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.accueil::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 52%; pointer-events: none; background: radial-gradient(ellipse 60% 100% at 50% 0%, rgba(4, 5, 8, .55), rgba(4, 5, 8, 0)); }
+h1 {
+  margin: 0; font-family: var(--police-titre); font-weight: 600; letter-spacing: .01em;
+  font-size: clamp(2.6rem, 1.3rem + 5.2vw, 5.6rem); line-height: .98; color: var(--argent-vif);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .65), 0 0 30px rgba(0, 0, 0, .6);
+}
+.sous-titre { margin: .9rem 0 0; font-family: var(--police-capitales); font-size: clamp(.8rem, .72rem + .35vw, 1.05rem); letter-spacing: .12em; color: var(--argent); text-shadow: 0 0 3px #000, 0 0 10px rgba(0, 0, 0, .95), 0 1px 18px rgba(0, 0, 0, .9); }
+.actions { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.4rem;
+  font-family: var(--police-capitales); font-size: .92rem; font-weight: 600; letter-spacing: .08em; line-height: 1.1; text-align: center;
+  color: var(--argent-vif); text-decoration: none; cursor: pointer;
+  background: rgba(9, 11, 16, .78); border: 1px solid rgba(206, 216, 230, .5); border-radius: 3px;
+}
+.bouton:hover { background: rgba(26, 30, 40, .9); border-color: rgba(230, 236, 245, .8); }
+.bouton.principal { color: #12151b; background: linear-gradient(180deg, #f3f5f9, #c8d0db); border-color: #f3f5f9; }
+.bouton.principal:hover { background: linear-gradient(180deg, #ffffff, #d5dce6); }
+.indication { margin: 16px 0 0; font-family: var(--police-capitales); font-size: .76rem; letter-spacing: .14em; color: var(--argent); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
+.indication::after { content: ""; display: block; width: 1px; height: 30px; margin: 8px auto 0; transform-origin: 50% 0; background: linear-gradient(rgba(226, 232, 242, .85), rgba(226, 232, 242, 0)); animation: indice 2.4s ease-in-out infinite; }
+@keyframes indice { 0%, 100% { transform: scaleY(.35); opacity: .5; } 50% { transform: scaleY(1); opacity: 1; } }
+@keyframes monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.accueil h1 { animation: monte 1.4s cubic-bezier(.2, .7, .2, 1) .25s both; }
+.accueil .sous-titre { animation: monte 1.4s cubic-bezier(.2, .7, .2, 1) .5s both; }
+.accueil .actions, .accueil .indication { animation: monte 1.4s cubic-bezier(.2, .7, .2, 1) .75s both; }
+
+.vide { min-height: calc(var(--h) * 1vh); min-height: calc(var(--h) * 1svh); }
+.etape { min-height: 120vh; min-height: 120svh; display: flex; align-items: center; padding: 0 max(16px, 7vw); }
+.etape.droite { justify-content: flex-end; }
+.etape.centre { justify-content: center; text-align: center; }
+.etape.court { min-height: 100vh; min-height: 100svh; }
+.bloc { max-width: 31rem; padding: 1.25rem 1.5rem 1.35rem; background: rgba(8, 10, 15, .82); border: 1px solid var(--bord); border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+.bloc p { margin: 0; font-size: clamp(1.22rem, 1.1rem + .45vw, 1.5rem); line-height: 1.42; }
+.bloc p + p { margin-top: .7rem; }
+.bloc h2 { margin: 0 0 .65rem; font-family: var(--police-capitales); font-weight: 600; font-size: .86rem; letter-spacing: .14em; color: var(--argent); }
+.bloc .lieu { margin: 0 0 .3rem; font-family: var(--police-capitales); font-size: .72rem; font-weight: 600; letter-spacing: .16em; line-height: 1.3; color: var(--texte-doux); }
+.bloc h2.titre { margin: 0 0 .75rem; font-size: clamp(1.25rem, 1.05rem + .8vw, 1.7rem); font-weight: 600; letter-spacing: .06em; line-height: 1.2; color: var(--argent-vif); }
+.bloc .bouton { margin-top: 1.1rem; }
+.bloc .detail { margin-top: .9rem; font-size: clamp(1.08rem, 1rem + .35vw, 1.28rem); color: var(--texte-doux); }
+.liste { list-style: none; margin: 0; padding: 0; }
+.liste li { position: relative; margin: .3rem 0; padding-left: 1.25rem; font-size: clamp(1.15rem, 1.05rem + .4vw, 1.4rem); line-height: 1.36; }
+.liste li::before { content: ""; position: absolute; left: .12rem; top: .58em; width: .4rem; height: .4rem; transform: rotate(45deg); border: 1px solid var(--argent); }
+.trio li { padding-left: 0; }
+.trio li::before { display: none; }
+.trio strong { font-family: var(--police-capitales); font-weight: 600; font-size: .86em; letter-spacing: .06em; color: var(--argent-vif); }
+.a-remplir { color: var(--or); font-style: italic; }
+.citation {
+  max-width: 40rem; margin: 0; padding: 1.2rem 1.6rem;
+  font-style: italic; font-weight: 500; font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.4rem); line-height: 1.28;
+  color: var(--argent-vif); text-shadow: 0 0 4px #000, 0 2px 18px rgba(0, 0, 0, .95), 0 0 42px rgba(0, 0, 0, .85);
+  background: radial-gradient(ellipse at center, rgba(4, 5, 8, .62), rgba(4, 5, 8, 0) 72%);
+}
+.final { max-width: 44rem; text-align: center; }
+.final p { margin: 0; font-size: clamp(1.3rem, 1.1rem + .8vw, 1.85rem); font-style: italic; color: var(--argent); text-shadow: 0 0 4px #000, 0 2px 16px rgba(0, 0, 0, .95); }
+.final .hurle {
+  margin-top: .5rem; font-family: var(--police-titre); font-style: normal; font-weight: 600; font-size: clamp(2.6rem, 1.4rem + 4.4vw, 5rem); line-height: 1;
+  color: var(--argent-vif); text-shadow: 0 2px 4px rgba(0, 0, 0, .7), 0 0 34px rgba(0, 0, 0, .8);
+}
+.final .actions { margin-top: 1.6rem; }
+
+/* le plan du château */
+.plan {
+  position: fixed; z-index: 15; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility .5s;
+}
+.plan.visible { opacity: 1; visibility: visible; }
+.plan-bouton {
+  display: inline-flex; align-items: center; gap: .7rem; min-height: 44px; padding: 0 14px;
+  font-family: var(--police-capitales); font-size: .76rem; font-weight: 600; letter-spacing: .12em; color: var(--argent-vif);
+  background: rgba(8, 10, 15, .84); border: 1px solid var(--bord); border-radius: 3px; cursor: pointer;
+}
+.plan-bouton:hover { border-color: rgba(230, 236, 245, .6); }
+.plan-bouton .ici { font-weight: 500; letter-spacing: .06em; color: var(--texte-doux); }
+.ici-court { display: none; }
+.plan-liste {
+  list-style: none; margin: 0; padding: 6px; min-width: 15.5rem;
+  background: rgba(8, 10, 15, .94); border: 1px solid var(--bord); border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6);
+}
+.plan-liste[hidden] { display: none; }
+.plan-liste a {
+  display: flex; align-items: center; gap: .8rem; min-height: 44px; padding: 0 10px; border-radius: 2px;
+  font-family: var(--police-capitales); font-size: .8rem; letter-spacing: .07em; color: var(--argent); text-decoration: none;
+}
+.plan-liste a:hover { background: rgba(255, 255, 255, .06); color: var(--argent-vif); }
+.plan-liste a[aria-current] { background: rgba(255, 255, 255, .09); color: var(--argent-vif); }
+.plan-liste .niv { flex: 0 0 3.6rem; font-size: .68rem; letter-spacing: .1em; color: var(--texte-doux); }
+
+/* pied de page */
+.pied {
+  position: relative; z-index: 2; padding: 2.4rem max(16px, 6vw, env(safe-area-inset-right)) calc(2.4rem + env(safe-area-inset-bottom)) max(16px, 6vw, env(safe-area-inset-left));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.6rem;
+  background: var(--nuit); border-top: 1px solid rgba(200, 212, 228, .12);
+}
+.pied p { margin: 0; font-size: 1.05rem; color: var(--texte-doux); }
+.pied nav { display: flex; gap: 4px; }
+.pied a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-family: var(--police-capitales); font-size: .78rem; letter-spacing: .1em; color: var(--argent); text-decoration: none; }
+.pied a:hover { color: var(--argent-vif); }
+
+@media (max-width: 699px) {
+  .entete a { padding: 0 8px; font-size: .74rem; letter-spacing: .08em; }
+  .sous-titre { letter-spacing: .07em; }
+  .etape, .etape.droite, .etape.centre { justify-content: center; padding: 50vh 16px 0; padding-top: 50svh; }
+  .bloc { padding: 1.1rem 1.2rem 1.2rem; }
+  .actions .bouton { flex: 1 1 9rem; max-width: 20rem; }
+  .ici-long { display: none; }
+  .ici-court { display: inline; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .accueil { padding-top: calc(50px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  h1 { font-size: min(5.6rem, 12vh); }
+  .sous-titre { margin-top: .35rem; }
+  .bouton { min-height: 44px; }
+  .indication { margin-top: 8px; }
+  .indication::after { height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .indication::after, .accueil h1, .accueil .sous-titre, .accueil .actions, .accueil .indication { animation: none; }
+  .rendu, .plan { transition: none; }
+}
+</style>
+</head>
+<body>
+<header class="entete">
+  <a class="marque" href="#voyage"><img src="data:image/webp;base64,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" alt="" width="52" height="65"><span>TWOTT</span></a>
+  <nav aria-label="Liens de la guilde">
+    <a href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Le wiki</a>
+    <a href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">La carte</a>
+    <a href="https://discord.gg/3dR9w7WHZA" target="_blank" rel="noopener">Discord</a>
+  </nav>
+</header>
+
+<main>
+  <section class="voyage" id="voyage" aria-label="Le château de la guilde">
+    <div class="scene" id="scene" aria-hidden="true">
+      <canvas class="rendu" id="rendu"></canvas>
+      <div class="voile"></div>
+      <div class="etage" id="etage"><span class="etage-num" id="etageNum"></span><span class="etage-nom" id="etageNom"></span></div>
+    </div>
+
+    <div class="recit">
+      <div class="chapitre" id="ch-dehors" data-scene="exterieur">
+        <div class="accueil">
+          <h1>The Wolves Of The Trinity</h1>
+          <p class="sous-titre">Guilde du serveur Minecraft SAO Chronicles</p>
+          <div class="actions">
+            <button class="bouton principal" id="entrer" type="button">Entrer</button>
+            <a class="bouton" href="https://discord.gg/3dR9w7WHZA" target="_blank" rel="noopener">Rejoindre le Discord</a>
+          </div>
+          <p class="indication">Fais défiler pour avancer</p>
+        </div>
+        <div class="etape">
+          <div class="bloc"><p>SAO Chronicles, un serveur Minecraft inspiré de Sword Art Online, et une guilde pour y avancer à plusieurs.</p></div>
+        </div>
+        <div class="etape droite">
+          <div class="bloc"><h2>Trois lames. Une meute. Un destin.</h2><p>Aincrad ne pardonne pas l'isolement. Au milieu du chaos, The Wolves Of The Trinity trace sa propre piste : calmement, méthodiquement, et toujours ensemble.</p></div>
+        </div>
+        <div class="vide" style="--h:150"></div>
+      </div>
+
+      <div class="chapitre" id="ch-porte" data-scene="porte">
+        <div class="vide" style="--h:100"></div>
+        <div class="etape centre">
+          <p class="citation">« Là où l'aventurier solitaire trébuche, la meute avance. »</p>
+        </div>
+        <div class="vide" style="--h:120"></div>
+      </div>
+
+      <div class="chapitre" id="ch-hall" data-scene="hall">
+        <div class="vide" style="--h:70"></div>
+        <div class="etape">
+          <div class="bloc" id="blocHall">
+            <p class="lieu">Le hall</p>
+            <h2 class="titre">Notre philosophie</h2>
+            <ul class="liste trio">
+              <li><strong>La Lame</strong> : maîtrise du combat et du build.</li>
+              <li><strong>Le Pacte</strong> : confiance et coordination.</li>
+              <li><strong>L'Instinct</strong> : savoir quand frapper, quand reculer.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="vide" style="--h:120"></div>
+      </div>
+
+      <div class="chapitre" data-scene="descente" data-etage="1"><div class="vide" style="--h:185"></div></div>
+
+      <div class="chapitre" id="ch-conseil" data-scene="conseil">
+        <div class="vide" style="--h:90"></div>
+        <div class="etape">
+          <div class="bloc">
+            <p class="lieu">Étage -1 · La salle du conseil</p>
+            <h2 class="titre">Nos objectifs</h2>
+            <ul class="liste">
+              <li>Progression régulière à travers les étages d'Aincrad</li>
+              <li>Affronter chaque boss de palier en équipe coordonnée</li>
+              <li>Construire une économie de meute (farm, craft, ressources)</li>
+              <li>Auto-suffisance : équiper chaque membre du meilleur stuff</li>
+              <li>Tisser des alliances stratégiques quand l'enjeu le mérite</li>
+            </ul>
+            <p class="detail">La carte du monde, faite par un membre de la guilde.</p>
+            <a class="bouton" href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">Ouvrir la carte</a>
+          </div>
+        </div>
+        <div class="vide" style="--h:100"></div>
+      </div>
+
+      <div class="chapitre" data-scene="descente" data-etage="2"><div class="vide" style="--h:185"></div></div>
+
+      <div class="chapitre" id="ch-forge" data-scene="forge">
+        <div class="vide" style="--h:90"></div>
+        <div class="etape">
+          <div class="bloc">
+            <p class="lieu">Étage -2 · La forge</p>
+            <h2 class="titre">Nos activités</h2>
+            <ul class="liste">
+              <li>Raids &amp; boss d'étage organisés</li>
+              <li>Sessions de farm collectives</li>
+              <li>Donjons &amp; exploration des nouveaux paliers</li>
+              <li>Métiers &amp; craft pour l'autonomie de la meute</li>
+              <li>PvP situationnel : un loup choisit ses combats</li>
+            </ul>
+          </div>
+        </div>
+        <div class="etape droite court">
+          <div class="bloc">
+            <h2>Les outils de la meute</h2>
+            <p>Le wiki de la guilde : recettes, équipement et calculateur de craft.</p>
+            <p>Le skin de guilde : sur le Discord, le bot prend ton skin Minecraft, garde ta tête et t'habille avec la tenue de la guilde.</p>
+            <a class="bouton" href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Ouvrir le wiki</a>
+          </div>
+        </div>
+        <div class="vide" style="--h:70"></div>
+      </div>
+
+      <div class="chapitre" data-scene="descente" data-etage="3"><div class="vide" style="--h:185"></div></div>
+
+      <div class="chapitre" id="ch-anciens" data-scene="anciens">
+        <div class="vide" style="--h:90"></div>
+        <div class="etape">
+          <div class="bloc">
+            <p class="lieu">Étage -3 · La salle des anciens</p>
+            <h2 class="titre">Notre organisation</h2>
+            <p>Pas de hiérarchie écrasante, pas de chefs perchés. Juste une structure claire : les anciens forment les nouveaux, les référents métiers gèrent l'économie, et le commandement reste à l'écoute.</p>
+            <p>L'investissement et la fiabilité ouvrent la voie à plus de responsabilités.</p>
+            <p class="detail">Sur le Discord, le bot compte le temps passé en vocal et affiche le top 10 des plus présents.</p>
+          </div>
+        </div>
+        <div class="vide" style="--h:100"></div>
+      </div>
+
+      <div class="chapitre" data-scene="descente" data-etage="4"><div class="vide" style="--h:185"></div></div>
+
+      <div class="chapitre" id="ch-taniere" data-scene="taniere">
+        <div class="vide" style="--h:90"></div>
+        <div class="etape">
+          <div class="bloc">
+            <p class="lieu">Étage -4 · La tanière</p>
+            <h2 class="titre">Ce qu'on attend</h2>
+            <ul class="liste">
+              <li>Du respect envers la meute</li>
+              <li>De la présence (pas besoin d'être H24)</li>
+              <li>L'envie de progresser ensemble, pas à la place des autres</li>
+            </ul>
+            <p class="detail">Que tu sois combattant, farmeur, crafteur ou explorateur, ta place est reconnue.</p>
+          </div>
+        </div>
+        <div class="etape droite">
+          <div class="bloc" id="blocRejoindre">
+            <h2 class="titre">Rejoindre la guilde</h2>
+            <p>Pour entrer dans la guilde : rejoins le Discord, accepte le règlement, puis postule dans le salon des tickets. Le staff lit ta candidature et, si c'est bon, tu passes Recrue.</p>
+            <p class="detail">Le serveur : play.saochronicles.fr</p>
+            <a class="bouton principal" href="https://discord.gg/3dR9w7WHZA" target="_blank" rel="noopener">Rejoindre le Discord</a>
+          </div>
+        </div>
+        <div class="etape centre court">
+          <div class="final">
+            <p>Les meutes les plus dangereuses ne sont jamais les plus bruyantes.</p>
+            <p class="hurle">Hurle avec nous.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="plan" id="plan" aria-label="Plan du château">
+    <ol class="plan-liste" id="planListe" hidden>
+      <li><a href="#ch-dehors" data-ch="ch-dehors" data-court="Dehors" data-u="0" data-ici="Dehors"><span class="niv">Dehors</span>L'arrivée</a></li>
+      <li><a href="#ch-porte" data-ch="ch-porte" data-court="Porte" data-u="0.12" data-ici="La grande porte"><span class="niv">Entrée</span>La grande porte</a></li>
+      <li><a href="#ch-hall" data-ch="ch-hall" data-court="Hall" data-u="0.26" data-ici="Le hall"><span class="niv">Hall</span>Le hall</a></li>
+      <li><a href="#ch-conseil" data-ch="ch-conseil" data-court="-1" data-u="0.32" data-ici="-1 Le conseil"><span class="niv">Étage -1</span>La salle du conseil</a></li>
+      <li><a href="#ch-forge" data-ch="ch-forge" data-court="-2" data-u="0.28" data-ici="-2 La forge"><span class="niv">Étage -2</span>La forge</a></li>
+      <li><a href="#ch-anciens" data-ch="ch-anciens" data-court="-3" data-u="0.32" data-ici="-3 Les anciens"><span class="niv">Étage -3</span>La salle des anciens</a></li>
+      <li><a href="#ch-taniere" data-ch="ch-taniere" data-court="-4" data-u="0.22" data-ici="-4 La tanière"><span class="niv">Étage -4</span>La tanière</a></li>
+    </ol>
+    <button class="plan-bouton" id="planBouton" type="button" aria-expanded="false" aria-controls="planListe">Plan <span class="ici"><span class="ici-long" id="planIci">Dehors</span><span class="ici-court" id="planIciCourt">Dehors</span></span></button>
+  </nav>
+
+  <footer class="pied">
+    <p>The Wolves Of The Trinity, guilde du serveur Minecraft SAO Chronicles.</p>
+    <nav aria-label="Liens du pied de page"><a href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Le wiki</a><a href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">La carte</a><a href="https://discord.gg/3dR9w7WHZA" target="_blank" rel="noopener">Discord</a></nav>
+  </footer>
+</main>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const scene = $('scene'), toile = $('rendu'), voyage = $('voyage');
+  const etage = $('etage'), etageNum = $('etageNum'), etageNom = $('etageNom');
+  const plan = $('plan'), planBouton = $('planBouton'), planListe = $('planListe'), planIci = $('planIci'), planIciCourt = $('planIciCourt');
+  const entrer = $('entrer'), blocHall = $('blocHall');
+  const ctx = toile.getContext('2d', { alpha: false });
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduit = mq.matches;
+
+  const borne = (x, a, b) => Math.min(b, Math.max(a, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const lisse = (a, b, x) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  // chaque image existe en une ou deux tailles : la petite s'affiche vite, la grande prend le relais si l'écran en a besoin
+  const IMAGES = {"ciel":{"l":2986,"h":1280,"tailles":[[1600,"img/ciel-1600.webp"],[2986,"img/ciel-2986.webp"]]},"chateau":{"l":2202,"h":1479,"tailles":[[1300,"img/chateau-1300.webp"],[2202,"img/chateau-2202.webp"]]},"cadreG":{"l":1467,"h":1280,"tailles":[[733,"img/cadre-g-733.webp"],[1467,"img/cadre-g-1467.webp"]]},"cadreD":{"l":1519,"h":1280,"tailles":[[759,"img/cadre-d-759.webp"],[1519,"img/cadre-d-1519.webp"]]},"loup":{"l":1891,"h":1530,"tailles":[[1000,"img/loup-1000.webp"],[1891,"img/loup-1891.webp"]]},"epeiste":{"l":1372,"h":2190,"tailles":[[700,"img/epeiste-700.webp"],[1372,"img/epeiste-1372.webp"]]},"halo":{"l":550,"h":369,"tailles":[[550,"img/chateau-halo.webp"]]},"porteLarge":{"l":2688,"h":1512,"tailles":[[1600,"img/porte-large-1600.webp"],[2688,"img/porte-large-2688.webp"]]},"porteLargeChaud":{"l":2688,"h":1512,"tailles":[[672,"img/porte-large-chaud.webp"]]},"porteProche":{"l":2688,"h":1512,"tailles":[[1600,"img/porte-proche-1600.webp"],[2688,"img/porte-proche-2688.webp"]]},"porteProcheChaud":{"l":2688,"h":1512,"tailles":[[672,"img/porte-proche-chaud.webp"]]},"porteOuverte":{"l":2688,"h":1512,"tailles":[[1600,"img/porte-ouverte-1600.webp"],[2688,"img/porte-ouverte-2688.webp"]]},"porteOuverteChaud":{"l":2688,"h":1512,"tailles":[[672,"img/porte-ouverte-chaud.webp"]]},"hall":{"l":2688,"h":1512,"tailles":[[1600,"img/hall-1600.webp"],[2688,"img/hall-2688.webp"]]},"hallChaud":{"l":2688,"h":1512,"tailles":[[672,"img/hall-chaud.webp"]]},"escalierL":{"l":2688,"h":1512,"tailles":[[1600,"img/escalier-l-1600.webp"],[2688,"img/escalier-l-2688.webp"]]},"escalierLChaud":{"l":2688,"h":1512,"tailles":[[672,"img/escalier-l-chaud.webp"]]},"conseil":{"l":2688,"h":1512,"tailles":[[1600,"img/conseil-1600.webp"],[2688,"img/conseil-2688.webp"]]},"conseilChaud":{"l":2688,"h":1512,"tailles":[[672,"img/conseil-chaud.webp"]]},"conseilBleu":{"l":2688,"h":1512,"tailles":[[672,"img/conseil-bleu.webp"]]},"forge":{"l":2688,"h":1512,"tailles":[[1600,"img/forge-1600.webp"],[2688,"img/forge-2688.webp"]]},"forgeChaud":{"l":2688,"h":1512,"tailles":[[672,"img/forge-chaud.webp"]]},"forgeBleu":{"l":2688,"h":1512,"tailles":[[672,"img/forge-bleu.webp"]]},"anciens":{"l":2688,"h":1512,"tailles":[[1600,"img/anciens-1600.webp"],[2688,"img/anciens-2688.webp"]]},"anciensChaud":{"l":2688,"h":1512,"tailles":[[672,"img/anciens-chaud.webp"]]},"taniere":{"l":2688,"h":1512,"tailles":[[1600,"img/taniere-1600.webp"],[2688,"img/taniere-2688.webp"]]},"taniereChaud":{"l":2688,"h":1512,"tailles":[[672,"img/taniere-chaud.webp"]]},"taniereBleu":{"l":2688,"h":1512,"tailles":[[672,"img/taniere-bleu.webp"]]},"battantG":{"l":155,"h":337,"tailles":[[155,"img/battant-g.webp"]]},"battantD":{"l":155,"h":337,"tailles":[[155,"img/battant-d.webp"]]}};
+
+  // dehors
+  const PORTE = { x: 0.4382, y: 0.528 };            // la grande porte, dans l'image du château
+  const LUNE = { x: 0.4196, y: 0.307, r: 0.0352 }; // la lune, dans l'image du ciel
+  const BORD_G = 777, BORD_D = 829;                // bord intérieur des falaises, à mi-hauteur (en pixels de chaque moitié)
+  const D = { ciel: 40, brumeLoin: 11, chateau: 8, brumeBas: 6.4, brumeMilieu: 4.2, cadre: 2.6, loup: 2.6, epeiste: 2.5, brumeProche: 1.9 };
+  const ZFIN = 4;    // à la fin, le château est vu deux fois plus gros
+  const FIN = 0.78;  // part du chapitre pendant laquelle la caméra avance, ensuite l'iris se ferme sur la porte
+
+  // la porte : les vues de près (fermée et ouverte) sont la vue de loin agrandie 1,49 fois, posée ici
+  const ALIGNE = { x: 441.9, y: 472.6, k: 1 / 1.49 };
+  const PORTE_L = { x: 1342.6, y: 1194.1 };  // centre de la porte, vue de loin
+  const PORTE_P = { x: 1342, y: 1075 };      // centre de la porte, vue de près
+  const FUITE_P = { x: 1342, y: 960 };       // le fond du couloir, vue de près
+  const BOITE_G = [1187, 905, 1342, 1242], BOITE_D = [1342, 905, 1497, 1242];
+  const TROU = new Path2D();
+  TROU.rect(0, 0, 2688, 1512);
+  [[1228, 905], [1446, 905], [1446, 1000], [1497, 1000], [1497, 1242], [1187, 1242], [1187, 1000], [1228, 1000]]
+    .forEach(([x, y], i) => (i ? TROU.lineTo(x, y) : TROU.moveTo(x, y)));
+  TROU.closePath();
+
+  // les salles : le point vers lequel on avance (en part de l'image), le zoom au début et à la fin, la force des lumières
+  const SALLES = {
+    hall: { f: [0.5, 0.72], z: [1, 1.42], chaud: 0.5 },
+    conseil: { f: [0.5, 0.62], z: [1, 1.38], chaud: 0.42, bleu: 0.6, motes: { x: 0.5, y: 0.7, w: 0.16, v: 0.35 } },
+    forge: { f: [0.5, 0.56], z: [1, 1.4], chaud: 0.55, bleu: 0.5, feu: { x: 0.5, y: 0.57, w: 0.06, v: 1 } },
+    anciens: { f: [0.5, 0.58], z: [1, 1.38], chaud: 0.5, motes: { x: 0.5, y: 0.66, w: 0.12, v: 0.3 } },
+    taniere: { f: [0.5, 0.6], z: [1, 1.3], chaud: 0.55, bleu: 0.5, feu: { x: 0.5, y: 0.63, w: 0.045, v: 1 } },
+  };
+  const BANNIERES = [[1175, 893, 'La Lame'], [1345, 926, 'Le Pacte'], [1515, 893, "L'Instinct"]];
+  const ETAGES = { 1: ['Étage -1', 'La salle du conseil'], 2: ['Étage -2', 'La forge'], 3: ['Étage -3', 'La salle des anciens'], 4: ['Étage -4', 'La tanière'] };
+  const EXT = new Set(['ciel', 'chateau', 'halo', 'cadreG', 'cadreD', 'loup', 'epeiste']);
+
+  const chapitres = [...document.querySelectorAll('.chapitre')].map((el) => ({ el, scene: el.dataset.scene, etage: +el.dataset.etage || 0, a: 0, b: 1 }));
+  const N = chapitres.length;
+
+  // état
+  let W = 0, H = 0, dpr = 1, unite = 1, L = null, F = { x: 0, y: 0 }, haut = 0;
+  let G = 0, Gs = 0, z = 0, premier = true, temps = 0, raf = 0, tPrec = 0, noirSaut = 0;
+  let visible = true, actif = true, px = 0, py = 0, brumes = null, brumeVisible = 0, chPrep = -1;
+  const pointeur = { x: 0, y: 0, cx: 0, cy: 0 };
+  const pretes = {}, voulues = {}, tailleExt = {}, ombres = {};
+
+  // chargement : la plus petite taille qui suffit, sinon la plus grande
+  function charge(nom, besoin) {
+    const t = IMAGES[nom].tailles;
+    const [l, src] = t.find(([w]) => w >= besoin) || t[t.length - 1];
+    if ((pretes[nom] && pretes[nom].l >= l) || (voulues[nom] && voulues[nom] >= l)) return;
+    voulues[nom] = l;
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => {
+      const fini = () => {
+        if (!voulues[nom] && !pretes[nom]) return;  // oubliée entre-temps
+        if (!pretes[nom] || pretes[nom].l < l) pretes[nom] = { im, l, t0: (pretes[nom] && pretes[nom].t0) || performance.now() };
+        if (nom === 'battantG' || nom === 'battantD') ombres[nom] = silhouette(im);
+        pret(); demande();
+      };
+      if (im.decode) im.decode().then(fini, fini); else fini();
+    };
+    im.onerror = () => { if (voulues[nom] === l) voulues[nom] = 0; };
+    im.src = src;
+  }
+  function pret() {
+    if (pretes.ciel && pretes.chateau && !scene.classList.contains('pret')) {
+      scene.classList.add('pret');
+      setTimeout(fabriqueBrumes, 40);
+      chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6)));
+    }
+  }
+  // une image apparaît en fondu la première fois qu'elle arrive
+  const apparition = (nom) => { const p = pretes[nom]; return !p ? 0 : reduit ? 1 : Math.min(1, (performance.now() - p.t0) / 420); };
+  // la silhouette noire d'un battant, pour l'assombrir quand il tourne
+  function silhouette(im) {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  // les images dont un chapitre a besoin
+  function besoins(c) {
+    switch (c.scene) {
+      case 'exterieur': return [...EXT];
+      case 'porte': return ['porteLarge', 'porteLargeChaud', 'porteProche', 'porteProcheChaud', 'porteOuverte', 'porteOuverteChaud', 'battantG', 'battantD', 'hall'];
+      case 'descente': return ['escalierL', 'escalierLChaud'];
+      default: return [c.scene, c.scene + 'Chaud', c.scene + 'Bleu'].filter((n) => IMAGES[n]);
+    }
+  }
+  function tailleVoulue(nom) {
+    if (EXT.has(nom)) return tailleExt[nom] || 0;
+    const I = IMAGES[nom];
+    if (I.tailles.length < 2) return 0;
+    const zm = nom === 'porteLarge' ? 1.65 : nom.startsWith('porte') ? 2.2 : nom.startsWith('escalier') ? 1.4 : 1.5;
+    return I.l * Math.max(W / I.l, H / I.h) * zm * dpr;
+  }
+  // on charge le chapitre courant et les deux suivants, et on oublie ce qui est loin (la mémoire des téléphones est limitée)
+  function prepare(i) {
+    if (i === chPrep) return;
+    chPrep = i;
+    const garder = new Set(besoins(chapitres[0]).filter((n) => i <= 1));
+    const deDebut = scene.classList.contains('pret');
+    for (let j = Math.max(0, i - 1); j <= Math.min(N - 1, i + 2); j++) for (const n of besoins(chapitres[j])) garder.add(n);
+    for (const n of garder) if (deDebut || EXT.has(n)) charge(n, tailleVoulue(n));
+    if (deDebut && i + 3 < N) for (const n of besoins(chapitres[i + 3])) { garder.add(n); charge(n, 0); }
+    for (const n of Object.keys(pretes)) if (!garder.has(n)) { delete pretes[n]; delete voulues[n]; }
+    for (const n of Object.keys(voulues)) if (!garder.has(n)) delete voulues[n];
+  }
+
+  // la brume : du bruit calculé une fois, en bandes qu'on répète à l'infini vers la droite
+  function alea(n) {
+    return () => {
+      n = (n + 0x6D2B79F5) | 0;
+      let t = Math.imul(n ^ (n >>> 15), 1 | n);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function texture(l, h, graine, seuil, etire) {
+    const c = document.createElement('canvas');
+    c.width = l; c.height = h;
+    const g = c.getContext('2d');
+    const img = g.createImageData(l, h), pix = img.data;
+    const r = alea(graine), val = new Float32Array(l * h);
+    const doux = (t) => t * t * (3 - 2 * t);
+    for (const [p, a] of [[5, .5], [10, .25], [20, .13], [40, .07], [80, .05]]) {
+      const k = p / l, gh = Math.ceil(h * k * etire) + 2, v = new Float32Array(p * gh);
+      for (let i = 0; i < v.length; i++) v[i] = r();
+      for (let y = 0; y < h; y++) {
+        const fy = y * k * etire, y0 = fy | 0, ty = doux(fy - y0), r0 = y0 * p, r1 = (y0 + 1) * p;
+        for (let x = 0; x < l; x++) {
+          const fx = x * k, x0 = fx | 0, tx = doux(fx - x0), a0 = x0 % p, a1 = (x0 + 1) % p;
+          const dessus = v[r0 + a0] + (v[r0 + a1] - v[r0 + a0]) * tx;
+          const dessous = v[r1 + a0] + (v[r1 + a1] - v[r1 + a0]) * tx;
+          val[y * l + x] += a * (dessus + (dessous - dessus) * ty);
+        }
+      }
+    }
+    for (let y = 0; y < h; y++) {
+      const forme = lisse(0, .4, y / h) * (1 - lisse(.62, 1, y / h));
+      for (let x = 0; x < l; x++) {
+        const i = y * l + x, o = i * 4;
+        pix[o] = 200; pix[o + 1] = 209; pix[o + 2] = 224;
+        pix[o + 3] = 255 * borne((val[i] - seuil) * 2.4, 0, 1) * forme;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+  function fabriqueBrumes() {
+    brumes = { a: texture(900, 220, 7, .44, 2.2), b: texture(900, 220, 21, .47, 2.6), c: texture(900, 220, 42, .5, 1.8) };
+    demande();
+  }
+
+  // petites lueurs : braise chaude, grain de poussière, étincelle bleue
+  function lueur(c0, c1, c2) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, c0); gr.addColorStop(.2, c1); gr.addColorStop(.5, c2); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return c;
+  }
+  const braiseImg = lueur('rgba(255,236,190,1)', 'rgba(255,178,92,.9)', 'rgba(255,120,40,.28)');
+  const grainImg = lueur('rgba(255,244,226,1)', 'rgba(255,232,200,.55)', 'rgba(255,220,180,.12)');
+  const bleuImg = lueur('rgba(225,245,255,1)', 'rgba(150,210,255,.8)', 'rgba(90,170,255,.22)');
+
+  function nouvelle(b, debut) {
+    b.d = mix(Math.max(3, z + 0.8), 7.5, Math.random());
+    b.u = mix(-0.3, 1.3, Math.random());
+    b.v = mix(0.5, 1.15, Math.random());
+    b.vit = mix(0.015, 0.045, Math.random());
+    b.ph = Math.random() * 6.283;
+    b.amp = mix(0.004, 0.018, Math.random());
+    b.duree = mix(3.5, 8, Math.random());
+    b.vie = debut ? Math.random() * b.duree : 0;
+    b.t = mix(0.8, 2.1, Math.random());
+    return b;
+  }
+  const braises = Array.from({ length: 64 }, () => nouvelle({}, true));
+
+  // grains de poussière dans l'air, en coordonnées d'écran (0 à 1)
+  function nouveauGrain(g, debut) {
+    g.x = Math.random(); g.y = debut ? Math.random() : 1.04;
+    g.v = mix(0.006, 0.022, Math.random()); g.ph = Math.random() * 6.283; g.amp = mix(0.002, 0.012, Math.random());
+    g.t = mix(0.5, 1.6, Math.random()); g.a = mix(0.25, 0.85, Math.random());
+    return g;
+  }
+  const grains = Array.from({ length: 48 }, () => nouveauGrain({}, true));
+
+  // étincelles du feu (ou lueurs bleues), en coordonnées de l'image de la salle
+  function nouvelleEtincelle(e, s, debut) {
+    e.x = s.x + (Math.random() - 0.5) * s.w; e.y = s.y + (Math.random() - 0.5) * 0.012;
+    e.vx = (Math.random() - 0.5) * 0.014 * s.v; e.vy = -mix(0.035, 0.09, Math.random()) * s.v;
+    e.duree = mix(1.1, 3.2, Math.random()) / Math.sqrt(s.v); e.vie = debut ? Math.random() * e.duree : 0;
+    e.ph = Math.random() * 6.283; e.t = mix(0.5, 1.35, Math.random());
+    return e;
+  }
+  const etincelles = Array.from({ length: 38 }, () => ({}));
+  let sourceEtincelles = null;
+
+  // mise en place du dehors : de l'écran large au téléphone debout
+  function disposition() {
+    const A = W / H, t = lisse(0.55, 1.6, A);
+    const ratio = IMAGES.chateau.l / IMAGES.chateau.h;
+    const chW = Math.min(W * mix(1.18, 0.5, t), H * mix(0.5, 0.64, t) * ratio), chH = chW / ratio;
+    const porteX = W * 0.5, porteY = H * mix(0.56, 0.6, t);
+    const s = Math.max(W / IMAGES.ciel.l, H / IMAGES.ciel.h) * 1.05;
+    const cw = IMAGES.ciel.l * s, ch = IMAGES.ciel.h * s;
+    const cx = borne(W / 2 - mix(0.43, 0.5, t) * cw, W - cw, 0), cy = (H - ch) * mix(0.1, 0.4, t);
+    const sp = H * 1.02 / IMAGES.ciel.h, cyp = (H - IMAGES.ciel.h * sp) * 0.5;
+    const coupe = IMAGES.cadreG.l;
+    const gL = { x: cx, y: cy, l: coupe * s, h: ch };
+    const dL = { x: cx + coupe * s, y: cy, l: IMAGES.cadreD.l * s, h: ch };
+    const gP = { x: W * 0.26 - BORD_G * sp, y: cyp, l: coupe * sp, h: IMAGES.ciel.h * sp };
+    const dP = { x: W * 0.74 - BORD_D * sp, y: cyp, l: IMAGES.cadreD.l * sp, h: IMAGES.ciel.h * sp };
+    const m = (a, b) => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), l: mix(a.l, b.l, t), h: mix(a.h, b.h, t) });
+    // l'épéiste en bas à gauche ; le loup debout sur le haut du mur en ruine de la falaise de droite
+    const eh = H * mix(0.5, 0.64, t), el = eh * IMAGES.epeiste.l / IMAGES.epeiste.h;
+    const R = m(dP, dL), sc = R.l / IMAGES.cadreD.l;
+    const murG = R.x + 690 * sc, murD = Math.min(W, R.x + 1250 * sc), murY = R.y + 836 * sc;
+    const ll = Math.max(40, Math.min(mix(250, 430, t) * sc, (murD - murG) / 0.75)), lh = ll * IMAGES.loup.h / IMAGES.loup.l;
+    const lx = Math.max(murG - 0.2 * ll, Math.min((murG + murD) / 2 - 0.48 * ll, W - 0.95 * ll));
+    L = {
+      chX: porteX - PORTE.x * chW, chY: porteY - PORTE.y * chH, chW, chH, cx, cy, cw, ch,
+      cadreG: m(gP, gL), cadreD: R,
+      ep: { x: W * mix(-0.14, 0.07, t), y: H * 0.995 - eh, l: el, h: eh },
+      lp: { x: lx, y: murY - lh, l: ll, h: lh },
+    };
+    F = { x: porteX, y: porteY };
+    Object.assign(tailleExt, {
+      ciel: cw * 1.12 * dpr, chateau: chW * 2 * dpr, halo: 0, cadreG: L.cadreG.l * 1.6 * dpr,
+      cadreD: L.cadreD.l * 1.6 * dpr, epeiste: el * 1.6 * dpr, loup: ll * 1.6 * dpr,
+    });
+  }
+
+  // ---------- outils de dessin ----------
+  const poser = (m) => ctx.setTransform(dpr * m.a, dpr * m.b, dpr * m.c, dpr * m.d, dpr * m.e, dpr * m.f);
+  const ecran = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const versEcran = (m, x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+  // caméra d'une image : le point (fx, fy) de l'image est posé à l'écran, zoom z (1 = l'image couvre juste l'écran), rotation r ;
+  // glisse rapproche ce point du centre de l'écran ; le zoom monte tout seul s'il le faut pour que l'image couvre tout l'écran
+  function camera(iw, ih, fx, fy, zz, r, glisse) {
+    const sc = Math.max(W / iw, H / ih);
+    let Px = W / 2 + (fx - iw / 2) * sc, Py = H / 2 + (fy - ih / 2) * sc;
+    Px = mix(borne(Px, W * 0.12, W * 0.88), W / 2, glisse) + px * W * 0.01;
+    Py = mix(borne(Py, H * 0.12, H * 0.88), H / 2, glisse) + py * H * 0.01;
+    let s = sc * zz;
+    const co = Math.cos(r), si = Math.sin(r);
+    for (const X of [0, W]) for (const Y of [0, H]) {
+      const dx = X - Px, dy = Y - Py, ax = co * dx + si * dy, ay = -si * dx + co * dy;
+      s = Math.max(s, ax < 0 ? -ax / fx : ax / (iw - fx), ay < 0 ? -ay / fy : ay / (ih - fy));
+    }
+    const a = s * co, b = s * si, c = -s * si, d = s * co;
+    return { a, b, c, d, e: Px - (a * fx + c * fy), f: Py - (b * fx + d * fy), s, sc };
+  }
+  // caméra sans rotation donnée par le point de l'image au centre de l'écran, gardée dans les bornes
+  function vue(Cx, Cy, s, bo) {
+    const hw = W / (2 * s), hh = H / (2 * s);
+    Cx = bo[2] - bo[0] <= 2 * hw ? (bo[0] + bo[2]) / 2 : borne(Cx, bo[0] + hw, bo[2] - hw);
+    Cy = bo[3] - bo[1] <= 2 * hh ? (bo[1] + bo[3]) / 2 : borne(Cy, bo[1] + hh, bo[3] - hh);
+    return { a: s, b: 0, c: 0, d: s, e: W / 2 - s * Cx, f: H / 2 - s * Cy, s };
+  }
+  function noir(a) {
+    if (a <= 0.002) return;
+    ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, a);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+  // l'iris : un cercle qui se ferme (t vers 0) ou s'ouvre (t vers 1) sur un point
+  function iris(cx, cy, t) {
+    if (t >= 1) return;
+    ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    const R = Math.hypot(W, H) * 1.32 * Math.pow(Math.max(0, t), 1.4);
+    if (R < 2) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
+    const g = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // une lumière chaude qui envahit l'écran (en passant la porte)
+  function lumiere(a, cx, cy, k = 0.85) {
+    if (a <= 0.004) return;
+    ecran(); ctx.globalCompositeOperation = 'screen';
+    const R = Math.max(W, H) * k, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, 'rgba(255,216,156,1)'); g.addColorStop(.45, 'rgba(255,172,92,.55)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+    ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  const vacille = (k) => (reduit ? 0.8 : 0.78 + 0.14 * Math.sin(temps * 6.1 + k) * Math.sin(temps * 2.3 + 1.1 + k) + 0.07 * Math.sin(temps * 15.7 + 2 * k));
+  const pulse = (k) => (reduit ? 0.8 : 0.7 + 0.3 * Math.sin(temps * 1.3 + k));
+  // les calques de lumière d'une image (torches, feu, lueurs bleues), dans la même pose que l'image
+  function lumieres(nom, I, fChaud, fBleu, alpha) {
+    ctx.globalCompositeOperation = 'lighter';
+    const c = pretes[nom + 'Chaud'], b = pretes[nom + 'Bleu'];
+    if (c && fChaud) { ctx.globalAlpha = alpha * fChaud * vacille(0); ctx.drawImage(c.im, 0, 0, I.l, I.h); }
+    if (b && fBleu) { ctx.globalAlpha = alpha * fBleu * pulse(0); ctx.drawImage(b.im, 0, 0, I.l, I.h); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  function poussiere(dt, vitesse, force) {
+    if (reduit || force <= 0.01) return;
+    ecran(); ctx.globalCompositeOperation = 'lighter';
+    for (const g of grains) {
+      g.y -= g.v * vitesse * dt;
+      if (g.y < -0.05) nouveauGrain(g, false);
+      const x = (g.x + Math.sin(g.ph + temps * 0.6) * g.amp) * W, y = g.y * H, r = g.t * unite * 3;
+      ctx.globalAlpha = force * g.a * (0.55 + 0.45 * Math.sin(temps * 1.7 + g.ph)) * 0.5;
+      ctx.drawImage(grainImg, x - r, y - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  function etincellesSalle(cam, I, s, dt, img, force) {
+    if (reduit) return;
+    if (sourceEtincelles !== s) { sourceEtincelles = s; for (const e of etincelles) nouvelleEtincelle(e, s, true); }
+    ecran(); ctx.globalCompositeOperation = 'lighter';
+    const taille = unite * 3.6 * Math.sqrt(cam.s / cam.sc);
+    for (const e of etincelles) {
+      e.vie += dt;
+      if (e.vie > e.duree) nouvelleEtincelle(e, s, false);
+      const k = e.vie, wx = (e.x + e.vx * k + Math.sin(e.ph + k * 2.6) * 0.004) * I.l, wy = (e.y + e.vy * k) * I.h;
+      const [x, y] = versEcran(cam, wx, wy);
+      const a = Math.sin(Math.PI * k / e.duree) * (0.55 + 0.45 * Math.sin(temps * 11 + e.ph)) * force;
+      if (a < 0.01) continue;
+      const r = e.t * taille;
+      ctx.globalAlpha = a; ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+
+  // ---------- dehors ----------
+  const echelle = (d) => (d > z ? d / (d - z) : 0);
+  const fondu = (d, k0, k1) => (d > z ? 1 - lisse(k0, k1, d / (d - z)) : 0);
+  function pose(x, y, d) {
+    const k = echelle(d);
+    return [F.x + (x - F.x) * k + px * 36 / d, F.y + (y - F.y) * k + py * 20 / d, k];
+  }
+  function couche(nom, r, d, alpha) {
+    const p = pretes[nom];
+    if (!p || d <= z || alpha <= 0.003) return;
+    const [x, y, k] = pose(r.x, r.y, d);
+    const l = r.l * k, h = r.h * k;
+    if (x > W || y > H || x + l < 0 || y + h < 0) return;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(p.im, x, y, l, h);
+  }
+  function bande(tex, d, yBase, hBase, lBase, vit, alpha) {
+    if (!tex || d <= z) return;
+    const a = alpha * brumeVisible * lisse(0.35, 1.3, d - z);
+    if (a < 0.004) return;
+    const k = d / (d - z), dx = px * 36 / d, dy = py * 20 / d;
+    const decal = ((temps * vit) % lBase + lBase) % lBase;
+    let xb = Math.floor((F.x + (0 - dx - F.x) / k + decal) / lBase) * lBase - decal;
+    const y = F.y + (yBase - F.y) * k + dy, hh = hBase * k, lw = lBase * k;
+    ctx.globalAlpha = a;
+    for (let n = 0; n < 8; n++) {
+      const x = F.x + (xb - F.x) * k + dx;
+      if (x >= W) break;
+      ctx.drawImage(tex, x, y, lw + 1, hh);
+      xb += lBase;
+    }
+  }
+  function exterieur(u, dt) {
+    z = ZFIN * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, u / FIN)));
+    if (!pretes.ciel || !pretes.chateau || !L) return;
+    ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+
+    // le ciel et la lueur de la lune
+    let [x, y, k] = pose(L.cx, L.cy, D.ciel);
+    ctx.drawImage(pretes.ciel.im, x, y, L.cw * k, L.ch * k);
+    const [mx, my, mk] = pose(L.cx + LUNE.x * L.cw, L.cy + LUNE.y * L.ch, D.ciel);
+    const mr = LUNE.r * L.cw * mk;
+    const halo = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 5);
+    halo.addColorStop(0, 'rgba(210,222,255,.2)'); halo.addColorStop(.35, 'rgba(170,190,230,.07)'); halo.addColorStop(1, 'rgba(150,170,220,0)');
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = reduit ? 1 : 0.85 + 0.15 * Math.sin(temps * 0.5);
+    ctx.fillStyle = halo;
+    ctx.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // brume derrière le château, puis le château et ses lumières qui vacillent
+    if (brumes) bande(brumes.a, D.brumeLoin, L.chY + L.chH * 0.5, H * 0.75, W * 1.4, 7, 0.55);
+    couche('chateau', { x: L.chX, y: L.chY, l: L.chW, h: L.chH }, D.chateau, 1);
+    if (pretes.halo) {
+      const f = reduit ? 0.7 : 0.66 + 0.16 * Math.sin(temps * 6.1) * Math.sin(temps * 2.3 + 1.1) + 0.08 * Math.sin(temps * 15.7);
+      ctx.globalCompositeOperation = 'lighter';
+      couche('halo', { x: L.chX, y: L.chY, l: L.chW, h: L.chH }, D.chateau, 0.9 * f);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (brumes) {
+      bande(brumes.b, D.brumeBas, L.chY + L.chH * 0.66, L.chH * 0.75, W * 1.2, 11, 0.62);
+      bande(brumes.c, D.brumeMilieu, H * 0.42, H * 0.7, W * 1.3, 16, 0.3);
+    }
+    if (!reduit) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of braises) {
+        b.vie += dt;
+        if (b.vie > b.duree || b.d - z < 0.5) { nouvelle(b, false); continue; }
+        const bu = b.u + Math.sin(b.ph + temps * 0.9) * b.amp, bv = b.v - b.vie * b.vit;
+        const [bx, by, bk] = pose(L.chX + bu * L.chW, L.chY + bv * L.chH, b.d);
+        const a = Math.sin(Math.PI * b.vie / b.duree) * (0.55 + 0.45 * Math.sin(temps * 9 + b.ph)) * lisse(0.5, 1.2, b.d - z);
+        if (a <= 0.01) continue;
+        const s = b.t * bk * unite * 4;
+        ctx.globalAlpha = a;
+        ctx.drawImage(braiseImg, bx - s, by - s, s * 2, s * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // premier plan : les falaises, le loup et l'épéiste, qu'on dépasse en avançant
+    couche('cadreG', L.cadreG, D.cadre, fondu(D.cadre, 1.3, 2.1));
+    couche('cadreD', L.cadreD, D.cadre, fondu(D.cadre, 1.3, 2.1));
+    couche('loup', L.lp, D.loup, fondu(D.loup, 1.3, 2.1));
+    couche('epeiste', L.ep, D.epeiste, fondu(D.epeiste, 1.2, 1.9));
+    if (brumes) bande(brumes.a, D.brumeProche, H * 0.3, H * 0.9, W * 1.5, 24, 0.22);
+    ctx.globalAlpha = 1;
+    // arrivés devant le château, l'iris se ferme sur la porte
+    iris(F.x, F.y, 1 - lisse(FIN + 0.04, 1, u));
+  }
+
+  // ---------- la porte ----------
+  const DIST = 1500;  // distance de la caméra au mur de la porte, en pixels de la vue de près, pour la perspective des battants
+  function battant(nom, boite, sens, th, alpha) {
+    const p = pretes[nom];
+    if (!p || alpha <= 0.003) return;
+    const im = p.im, iw = im.naturalWidth, ih = im.naturalHeight;
+    const [x0, y0, x1, y1] = boite, lb = x1 - x0, gond = sens > 0 ? x0 : x1, n = 32;
+    const co = Math.cos(th), si = Math.sin(th);
+    const proj = (dd) => { const m = DIST / (DIST - dd * si); return [PORTE_P.x + (gond + sens * dd * co - PORTE_P.x) * m, m]; };
+    const ombre = ombres[nom], fonce = 0.5 * si + (co < 0 ? 0.25 * -co : 0);
+    for (let k = 0; k < n; k++) {
+      const [xa, ma] = proj(lb * k / n), [xb, mb] = proj(lb * (k + 1) / n);
+      const m = (ma + mb) / 2, ya = PORTE_P.y + (y0 - PORTE_P.y) * m, yb = PORTE_P.y + (y1 - PORTE_P.y) * m;
+      const sx = (sens > 0 ? k / n : 1 - (k + 1) / n) * iw, gx = Math.min(xa, xb), lw = Math.abs(xb - xa) + 0.8;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(im, sx, 0, iw / n, ih, gx, ya, lw, yb - ya);
+      if (ombre && fonce > 0.01) { ctx.globalAlpha = alpha * fonce; ctx.drawImage(ombre, sx, 0, iw / n, ih, gx, ya, lw, yb - ya); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // la caméra de la porte, dans les pixels de la vue de loin
+  function cameraPorte(u) {
+    const IL = IMAGES.porteLarge, sc = Math.max(W / IL.l, H / IL.h);
+    const Z = 1 + 0.62 * lisse(0.02, 0.36, u) + 0.16 * lisse(0.32, 0.72, u) + 1.2 * Math.pow(lisse(0.66, 1, u), 1.3);
+    const t = lisse(0, 1, (Z - 1) / 0.49);
+    let Cx = mix(IL.l / 2, ALIGNE.x + 1344 * ALIGNE.k, t), Cy = mix(IL.h / 2, ALIGNE.y + 756 * ALIGNE.k, t);
+    const vise = lisse(0.5, 1, u);
+    Cx = mix(Cx, ALIGNE.x + FUITE_P.x * ALIGNE.k, vise);
+    Cy = mix(Cy, ALIGNE.y + FUITE_P.y * ALIGNE.k, vise);
+    const s = sc * Z;
+    Cx -= px * W * 0.008 / s; Cy -= py * H * 0.008 / s;
+    const bo = Z < 1.49 ? [0, 0, IL.l, IL.h] : [ALIGNE.x, ALIGNE.y, ALIGNE.x + 2688 * ALIGNE.k, ALIGNE.y + 1512 * ALIGNE.k];
+    return { cam: vue(Cx, Cy, s, bo), Z };
+  }
+  function porte(u, dt) {
+    const IL = IMAGES.porteLarge, large = pretes.porteLarge, proche = pretes.porteProche, ouverte = pretes.porteOuverte;
+    const { cam, Z } = cameraPorte(u);
+    const aP = proche ? lisse(1.49, 1.6, Z) : 0;           // la vue de près prend le relais
+    const th = 2.0 * lisse(0, 1, lisse(0.42, 0.64, u));   // les battants tournent (en radians, jusqu'à 115 degrés)
+    const aO = ouverte ? lisse(0.58, 0.7, u) : 0;          // la vue ouverte prend le relais
+    poser(cam);
+    if (large && aP < 1) {
+      ctx.globalAlpha = apparition('porteLarge');
+      ctx.drawImage(large.im, 0, 0, IL.l, IL.h);
+      lumieres('porteLarge', IL, 0.5, 0, 1 - aP);
+    }
+    ctx.transform(ALIGNE.k, 0, 0, ALIGNE.k, ALIGNE.x, ALIGNE.y);
+    const IP = IMAGES.porteProche;
+    if (ouverte && th > 0.001) { ctx.globalAlpha = aP; ctx.drawImage(ouverte.im, 0, 0, IP.l, IP.h); }
+    if (proche && aO < 1 && aP > 0) {
+      ctx.save();
+      if (th > 0.001 && ouverte) ctx.clip(TROU, 'evenodd');
+      ctx.globalAlpha = aP * (1 - aO);
+      ctx.drawImage(proche.im, 0, 0, IP.l, IP.h);
+      ctx.restore();
+      if (th > 0.001 && ouverte) {
+        battant('battantG', BOITE_G, 1, th, aP * (1 - aO));
+        battant('battantD', BOITE_D, -1, th, aP * (1 - aO));
+      }
+    }
+    if (proche) lumieres('porteProche', IP, 0.5, 0, aP * (1 - aO));
+    if (ouverte) lumieres('porteOuverte', IP, 0.5, 0, aP * aO);
+    // la lumière du couloir : un trait entre les battants, puis elle se répand sur les marches
+    const fente = lisse(0.35, 0.43, u) * (1 - lisse(0.62, 0.74, u));
+    if (fente > 0.004 && aP > 0) {
+      const ouvre = lisse(0.42, 0.52, u);
+      ctx.globalCompositeOperation = 'lighter';
+      const g1 = ctx.createLinearGradient(PORTE_P.x - 34, 0, PORTE_P.x + 34, 0);
+      g1.addColorStop(0, 'rgba(255,170,80,0)'); g1.addColorStop(0.5, 'rgba(255,214,150,.85)'); g1.addColorStop(1, 'rgba(255,170,80,0)');
+      ctx.globalAlpha = fente * (1 - ouvre) * vacille(1);
+      ctx.fillStyle = g1; ctx.fillRect(PORTE_P.x - 34, 905, 68, 337);
+      ctx.fillStyle = 'rgba(255,230,180,1)'; ctx.fillRect(PORTE_P.x - 1.3, 907, 2.6, 333);
+      ctx.save();
+      ctx.translate(PORTE_P.x, 1246); ctx.scale(1, 0.38);
+      const g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, 340);
+      g2.addColorStop(0, 'rgba(255,178,92,.75)'); g2.addColorStop(1, 'rgba(255,178,92,0)');
+      ctx.globalAlpha = fente * mix(0.35, 1, ouvre) * vacille(2);
+      ctx.fillStyle = g2; ctx.fillRect(-340, -340, 680, 680);
+      ctx.restore();
+      const g3 = ctx.createRadialGradient(PORTE_P.x, PORTE_P.y, 0, PORTE_P.x, PORTE_P.y, 480);
+      g3.addColorStop(0, 'rgba(255,190,110,.5)'); g3.addColorStop(1, 'rgba(255,160,80,0)');
+      ctx.globalAlpha = fente * ouvre * 0.8;
+      ctx.fillStyle = g3; ctx.fillRect(PORTE_P.x - 480, PORTE_P.y - 480, 960, 960);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
+    // pendant que la vue ouverte prend le relais, une bouffée de lumière masque le passage
+    if (aO > 0 && aO < 1) {
+      const [lx, ly] = versEcran(cam, ALIGNE.x + PORTE_P.x * ALIGNE.k, ALIGNE.y + 930 * ALIGNE.k);
+      lumiere(0.34 * Math.sin(Math.PI * aO), lx, ly, 0.55);
+    }
+    const [dx, dy] = versEcran(cam, PORTE_L.x, PORTE_L.y);
+    // on entre : la lumière monte, et le hall apparaît dedans
+    const aH = lisse(0.86, 1, u);
+    if (aH > 0 && pretes.hall) {
+      const ch = cameraSalle('hall', 0, false);
+      poser(ch);
+      ctx.globalAlpha = aH * apparition('hall');
+      ctx.drawImage(pretes.hall.im, 0, 0, IMAGES.hall.l, IMAGES.hall.h);
+      ctx.globalAlpha = 1;
+    }
+    const [fx, fy] = versEcran(cam, ALIGNE.x + FUITE_P.x * ALIGNE.k, ALIGNE.y + FUITE_P.y * ALIGNE.k);
+    lumiere(0.55 * lisse(0.8, 0.93, u) * (1 - 0.6 * lisse(0.93, 1, u)), fx, fy);
+    poussiere(dt, 1, 0.5 * lisse(0.6, 0.8, u));
+    iris(dx, dy, lisse(0, 0.1, u));
+  }
+
+  // ---------- les salles ----------
+  function cameraSalle(nom, u, derniere) {
+    const S = SALLES[nom], I = IMAGES[nom];
+    const fin = derniere ? 1 : 0.86;
+    const zz = mix(S.z[0], S.z[1], lisse(0, 1, u / fin));
+    return camera(I.l, I.h, S.f[0] * I.l, S.f[1] * I.h, zz, 0, 0.45 * lisse(0, 1, u));
+  }
+  function etiquettes(cam, a) {
+    if (a <= 0.01) return;
+    ecran();
+    const fs = borne(25 * cam.s, 11, 21);
+    ctx.font = `600 ${fs.toFixed(1)}px Cinzel, Georgia, serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = fs * 0.8 * dpr;
+    ctx.fillStyle = '#eef2f7'; ctx.globalAlpha = a;
+    for (const [x, y, t] of BANNIERES) { const [sx, sy] = versEcran(cam, x, y); ctx.fillText(t, sx, sy); }
+    ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.globalAlpha = 1;
+  }
+  function salle(nom, u, dt, derniere) {
+    const S = SALLES[nom], I = IMAGES[nom], p = pretes[nom];
+    const cam = cameraSalle(nom, u, derniere);
+    if (p) {
+      poser(cam);
+      ctx.globalAlpha = apparition(nom);
+      ctx.drawImage(p.im, 0, 0, I.l, I.h);
+      lumieres(nom, I, S.chaud, S.bleu || 0, apparition(nom));
+      if (S.feu) etincellesSalle(cam, I, S.feu, dt, braiseImg, 1);
+      if (S.motes) etincellesSalle(cam, I, S.motes, dt, bleuImg, 0.7);
+    }
+    poussiere(dt, 1, 0.75);
+    if (nom === 'hall') {
+      etiquettes(cam, lisse(0.1, 0.22, u) * (1 - lisse(0.72, 0.84, u)));
+      const [fx, fy] = versEcran(cam, I.l * 0.5, I.h * 0.45);
+      lumiere(0.22 * (1 - lisse(0, 0.07, u)), fx, fy);
+    } else noir(1 - lisse(0, 0.12, u));
+    if (!derniere) noir(lisse(0.86, 1, u));
+  }
+
+  // ---------- la descente par l'escalier ----------
+  // l'escalier (16:9) sans rotation : un léger zoom progressif pendant que l'image glisse doucement vers le haut,
+  // la poussière monte, les torches vacillent ; une descente sur deux, l'image est retournée pour varier
+  function descente(n, u, dt) {
+    const I = IMAGES.escalierL, p = pretes.escalierL;
+    const s = Math.max(W / I.l, H / I.h) * 1.12 * mix(1, 1.2, u);
+    const cam = vue(I.l / 2 - px * W * 0.006 / s, mix(0, I.h, lisse(0, 1, u)) - py * H * 0.006 / s, s, [0, 0, I.l, I.h]);
+    if (p) {
+      poser(cam);
+      if (n % 2 === 0) ctx.transform(-1, 0, 0, 1, I.l, 0);
+      ctx.globalAlpha = apparition('escalierL');
+      ctx.drawImage(p.im, 0, 0, I.l, I.h);
+      lumieres('escalierL', I, 0.5, 0, apparition('escalierL'));
+    }
+    poussiere(dt, 3, 0.8);
+    noir(0.04 * n);
+    noir(1 - lisse(0, 0.15, u));
+    noir(lisse(0.85, 1, u));
+  }
+
+  // ---------- ce qui est posé par-dessus : le nom de l'étage, le plan ----------
+  let etageMontre = 0, etageA = -1, planVu = null, planCh = -1;
+  const liensPlan = [...planListe.querySelectorAll('a[data-ch]')];
+  function surimpressions(i, u) {
+    const c = chapitres[i];
+    let n = 0, a = 0;
+    if (c.scene === 'descente') { n = c.etage; a = lisse(0.24, 0.46, u); }
+    else if (i > 0 && chapitres[i - 1].scene === 'descente') { n = chapitres[i - 1].etage; a = 1 - lisse(0.08, 0.24, u); }
+    if (n && n !== etageMontre) { etageMontre = n; etageNum.textContent = ETAGES[n][0]; etageNom.textContent = ETAGES[n][1]; }
+    a = Math.round(a * 100) / 100;
+    if (a !== etageA) { etageA = a; etage.style.opacity = a; etage.style.transform = `translateY(${((1 - a) * 14).toFixed(1)}px)`; }
+    const vu = Gs > 0.25 && Gs < N - 0.02;
+    if (vu !== planVu) { planVu = vu; plan.classList.toggle('visible', vu); if (!vu) fermePlan(); }
+    if (i !== planCh) {
+      planCh = i;
+      let j = i;
+      while (j < N - 1 && chapitres[j].scene === 'descente') j++;
+      const id = chapitres[j].el.id;
+      for (const l of liensPlan) {
+        if (l.dataset.ch === id) { l.setAttribute('aria-current', 'location'); planIci.textContent = l.dataset.ici; planIciCourt.textContent = l.dataset.court; }
+        else l.removeAttribute('aria-current');
+      }
+    }
+  }
+
+  function dessine(dt) {
+    if (!W) return;
+    px = pointeur.x + (reduit ? 0 : Math.sin(temps * 0.11) * 0.35);
+    py = pointeur.y + (reduit ? 0 : Math.cos(temps * 0.083) * 0.22);
+    const g = borne(Gs, 0, N - 1e-6), i = Math.floor(g), u = g - i, c = chapitres[i];
+    ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
+    if (c.scene === 'exterieur') exterieur(u, dt);
+    else if (c.scene === 'porte') porte(u, dt);
+    else if (c.scene === 'descente') descente(c.etage, u, dt);
+    else salle(c.scene, u, dt, i === N - 1);
+    noir(noirSaut);
+    surimpressions(i, u);
+  }
+
+  // l'animation tourne tant que la scène est à l'écran ; sans animation (réglage du système), on ne redessine qu'au défilement
+  function boucle(ts) {
+    raf = 0;
+    const dt = tPrec ? Math.min(0.05, (ts - tPrec) / 1000) : 1 / 60;
+    tPrec = ts;
+    if (!reduit) temps += dt;
+    Gs = reduit ? G : Gs + (G - Gs) * (1 - Math.pow(0.002, dt));
+    if (Math.abs(G - Gs) < 1e-4) Gs = G;
+    const lp = 1 - Math.pow(0.05, dt);
+    pointeur.x += (pointeur.cx - pointeur.x) * lp;
+    pointeur.y += (pointeur.cy - pointeur.y) * lp;
+    if (brumes && brumeVisible < 1) brumeVisible = reduit ? 1 : Math.min(1, brumeVisible + dt / 1.6);
+    if (noirSaut > 0) noirSaut = reduit ? 0 : Math.max(0, noirSaut - dt / 0.5);
+    dessine(dt);
+    if (actif && (!reduit || Gs !== G)) raf = requestAnimationFrame(boucle);
+    else tPrec = 0;
+  }
+  function demande() { if (!raf && actif) raf = requestAnimationFrame(boucle); }
+  function etatActif() {
+    actif = visible && !document.hidden;
+    if (actif) demande();
+    else { cancelAnimationFrame(raf); raf = 0; tPrec = 0; }
+  }
+
+  // défilement : la position dans la page donne le chapitre et l'avancée dans ce chapitre (de 0 à 1)
+  function gDe(y) {
+    if (y <= chapitres[0].a) return 0;
+    for (let i = 0; i < N; i++) { const c = chapitres[i]; if (y < c.b) return i + borne((y - c.a) / (c.b - c.a), 0, 1); }
+    return N;
+  }
+  function positionDe(g) {
+    const i = Math.floor(borne(g, 0, N - 1e-6)), c = chapitres[i];
+    return c.a + (g - i) * (c.b - c.a);
+  }
+  function suit() {
+    G = gDe(scrollY);
+    if (Math.abs(G - Gs) > 1.5 && !reduit && !auto) { noirSaut = 1; Gs = G; }
+    prepare(Math.floor(borne(G, 0, N - 1e-6)));
+    demande();
+  }
+
+  function mesure() {
+    W = scene.clientWidth; H = scene.clientHeight;
+    if (!W || !H) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (W * H * dpr * dpr > 5.2e6) dpr = Math.sqrt(5.2e6 / (W * H));
+    const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (toile.width !== bw || toile.height !== bh) { toile.width = bw; toile.height = bh; }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    unite = Math.min(W, H) / 800;
+    haut = voyage.getBoundingClientRect().top + scrollY;
+    const fin = haut + voyage.offsetHeight - H;
+    for (const c of chapitres) c.a = c.el.getBoundingClientRect().top + scrollY;
+    chapitres.forEach((c, i) => { c.b = i + 1 < N ? chapitres[i + 1].a : Math.max(c.a + 1, fin); });
+    disposition();
+    G = gDe(scrollY);
+    if (premier || reduit) { Gs = G; premier = false; }
+    chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6)));
+    demande();
+  }
+
+  let attente = 0;
+  const planifie = () => { cancelAnimationFrame(attente); attente = requestAnimationFrame(mesure); };
+  const ro = new ResizeObserver(planifie);
+  ro.observe(scene);
+  ro.observe(voyage);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(planifie);
+  addEventListener('scroll', suit, { passive: true });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    pointeur.cx = (e.clientX / innerWidth) * 2 - 1;
+    pointeur.cy = (e.clientY / innerHeight) * 2 - 1;
+  }, { passive: true });
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; etatActif(); }).observe(voyage);
+  document.addEventListener('visibilitychange', etatActif);
+  if (mq.addEventListener) mq.addEventListener('change', (e) => { reduit = e.matches; Gs = G; demande(); });
+
+  // d'abord les petites images du dehors, pour afficher vite
+  for (const nom of ['ciel', 'chateau', 'halo']) charge(nom, 0);
+
+  // « Entrer » : la caméra fait tout le chemin jusqu'au hall ; toucher, molette ou clavier reprennent la main
+  let auto = 0;
+  const stopAuto = () => { if (auto) { cancelAnimationFrame(auto); auto = 0; } };
+  entrer.addEventListener('click', () => {
+    const r = blocHall.getBoundingClientRect();
+    const but = Math.max(0, scrollY + r.top + r.height / 2 - innerHeight / 2);
+    stopAuto();
+    if (reduit) { scrollTo(0, but); return; }
+    const depart = scrollY, dist = but - depart;
+    const duree = Math.min(11000, Math.max(2500, Math.abs(dist) / innerHeight * 1150));
+    const t0 = performance.now();
+    const pas = (t) => {
+      const v = Math.min(1, (t - t0) / duree);
+      const e = v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+      scrollTo(0, depart + dist * e);
+      auto = v < 1 ? requestAnimationFrame(pas) : 0;
+    };
+    auto = requestAnimationFrame(pas);
+  });
+  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, stopAuto, { passive: true });
+  addEventListener('pointerdown', (e) => { if (e.target !== entrer) stopAuto(); }, { passive: true });
+
+  // le plan : aller directement à une salle, en passant par le noir
+  function fermePlan() { if (!planListe.hidden) { planListe.hidden = true; planBouton.setAttribute('aria-expanded', 'false'); } }
+  planBouton.addEventListener('click', () => {
+    const ouvrir = planListe.hidden;
+    planListe.hidden = !ouvrir;
+    planBouton.setAttribute('aria-expanded', String(ouvrir));
+    if (ouvrir) (planListe.querySelector('[aria-current]') || liensPlan[0]).focus();
+  });
+  function saut(g) {
+    stopAuto();
+    const y = positionDe(g);
+    if (Math.abs(g - Gs) > 0.5 && !reduit) noirSaut = 1;
+    scrollTo(0, y);
+    G = gDe(scrollY); Gs = G;
+    prepare(Math.floor(borne(G, 0, N - 1e-6)));
+    demande();
+  }
+  planListe.addEventListener('click', (e) => {
+    const l = e.target.closest('a[data-ch]');
+    if (!l) return;
+    e.preventDefault();
+    const i = chapitres.findIndex((c) => c.el.id === l.dataset.ch);
+    if (i < 0) return;
+    fermePlan();
+    planBouton.focus();
+    saut(i + (+l.dataset.u || 0));
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !planListe.hidden) { fermePlan(); planBouton.focus(); } });
+  addEventListener('pointerdown', (e) => { if (!planListe.hidden && !plan.contains(e.target)) fermePlan(); }, { passive: true });
+
+  // pour les tests
+  window.__scene = {
+    etat: () => ({ G: +G.toFixed(3), Gs: +Gs.toFixed(3), images: Object.fromEntries(Object.entries(pretes).map(([n, p]) => [n, p.l])) }),
+    aller: (g) => scrollTo(0, positionDe(g)),
+    pret: (g) => besoins(chapitres[Math.floor(borne(g, 0, N - 1e-6))]).every((n) => pretes[n] && pretes[n].l >= Math.min(tailleVoulue(n), IMAGES[n].tailles[IMAGES[n].tailles.length - 1][0])),
+  };
+}
+</script>
+</body>
+</html>
