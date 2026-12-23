@@ -6,4 +6,4 @@ En ligne : https://thewolvesofthetrinity.eu
 
 - Le wiki : https://wiki.thewolvesofthetrinity.eu
 - La carte : https://map.thewolvesofthetrinity.eu
-- Le Discord : https://discord.gg/3dR9w7WHZA
+- Le Discord : https://discord.gg/KfaDcDwTez
