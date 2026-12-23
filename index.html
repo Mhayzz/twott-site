@@ -224,6 +224,86 @@ h1 {
   .indication::after, .accueil h1, .accueil .sous-titre, .accueil .actions, .accueil .indication { animation: none; }
   .rendu, .plan { transition: none; }
 }
+
+/* la forge de skin : le bouton du bloc des outils et sa fenêtre */
+.bloc .boutons { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.1rem; }
+.bloc .boutons .bouton { flex: 1 1 auto; margin-top: 0; padding: 0 1.1rem; }
+.forge {
+  width: min(60rem, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); max-width: none;
+  max-height: calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto; padding: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  color: var(--texte); background: #090b10; border: 1px solid var(--bord); border-radius: 4px; box-shadow: 0 24px 70px rgba(0, 0, 0, .7);
+}
+.forge:not([open]) { display: none; }
+.forge::backdrop { background: rgba(3, 4, 7, .74); }
+.forge[open] { animation: forge-arrive .3s cubic-bezier(.2, .7, .2, 1); }
+.forge[open]::backdrop { animation: forge-voile .3s ease; }
+@keyframes forge-arrive { from { opacity: 0; transform: translateY(12px); } }
+@keyframes forge-voile { from { opacity: 0; } }
+.forge-corps { position: relative; display: grid; grid-template-areas: "tete" "form" "image" "res"; padding: 1.2rem 1.3rem 1.4rem; }
+.forge-tete { grid-area: tete; }
+.forge-tete .lieu, .forge-tete h2 { padding-right: 6rem; }
+.forge-form { grid-area: form; }
+.forge-image { grid-area: image; margin: 0; }
+.forge-resultat { grid-area: res; margin-top: 1rem; }
+.forge p { margin: 0; }
+.forge .lieu { margin: .35rem 0 .3rem; font-family: var(--police-capitales); font-size: .72rem; font-weight: 600; letter-spacing: .16em; line-height: 1.3; color: var(--texte-doux); }
+.forge h2 { margin: 0 0 .6rem; font-family: var(--police-capitales); font-size: clamp(1.25rem, 1.05rem + .8vw, 1.7rem); font-weight: 600; letter-spacing: .06em; line-height: 1.2; color: var(--argent-vif); }
+.forge-tete p:last-child { font-size: clamp(1.15rem, 1.08rem + .3vw, 1.3rem); line-height: 1.4; }
+.forge label { display: block; margin: 1.1rem 0 .45rem; font-family: var(--police-capitales); font-size: .78rem; font-weight: 600; letter-spacing: .12em; color: var(--argent); }
+.forge-ligne { display: flex; gap: .6rem; }
+.forge input {
+  flex: 1 1 auto; width: 100%; min-height: 48px; padding: 0 .9rem;
+  font: 600 max(16px, 1.2rem) / 1.2 var(--police-texte); color: var(--argent-vif);
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(206, 216, 230, .45); border-radius: 3px;
+}
+.forge input::placeholder { color: var(--texte-doux); opacity: .75; font-weight: 500; }
+.forge input:focus-visible { outline: 2px solid var(--argent-vif); outline-offset: 2px; }
+.forge input[aria-invalid="true"] { border-color: #d98b7a; }
+.forge-ligne .bouton { flex: 0 0 auto; }
+.forge .forge-etat { min-height: 1.5em; margin-top: .7rem; font-size: 1.12rem; line-height: 1.38; color: var(--argent); }
+.forge-etat:empty { min-height: 0; }
+.forge-etat strong { font-family: var(--police-capitales); font-size: .8em; font-weight: 600; letter-spacing: .06em; color: var(--argent-vif); }
+.forge .forge-etat.erreur { padding-left: .75rem; border-left: 2px solid #d98b7a; color: var(--texte); }
+.forge-etat.erreur strong { color: #f2c0b3; }
+.forge-image img { display: block; width: 100%; max-width: 460px; height: auto; margin: 1rem auto 0; transition: opacity .3s ease; }
+.forge-image figcaption { margin-top: .3rem; text-align: center; font-style: italic; font-size: 1.05rem; line-height: 1.35; color: var(--texte-doux); }
+.forge-corps.occupe .forge-image img { opacity: .35; animation: forge-souffle 1.6s ease-in-out infinite; }
+@keyframes forge-souffle { 50% { opacity: .6; } }
+.forge-boutons { display: flex; flex-wrap: wrap; gap: .6rem; }
+.forge-boutons .bouton { flex: 1 1 auto; }
+.forge h3 { margin: 1.2rem 0 .4rem; font-family: var(--police-capitales); font-size: .82rem; font-weight: 600; letter-spacing: .14em; color: var(--argent); }
+.forge-etapes { margin: 0; padding-left: 1.5rem; font-size: clamp(1.1rem, 1.05rem + .2vw, 1.22rem); line-height: 1.38; }
+.forge-etapes li + li { margin-top: .3rem; }
+.forge-etapes li::marker { font-family: var(--police-capitales); font-size: .85em; color: var(--argent); }
+.forge-fichier { font-weight: 600; color: var(--argent-vif); overflow-wrap: anywhere; }
+.forge .forge-note { margin-top: .8rem; padding: .55rem .8rem; font-size: 1.08rem; line-height: 1.38; color: var(--argent-vif); background: rgba(200, 169, 106, .1); border-left: 2px solid var(--or); }
+.forge-resultat > .bouton { margin-top: 1.1rem; }
+.forge-fermer {
+  position: absolute; top: .7rem; right: .7rem; min-height: 44px; padding: 0 12px;
+  font-family: var(--police-capitales); font-size: .74rem; font-weight: 600; letter-spacing: .12em; color: var(--argent);
+  background: transparent; border: 1px solid var(--bord); border-radius: 3px; cursor: pointer;
+}
+.forge-fermer:hover { color: var(--argent-vif); border-color: rgba(230, 236, 245, .6); }
+@media (min-width: 760px) {
+  .forge-corps { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "image tete" "image form" "image res"; column-gap: 2rem; padding: 1.5rem 1.7rem 1.7rem; }
+  .forge-image { align-self: start; position: -webkit-sticky; position: sticky; top: 1rem; }
+  .forge-image img { margin-top: 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .forge-corps { grid-template-columns: auto minmax(0, 1fr); padding: 1rem 1.2rem 1.2rem; }
+  .forge-image img { width: auto; max-width: 100%; max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem); }
+}
+/* sans fenêtre modale native : posée par-dessus la page, sur son propre voile */
+.forge.sans-modale[open] { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 41; height: -webkit-fit-content; height: fit-content; }
+.forge-voile { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: rgba(3, 4, 7, .74); }
+.forge-voile[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .forge[open], .forge-corps.occupe .forge-image img { animation: none; }
+  .forge[open]::backdrop { animation: none; }
+  .forge-image img { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -331,8 +411,11 @@ h1 {
           <div class="bloc">
             <h2>Les outils de la meute</h2>
             <p>Le wiki de la guilde : recettes, équipement et calculateur de craft.</p>
-            <p>Le skin de guilde : sur le Discord, le bot prend ton skin Minecraft, garde ta tête et t'habille avec la tenue de la guilde.</p>
-            <a class="bouton" href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Ouvrir le wiki</a>
+            <p>Le skin de guilde : le bot prend ton skin Minecraft, garde ta tête et t'habille avec la tenue de la guilde. Tu peux le forger ici ou sur le Discord.</p>
+            <div class="boutons">
+              <a class="bouton" href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Ouvrir le wiki</a>
+              <button class="bouton" id="forgeOuvrir" type="button" aria-haspopup="dialog">Forger mon skin</button>
+            </div>
           </div>
         </div>
         <div class="vide" style="--h:70"></div>
@@ -407,6 +490,44 @@ h1 {
   <nav aria-label="Liens du pied de page"><a href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Le wiki</a><a href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">La carte</a><a href="https://discord.gg/KfaDcDwTez" target="_blank" rel="noopener">Discord</a></nav>
   <p class="signature">powered by gregexe</p>
 </footer>
+
+<dialog class="forge" id="forge" aria-labelledby="forgeTitre">
+  <div class="forge-corps" id="forgeCorps">
+    <div class="forge-tete">
+      <p class="lieu">La forge de la meute</p>
+      <h2 id="forgeTitre">Forge ton skin de guilde</h2>
+      <p>Tape ton pseudo Minecraft : le bot récupère ton skin, garde ta tête et t'habille avec la tenue de la guilde, comme sur le Discord.</p>
+    </div>
+    <form class="forge-form" id="forgeForm" novalidate>
+      <label for="forgePseudo">Ton pseudo Minecraft</label>
+      <div class="forge-ligne">
+        <input id="forgePseudo" name="pseudo" type="text" maxlength="32" placeholder="Ex. : Kirito" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" autofocus>
+        <button class="bouton principal" type="submit">Forger</button>
+      </div>
+      <p class="forge-etat" id="forgeEtat" role="status" aria-live="polite"></p>
+    </form>
+    <figure class="forge-image">
+      <img id="forgeImage" src="img/skin-exemple.png" width="460" height="420" decoding="async" alt="La tenue de la guilde avec une tête de loup, de face et de dos">
+      <figcaption id="forgeLegende">Aperçu : la tenue de la guilde, ici avec une tête de loup pour l'exemple.</figcaption>
+    </figure>
+    <div class="forge-resultat" id="forgeResultat" hidden>
+      <div class="forge-boutons">
+        <a class="bouton principal" id="forgeTelecharger" href="#" download>Télécharger mon skin</a>
+        <a class="bouton" href="https://www.minecraft.net/msaprofile/mygames/editskin" target="_blank" rel="noopener">Changer mon skin</a>
+      </div>
+      <h3>Pour l'installer</h3>
+      <ol class="forge-etapes">
+        <li>Clique sur « Télécharger mon skin » : tu récupères le fichier <span class="forge-fichier" id="forgeFichier">skin-twott.png</span>.</li>
+        <li>Clique sur « Changer mon skin » et connecte-toi à minecraft.net (ou, dans le launcher Minecraft : Skins, puis Nouveau skin).</li>
+        <li>Choisis le modèle Classique (bras larges).</li>
+        <li>Importe le fichier et enregistre.</li>
+      </ol>
+      <p class="forge-note" id="forgeFin" hidden>Ton skin actuel a des bras fins : la tenue de guilde est en bras larges, pense à choisir Classique.</p>
+      <button class="bouton" id="forgeAutre" type="button">Un autre pseudo</button>
+    </div>
+    <button class="forge-fermer" id="forgeFermer" type="button">Fermer</button>
+  </div>
+</dialog>
 
 <script>
 {
@@ -1410,6 +1531,7 @@ h1 {
   // tournée sans pause avance de bloc en bloc
   let dernierCran = 0, cranPris = 0, dPrec = 0;
   addEventListener('wheel', (e) => {
+    if (forgeGarde(e)) return;
     if (e.ctrlKey) return;                                     // zoom au pavé tactile : on laisse faire
     if (listeDefile(e.target)) return;
     e.preventDefault();
@@ -1431,10 +1553,12 @@ h1 {
   // agrandie à deux doigts : le doigt déplace la vue, on laisse faire le navigateur
   let doigt = null;
   addEventListener('touchstart', (e) => {
+    if (forgeGarde(e)) { doigt = null; return; }
     const t = e.touches[0], zoome = window.visualViewport && visualViewport.scale > 1.01;
     doigt = e.touches.length === 1 && !zoome && !listeDefile(e.target) ? { x: t.clientX, y: t.clientY, fait: false } : null;
   }, { passive: true });
   addEventListener('touchmove', (e) => {
+    if (forgeGarde(e)) return;
     if (!doigt) return;
     if (e.touches.length !== 1) { doigt = null; return; }  // à deux doigts, on zoome : on laisse faire
     if (e.cancelable) e.preventDefault();
@@ -1448,6 +1572,7 @@ h1 {
   // au navigateur. Plan ouvert, la page ne bouge pas : dans la liste, les flèches passent d'une salle à l'autre, Origine et
   // Fin vont à la première et à la dernière
   addEventListener('keydown', (e) => {
+    if (forgeGarde(e)) return;
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.target;
     if (el.closest && el.closest('input, textarea, select, [contenteditable]')) return;
@@ -1471,6 +1596,7 @@ h1 {
   // Tab amène un lien d'un bloc à l'écran à la façon du navigateur : on pose aussitôt le bloc sur son arrêt, celui où le
   // lien se voit en entier, ni sous l'en-tête ni sous le plan (seulement au clavier : un clic sur un lien ne fait rien bouger)
   document.addEventListener('focusin', (e) => {
+    if (forgeGarde(e)) return;
     const el = e.target, bloc = el.closest && el.closest('.recit .bloc, .recit .citation, .recit .accueil, .recit .final');
     if (!bloc || bloc === el) return;
     requestAnimationFrame(() => {
@@ -1546,6 +1672,209 @@ h1 {
   // sans animation, rien n'est redessiné au repos : quand le focus quitte le plan, on redessine pour le cacher s'il le faut
   plan.addEventListener('focusout', () => demande());
   addEventListener('pointerdown', (e) => { if (!planListe.hidden && !plan.contains(e.target)) fermePlan(); }, { passive: true });
+
+  // ---------- la forge de skin ----------
+  // « Forger mon skin » : comme le bouton du Discord, on tape son pseudo Minecraft et le bot du panel renvoie le skin de
+  // guilde (sa tête, la tenue de la guilde), son aperçu 3D et un lien pour le télécharger
+  const FORGE_API = window.__FORGE_API__ || 'https://panel.thewolvesofthetrinity.eu/forge-skin';
+  const forge = $('forge'), forgeCorps = $('forgeCorps'), forgeOuvrir = $('forgeOuvrir'), forgeForm = $('forgeForm');
+  const forgePseudo = $('forgePseudo'), forgeEtat = $('forgeEtat'), forgeImage = $('forgeImage'), forgeLegende = $('forgeLegende');
+  const forgeResultat = $('forgeResultat'), forgeTelecharger = $('forgeTelecharger'), forgeFichier = $('forgeFichier'), forgeFin = $('forgeFin');
+  const FORGE_EXEMPLE = { src: forgeImage.getAttribute('src'), alt: forgeImage.alt, legende: forgeLegende.textContent };
+  const PSEUDO = /^[A-Za-z0-9_]{1,16}$/, PNG64 = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+  const forgeOuverte = () => forge.hasAttribute('open');
+  // sans fenêtre modale native (Safari avant 15.4) : la fenêtre est posée par-dessus la page (classe sans-modale) sur
+  // un voile à part, et la page gère elle-même Échap, le clic sur le voile et le focus qui sortirait de la fenêtre
+  const forgeModale = typeof forge.showModal === 'function' && typeof forge.close === 'function';
+  const forgeVoile = document.createElement('div');
+  let forgeOccupe = false, forgeRetour = false, forgeDoigt = null, forgeAppui = false, forgeAvant = null;
+
+  // les écouteurs du défilement guidé commencent par là : fenêtre ouverte, ils ne font rien. La page derrière ne bouge
+  // pas d'un pixel ; seule la fenêtre défile, si elle est plus haute que l'écran. Dans le champ, les touches gardent leur
+  // effet (espace, flèches, Origine, Fin), et Espace ou Entrée sur un bouton l'activent comme d'habitude
+  function forgeGarde(e) {
+    if (e.type === 'focusin') return forgeOuverte() || forgeRetour || (!!e.relatedTarget && forge.contains(e.relatedTarget));
+    if (!forgeOuverte()) return false;
+    if (e.type === 'wheel') { if (!e.ctrlKey && !forgeDefile(e.target, e.deltaY, e.deltaX)) e.preventDefault(); }
+    else if (e.type === 'touchstart') forgeDoigt = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    else if (e.type === 'touchmove') {
+      const t = e.touches[0], zoome = window.visualViewport && visualViewport.scale > 1.01;
+      if (e.cancelable && e.touches.length === 1 && !zoome && !(forgeDoigt && forgeDefile(e.target, forgeDoigt.y - t.clientY, forgeDoigt.x - t.clientX))) e.preventDefault();
+    } else if (e.type === 'keydown') {
+      const k = String(e.key), el = e.target, dans = (s) => !!(el.closest && el.closest(s));
+      let d = /^(ArrowDown|PageDown|End)$/.test(k) ? 1 : /^(ArrowUp|PageUp|Home)$/.test(k) ? -1 : 0;
+      if (k === ' ' || k === 'Spacebar') d = dans('input, textarea, select, [contenteditable], button') ? 0 : e.shiftKey ? -1 : 1;
+      else if (d && !k.startsWith('Page') && dans('input, textarea, select, [contenteditable]')) d = 0;
+      if (d && !forgeDefile(el, d, 0, true)) e.preventDefault();
+    }
+    return true;
+  }
+  // le geste vient de la fenêtre (pas du fond) et elle peut encore défiler dans ce sens : on laisse le navigateur faire.
+  // À la souris ou au doigt, la fenêtre elle-même comme cible, c'est le fond ; au clavier, c'est le focus posé sur la
+  // fenêtre (après un clic sur son texte) : les touches la font défiler
+  function forgeDefile(el, dy, dx, clavier) {
+    if (!dy || Math.abs(dx) > Math.abs(dy) || (el === forge && !clavier) || !forge.contains(el)) return false;
+    return dy > 0 ? forge.scrollTop + forge.clientHeight < forge.scrollHeight - 1 : forge.scrollTop > 0;
+  }
+
+  // ouvrir : un trajet en cours finit tout de suite (sous le voile), et on note l'arrêt où la page est posée
+  function ouvreForge() {
+    if (forgeOuverte()) return;
+    fermePlan();
+    aJour();
+    if (trajet) { scrollTo(0, trajet.but); trajet = null; }
+    forgeAvant = { y: scrollY, taille: innerWidth + 'x' + innerHeight, arret: arrets.find((x) => Math.abs(x.y - scrollY) < 2) || null };
+    if (forgeModale) forge.showModal();
+    else { forgeVoile.hidden = false; forge.setAttribute('open', ''); forge.scrollTop = 0; }
+    forgePseudo.focus({ preventScroll: true });
+  }
+  function fermeForge() {
+    if (!forgeOuverte()) return;
+    forgeRetour = true;
+    if (forgeModale) forge.close(); else { forge.removeAttribute('open'); forgeVoile.hidden = true; finForge(); }
+  }
+  // fermée : le focus revient au bouton sans que le guidage ne pose le bloc ailleurs, et la page est remise sur son arrêt
+  // si quelque chose l'a bougée entre-temps (clavier du téléphone, zoom, téléphone tourné)
+  function finForge() {
+    forgeRetour = true;
+    if (document.activeElement !== forgeOuvrir) forgeOuvrir.focus({ preventScroll: true });
+    forgeRetour = false;
+    const av = forgeAvant;
+    forgeAvant = null;
+    if (!av) return;
+    aJour();
+    const y = av.arret ? proche(arretDe(av.arret.cle)).y : av.taille === innerWidth + 'x' + innerHeight ? av.y : scrollY;
+    if (Math.abs(scrollY - y) > 0.5) { trajet = null; scrollTo(0, y); }
+  }
+  forgeOuvrir.addEventListener('click', ouvreForge);
+  $('forgeFermer').addEventListener('click', fermeForge);
+  forge.addEventListener('cancel', () => { forgeRetour = true; });  // Échap
+  forge.addEventListener('close', finForge);
+  // un clic sur le fond, hors de la fenêtre, la ferme (pas un glissement commencé dedans, ni un clic sur sa barre de défilement)
+  const surFond = (e) => {
+    const r = forge.getBoundingClientRect();
+    return e.target === forge && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  };
+  forge.addEventListener('pointerdown', (e) => { forgeAppui = surFond(e); });
+  forge.addEventListener('click', (e) => { if (forgeAppui && surFond(e)) fermeForge(); forgeAppui = false; });
+  if (!forgeModale) {
+    forge.classList.add('sans-modale');
+    forgeVoile.className = 'forge-voile';
+    forgeVoile.hidden = true;
+    forge.parentNode.insertBefore(forgeVoile, forge);
+    forgeVoile.addEventListener('click', fermeForge);
+    addEventListener('keydown', (e) => {
+      if (forgeOuverte() && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); fermeForge(); }
+    });
+    // le reste de la page n'est pas inerte : un focus qui en sort (Maj + Tab) revient dans la fenêtre
+    document.addEventListener('focusin', (e) => { if (forgeOuverte() && !forge.contains(e.target)) forgePseudo.focus(); });
+  }
+
+  // ce que montre la fenêtre : 'attente', 'pret' (r = la réponse du bot), 'erreur' (texte = [titre, message]) ou rien
+  function montreForge(etat, texte, r) {
+    forgeCorps.classList.toggle('occupe', etat === 'attente');
+    forgeEtat.classList.toggle('erreur', etat === 'erreur');
+    forgeEtat.textContent = '';
+    if (texte) {
+      const t = document.createElement('strong');
+      t.textContent = texte[0];
+      forgeEtat.append(t, ' ' + texte[1]);
+    }
+    forgeResultat.hidden = etat !== 'pret';  // pendant la forge, l'ancien résultat disparaît (pas de téléchargement du précédent)
+    if (etat === 'attente') return;
+    if (etat === 'pret') {
+      forgeImage.src = r.preview;
+      forgeImage.alt = 'Aperçu 3D du skin de guilde de ' + r.name + ', de face et de dos';
+      forgeLegende.textContent = 'Ta tête ' + r.name + ' + la tenue de la guilde.';
+      const fichier = 'skin-twott-' + r.name + '.png';
+      forgeTelecharger.href = r.download || r.skin;
+      forgeTelecharger.setAttribute('download', fichier);
+      forgeFichier.textContent = fichier;
+      forgeFin.hidden = r.model !== 'slim';
+    } else {
+      forgeImage.src = FORGE_EXEMPLE.src;
+      forgeImage.alt = FORGE_EXEMPLE.alt;
+      forgeLegende.textContent = FORGE_EXEMPLE.legende;
+    }
+  }
+
+  // fait défiler la fenêtre (jamais la page) pour que el s'y voie en entier
+  function montreDans(el) {
+    const b = el.getBoundingClientRect(), f = forge.getBoundingClientRect();
+    if (b.bottom > f.bottom - 16) forge.scrollTop += b.bottom - f.bottom + 16;
+  }
+
+  // la demande au bot : 20 s au plus. Une réponse { ok, ... } ou, si le bot ne répond pas, une erreur de la page
+  async function demandeForge(pseudo) {
+    let signal, minuteur = 0;
+    if (window.AbortSignal && AbortSignal.timeout) signal = AbortSignal.timeout(20000);
+    else if (window.AbortController) { const ac = new AbortController(); minuteur = setTimeout(() => ac.abort(), 20000); signal = ac.signal; }
+    try {
+      const res = await fetch(FORGE_API + '?pseudo=' + encodeURIComponent(pseudo), { mode: 'cors', credentials: 'omit', cache: 'no-store', signal });
+      const r = await res.json();
+      if (r && r.ok === true && PSEUDO.test(r.name) && PNG64.test(r.preview) && PNG64.test(r.skin)) {
+        let lien = null;
+        try { const u = new URL(r.download); if (u.protocol === 'https:' || u.protocol === 'http:') lien = u.href; } catch (_) {}
+        return { ok: true, name: r.name, model: r.model === 'slim' ? 'slim' : 'classic', preview: r.preview, skin: r.skin, download: lien };
+      }
+      if (r && r.ok === false && typeof r.titre === 'string' && typeof r.message === 'string' && r.titre && r.message) {
+        let message = r.message;
+        const attente = Math.ceil(+r.attente);
+        if (res.status === 429 && attente > 0 && !message.includes(String(attente))) message += ' Réessaie dans ' + attente + ' s.';
+        return { ok: false, code: String(r.code || ''), titre: r.titre, message };
+      }
+      return { ok: false, titre: 'Erreur', message: 'Impossible de créer ton skin pour le moment. Réessaie plus tard ou préviens le staff.' };
+    } catch (err) {
+      const nom = err && err.name;
+      if (nom === 'TimeoutError' || nom === 'AbortError') {
+        return { ok: false, titre: 'Le bot met trop de temps', message: "La forge n'a pas répondu à temps. Réessaie dans un moment, ou fais ton skin sur le Discord avec le bouton « Créer mon skin »." };
+      }
+      if (nom === 'SyntaxError') return { ok: false, titre: 'Erreur', message: 'Impossible de créer ton skin pour le moment. Réessaie plus tard ou préviens le staff.' };
+      if (!window.__FORGE_API__ && !/(^|\.)thewolvesofthetrinity\.eu$/.test(location.hostname)) {
+        return { ok: false, titre: 'Forge indisponible ici', message: 'La forge marche seulement sur le site de la guilde, thewolvesofthetrinity.eu. Tu peux aussi faire ton skin sur le Discord, avec le bouton « Créer mon skin ».' };
+      }
+      return { ok: false, titre: 'Forge injoignable', message: 'Impossible de joindre le bot de la guilde. Vérifie ta connexion et réessaie dans un moment, ou fais ton skin sur le Discord avec le bouton « Créer mon skin ».' };
+    } finally {
+      clearTimeout(minuteur);
+    }
+  }
+
+  forgeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (forgeOccupe) return;
+    const pseudo = forgePseudo.value.trim();
+    if (!PSEUDO.test(pseudo)) {
+      forgePseudo.setAttribute('aria-invalid', 'true');
+      montreForge('erreur', pseudo ? ['Pseudo invalide', "Ce pseudo n'est pas valide : 1 à 16 caractères, lettres, chiffres et _ seulement."] : ['Pseudo manquant', 'Tape ton pseudo Minecraft, puis clique sur Forger.']);
+      forgePseudo.focus({ preventScroll: true });
+      return;
+    }
+    forgeOccupe = true;
+    forgePseudo.removeAttribute('aria-invalid');
+    montreForge('attente', ['Forge en cours', 'Le bot récupère ton skin chez Mojang, ça prend quelques secondes.']);
+    const r = await demandeForge(pseudo);
+    forgeOccupe = false;
+    if (r.ok) {
+      montreForge('pret', ['Ton skin TWOTT est prêt !', 'Télécharge-le, puis installe-le en suivant les étapes.'], r);
+      // le focus passe au téléchargement (sur téléphone, le clavier se range) et la fenêtre défile pour le montrer
+      if (forgeOuverte() && (document.activeElement === forgePseudo || !forge.contains(document.activeElement))) {
+        forgeTelecharger.focus({ preventScroll: true });
+        montreDans(forgeTelecharger);
+      }
+    } else {
+      if (r.code === 'INVALID_NAME' || r.code === 'NOT_FOUND') forgePseudo.setAttribute('aria-invalid', 'true');
+      montreForge('erreur', [r.titre, r.message]);
+      if (forgeOuverte()) montreDans(forgeEtat);
+    }
+  });
+  forgePseudo.addEventListener('input', () => forgePseudo.removeAttribute('aria-invalid'));
+  $('forgeAutre').addEventListener('click', () => {
+    forgePseudo.value = '';
+    forgePseudo.removeAttribute('aria-invalid');
+    montreForge('', null);
+    forge.scrollTop = 0;
+    forgePseudo.focus({ preventScroll: true });
+  });
 
   // pour les tests
   window.__scene = {
