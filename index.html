@@ -284,7 +284,7 @@ h1 {
         <div class="vide" style="--h:120"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="1"><div class="vide" style="--h:185"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="1"><div class="vide" style="--h:300"></div></div>
 
       <div class="chapitre" id="ch-conseil" data-scene="conseil">
         <div class="vide" style="--h:90"></div>
@@ -306,7 +306,7 @@ h1 {
         <div class="vide" style="--h:100"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="2"><div class="vide" style="--h:185"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="2"><div class="vide" style="--h:300"></div></div>
 
       <div class="chapitre" id="ch-forge" data-scene="forge">
         <div class="vide" style="--h:90"></div>
@@ -334,7 +334,7 @@ h1 {
         <div class="vide" style="--h:70"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="3"><div class="vide" style="--h:185"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="3"><div class="vide" style="--h:300"></div></div>
 
       <div class="chapitre" id="ch-anciens" data-scene="anciens">
         <div class="vide" style="--h:90"></div>
@@ -350,7 +350,7 @@ h1 {
         <div class="vide" style="--h:100"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="4"><div class="vide" style="--h:185"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="4"><div class="vide" style="--h:300"></div></div>
 
       <div class="chapitre" id="ch-taniere" data-scene="taniere">
         <div class="vide" style="--h:90"></div>
@@ -1026,11 +1026,13 @@ h1 {
 
   // ---------- la descente par l'escalier ----------
   // l'escalier (16:9) sans rotation : un léger zoom progressif pendant que l'image glisse doucement vers le haut,
-  // la poussière monte, les torches vacillent ; une descente sur deux, l'image est retournée pour varier
+  // la poussière monte, les torches vacillent ; une descente sur deux, l'image est retournée pour varier.
+  // Le glissement va du haut au bas de ce que l'écran peut montrer à ce zoom, à vitesse constante : aucun à-coup
   function descente(n, u, dt) {
     const I = IMAGES.escalierL, p = pretes.escalierL;
     const s = Math.max(W / I.l, H / I.h) * 1.12 * mix(1, 1.2, u);
-    const cam = vue(I.l / 2 - px * W * 0.006 / s, mix(0, I.h, lisse(0, 1, u)) - py * H * 0.006 / s, s, [0, 0, I.l, I.h]);
+    const hh = H / (2 * s), haut = Math.min(hh, I.h / 2), bas = Math.max(I.h - hh, I.h / 2);
+    const cam = vue(I.l / 2 - px * W * 0.006 / s, mix(haut, bas, u) - py * H * 0.006 / s, s, [0, 0, I.l, I.h]);
     if (p) {
       poser(cam);
       if (n % 2 === 0) ctx.transform(-1, 0, 0, 1, I.l, 0);
@@ -1202,7 +1204,7 @@ h1 {
   // un cran de molette, un glissement du doigt ou une flèche du clavier suffit : la page avance toute seule jusqu'au
   // bloc de texte suivant, en ralentissant longuement avant de s'arrêter dessus. Un autre cran repart.
   const VITESSE = 1.2;              // en hauteurs d'écran par seconde, une fois lancé
-  const ACCEL = 0.6, FREIN = 1.2;   // en secondes : le temps de prendre la vitesse, et celui de s'arrêter
+  const ACCEL = 1, FREIN = 1.2;     // en secondes : le temps de prendre la vitesse, et celui de s'arrêter
   const reperes = [...document.querySelectorAll('.recit .bloc, .recit .citation, .recit .final')];
   const etroit = matchMedia('(max-width: 699px)');
   let arrets = [{ cle: 'haut', y: 0 }], trajet = null;
@@ -1384,6 +1386,7 @@ h1 {
     arrets: () => arrets.map((a) => Math.round(a.y)),
     trajet: () => (trajet ? { but: Math.round(trajet.but), fin: trajet.fin } : null),
     pas: (sens) => pas(sens),
+    suiviPorte: (u) => { const { cam, Z } = cameraPorte(u); const k = ALIGNE.k; return { Z, s: cam.s, porte: versEcran(cam, ALIGNE.x + PORTE_P.x * k, ALIGNE.y + PORTE_P.y * k), fuite: versEcran(cam, ALIGNE.x + FUITE_P.x * k, ALIGNE.y + FUITE_P.y * k) }; },
     memoire: () => Object.values(pretes).reduce((m, p) => m + (p.im.width || 0) * (p.im.height || 0) * 4, 0),
     // la caméra du moment : la scène et son agrandissement, pour mesurer la fluidité
     camera: () => {
