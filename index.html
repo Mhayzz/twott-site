@@ -2386,7 +2386,9 @@ h1 {
   // ---------- la meute en direct ----------
   // quelques chiffres de la guilde, donnés par le bot (route /meute du panel) : les loups de la meute, les membres en
   // ligne et en vocal sur le Discord, les joueurs du serveur Minecraft. Lus au chargement, puis toutes les minutes tant
-  // que la page est visible. Sans chiffre valable, rien ne s'affiche : jamais de 0 ni de « ? » à la place d'un chiffre
+  // que la page est visible. Sans chiffre valable, rien ne s'affiche : jamais de 0 ni de « ? » à la place d'un chiffre.
+  // « en ligne » compte tout le serveur Discord (visiteurs et bots compris : le nombre que Discord montre sous une
+  // invitation) et « en vocal » tous les humains en vocal, pas seulement les loups : le texte le dit (« sur le Discord »)
   const MEUTE_API = window.__MEUTE_API__ || 'https://panel.thewolvesofthetrinity.eu/meute';
   // comme pour la forge : hors du site de la guilde (copie de la page, aperçu), on n'appelle pas le vrai bot
   const meutePermise = !!window.__MEUTE_API__ || /(^|\.)thewolvesofthetrinity\.eu$/.test(location.hostname);
@@ -2416,17 +2418,18 @@ h1 {
     }
   }
   // les morceaux de la phrase, dans l'ordre : [nombre, libellé pour un, pour plusieurs]. Un chiffre qui manque ou qui
-  // vaut 0 n'est pas montré
+  // vaut 0 n'est pas montré. Le nombre en ligne peut dépasser celui des loups : il compte tout le Discord
   function morceaux(d, accueil) {
     const m = [];
     if (d.membres > 0) m.push([d.membres, ' loup dans la meute', ' loups dans la meute']);
-    if (d.enLigne > 0) m.push([d.enLigne, ' en ligne', ' en ligne']);
+    if (d.enLigne > 0) m.push([d.enLigne, ' en ligne sur le Discord', ' en ligne sur le Discord']);
     if (accueil) return m;
     if (d.enVocal > 0) m.push([d.enVocal, ' en vocal', ' en vocal']);
     if (d.joueurs > 0) m.push([d.joueurs, ' joueur sur SAO Chronicles', ' joueurs sur SAO Chronicles']);
     return m;
   }
-  // « 42 loups dans la meute · 12 en ligne » : la ligne ne se coupe qu'entre deux chiffres, jamais dans un chiffre
+  // « 42 loups dans la meute · 12 en ligne sur le Discord » : la ligne ne se coupe qu'entre deux chiffres, jamais dans un
+  // chiffre
   function phrase(el, liste) {
     liste.forEach(([n, un, plusieurs], i) => {
       if (i) el.append(' ');
@@ -2463,10 +2466,22 @@ h1 {
     meuteAccueil.append(point(), texte);
   }
   // les chiffres ne changent rien au défilement : ni la hauteur de l'étape du bloc (donc de la page), ni ses arrêts, ni
-  // la hauteur de l'accueil. Là où ils n'ont pas la place (petit écran, téléphone couché), ils ne sont pas montrés. Un
-  // bloc ou une ligne cachés restent vides : leur texte ne compte pas dans le temps de lecture de la visite
+  // la hauteur de l'accueil. Sur l'accueil, ils tiennent sur une seule ligne. Là où toute la phrase n'a pas la place, on
+  // retire des morceaux par la fin (les joueurs, puis le vocal...) ; sans place du tout (petit écran, téléphone couché),
+  // rien n'est montré. Un bloc ou une ligne cachés restent vides : leur texte ne compte pas dans le temps de lecture de
+  // la visite
   const etapeRejoindre = blocRejoindre.parentElement, accueil = meuteAccueil.parentElement;
   const arretsRejoindre = () => [arretDe(blocRejoindre), arretDe({ el: blocRejoindre, k: 1 })].map(Math.round).join(' ');
+  // tous les chiffres sur la même ligne (le texte ne passe pas à la ligne)
+  const uneLigne = (el) => new Set([...el.querySelectorAll('.meute-chiffre')].map((c) => c.offsetTop)).size === 1;
+  // le plus de morceaux possible, dans l'ordre de la phrase : un de moins à chaque essai, tant que tient() dit non
+  function place(remplit, liste, tient) {
+    for (let n = liste.length; n > 0; n--) {
+      remplit(liste.slice(0, n));
+      if (tient()) return;
+    }
+    remplit([]);
+  }
   let meuteDonnees = null, meuteCle = '';  // les derniers chiffres reçus (ou null), et le texte qu'ils donnent
   // force : revoir la place même si le texte n'a pas changé (autre taille d'écran, polices arrivées)
   function rendMeute(force) {
@@ -2479,13 +2494,11 @@ h1 {
     remplitAccueil([]);
     if (liste.length) {
       const h0 = etapeRejoindre.offsetHeight, a0 = arretsRejoindre();
-      remplitBloc(liste);
-      if (!meute.offsetHeight || etapeRejoindre.offsetHeight !== h0 || arretsRejoindre() !== a0) remplitBloc([]);
+      place(remplitBloc, liste, () => meute.offsetHeight && etapeRejoindre.offsetHeight === h0 && arretsRejoindre() === a0);
     }
     if (court.length) {
       const h0 = accueil.offsetHeight;
-      remplitAccueil(court);
-      if (!meuteAccueil.offsetHeight || accueil.offsetHeight !== h0) remplitAccueil([]);
+      place(remplitAccueil, court, () => meuteAccueil.offsetHeight && accueil.offsetHeight === h0 && uneLigne(meuteAccueil));
     }
     // la ligne de l'accueil monte doucement quand elle arrive, pas à chaque nouveau chiffre
     meuteAccueil.classList.toggle('arrive', !meuteAccueil.hidden && !accueilVue);
