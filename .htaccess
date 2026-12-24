@@ -1,0 +1,2 @@
+# l'hébergement montre notre page quand une adresse n'existe pas
+ErrorDocument 404 /404.html

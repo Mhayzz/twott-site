@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#c8a96a">
 <link rel="icon" href="favicon-loup.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<link rel="canonical" href="https://thewolvesofthetrinity.eu/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://thewolvesofthetrinity.eu/">
 <meta property="og:site_name" content="The Wolves Of The Trinity">
@@ -17,9 +18,13 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="fr_FR">
+<meta property="og:image:alt" content="The Wolves Of The Trinity, la guilde des loups sur SAO Chronicles">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" as="image" href="img/ciel-1600.webp" fetchpriority="high">
-<link rel="preload" as="image" href="img/chateau-1300.webp" fetchpriority="high">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"The Wolves Of The Trinity","alternateName":"TWOTT","url":"https://thewolvesofthetrinity.eu/","logo":"https://thewolvesofthetrinity.eu/apple-touch-icon.png","description":"Guilde du serveur Minecraft SAO Chronicles.","slogan":"Trois lames. Une meute. Un destin.","sameAs":["https://discord.gg/KfaDcDwTez","https://wiki.thewolvesofthetrinity.eu/"]}
+</script>
+<link rel="preload" as="image" href="img/arrivee-1/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="img/arrivee-1/v-affiche.webp" media="not all and (min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Grenze+Gotisch:wght@600&display=swap">
@@ -97,7 +102,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--argent-vif); ou
 /* le récit, posé sur la scène */
 .recit { position: relative; z-index: 1; margin-top: -100vh; margin-top: -100svh; }
 .accueil {
-  position: relative; min-height: 100vh; min-height: 100svh;
+  position: relative; min-height: 100vh; min-height: 100svh; overflow-x: clip;
   display: flex; flex-direction: column; align-items: center; text-align: center;
   padding: calc(78px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
@@ -106,8 +111,16 @@ h1 {
   margin: 0; font-family: var(--police-titre); font-weight: 600; letter-spacing: .01em;
   font-size: clamp(2.6rem, 1.3rem + 5.2vw, 5.6rem); line-height: .98; color: var(--argent-vif);
   text-shadow: 0 2px 4px rgba(0, 0, 0, .65), 0 0 30px rgba(0, 0, 0, .6);
+  text-wrap: balance;
 }
-.sous-titre { margin: .9rem 0 0; font-family: var(--police-capitales); font-size: clamp(.8rem, .72rem + .35vw, 1.05rem); letter-spacing: .12em; color: var(--argent); text-shadow: 0 0 3px #000, 0 0 10px rgba(0, 0, 0, .95), 0 1px 18px rgba(0, 0, 0, .9); }
+/* le sous-titre et les chiffres de la meute passent devant la lune : un voile sombre et doux, sans bord visible, les
+   garde lisibles */
+.sous-titre, .meute-accueil, .indication { position: relative; text-wrap: balance; }
+.sous-titre::before, .meute-accueil::before, .indication::before {
+  content: ""; position: absolute; z-index: -1; inset: -1.1rem -3.2rem; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(4, 5, 8, .74), rgba(4, 5, 8, .56) 45%, rgba(4, 5, 8, 0));
+}
+.sous-titre { margin: .9rem 0 0; font-family: var(--police-capitales); font-size: clamp(.8rem, .72rem + .35vw, 1.05rem); font-weight: 600; letter-spacing: .12em; color: var(--argent-vif); text-shadow: 0 0 3px #000, 0 0 10px rgba(0, 0, 0, .95), 0 1px 18px rgba(0, 0, 0, .9); }
 .actions { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .bouton {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.4rem;
@@ -118,7 +131,7 @@ h1 {
 .bouton:hover { background: rgba(26, 30, 40, .9); border-color: rgba(230, 236, 245, .8); }
 .bouton.principal { color: #12151b; background: linear-gradient(180deg, #f3f5f9, #c8d0db); border-color: #f3f5f9; }
 .bouton.principal:hover { background: linear-gradient(180deg, #ffffff, #d5dce6); }
-.indication { margin: 16px 0 0; font-family: var(--police-capitales); font-size: .76rem; letter-spacing: .14em; color: var(--argent); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
+.indication { margin: 16px 0 0; font-family: var(--police-capitales); font-size: .76rem; font-weight: 600; letter-spacing: .14em; color: var(--argent-vif); text-shadow: 0 0 3px #000, 0 1px 10px rgba(0, 0, 0, .95); }
 .indication::after { content: ""; display: block; width: 1px; height: 30px; margin: 8px auto 0; transform-origin: 50% 0; background: linear-gradient(rgba(226, 232, 242, .85), rgba(226, 232, 242, 0)); animation: indice 2.4s ease-in-out infinite; }
 @keyframes indice { 0%, 100% { transform: scaleY(.35); opacity: .5; } 50% { transform: scaleY(1); opacity: 1; } }
 @keyframes monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -134,6 +147,9 @@ h1 {
 .bloc { max-width: 31rem; padding: 1.25rem 1.5rem 1.35rem; background: rgba(8, 10, 15, .82); border: 1px solid var(--bord); border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
 /* un bloc de texte qui reçoit le focus par le script (Entrer, fin de la visite) n'a pas de cadre */
 .bloc:focus, .citation:focus, .final:focus { outline: none; }
+/* le bloc du hall s'arrête avant la bannière de gauche : à l'arrêt, elle commence à 39,6 % de la largeur de l'écran, et
+   le bloc part de 7 % */
+#blocHall { max-width: clamp(24rem, 32.6vw - 2.5rem, 31rem); }
 .bloc p { margin: 0; font-size: clamp(1.22rem, 1.1rem + .45vw, 1.5rem); line-height: 1.42; }
 .bloc p + p { margin-top: .7rem; }
 .bloc h2 { margin: 0 0 .65rem; font-family: var(--police-capitales); font-weight: 600; font-size: .86rem; letter-spacing: .14em; color: var(--argent); }
@@ -338,7 +354,7 @@ h1 {
 @keyframes meute-pouls { from { transform: scale(1); opacity: .7; } to { transform: scale(3.2); opacity: 0; } }
 .meute-accueil {
   display: flex; align-items: center; justify-content: center; gap: .6rem; margin: .75rem 0 0;
-  font-style: italic; font-weight: 500; font-size: clamp(1.02rem, .96rem + .3vw, 1.2rem); line-height: 1.3; color: var(--argent);
+  font-style: italic; font-weight: 500; font-size: clamp(1.08rem, 1rem + .35vw, 1.28rem); line-height: 1.3; color: var(--argent-vif);
   text-shadow: 0 0 3px #000, 0 0 10px rgba(0, 0, 0, .95), 0 1px 18px rgba(0, 0, 0, .9);
 }
 .accueil .meute-accueil.arrive { animation: monte 1.4s cubic-bezier(.2, .7, .2, 1) .75s both; }
@@ -450,7 +466,7 @@ h1 {
           <div class="bloc"><p>SAO Chronicles, un serveur Minecraft inspiré de Sword Art Online, et une guilde pour y avancer à plusieurs.</p></div>
         </div>
         <div class="etape droite">
-          <div class="bloc"><h2>Trois lames. Une meute. Un destin.</h2><p>Aincrad ne pardonne pas l'isolement. Au milieu du chaos, The Wolves Of The Trinity trace sa propre piste : calmement, méthodiquement, et toujours ensemble.</p></div>
+          <div class="bloc"><h2>Trois lames. Une&nbsp;meute. Un&nbsp;destin.</h2><p>Aincrad ne pardonne pas l'isolement. Au milieu du chaos, The Wolves Of The Trinity trace sa propre piste&nbsp;: calmement, méthodiquement, et toujours ensemble.</p></div>
         </div>
         <div class="vide" style="--h:150"></div>
       </div>
@@ -458,7 +474,7 @@ h1 {
       <div class="chapitre" id="ch-porte" data-scene="porte">
         <div class="vide" style="--h:100"></div>
         <div class="etape centre">
-          <p class="citation">« Là où l'aventurier solitaire trébuche, la meute avance. »</p>
+          <p class="citation">«&nbsp;Là où l'aventurier solitaire trébuche, la meute avance.&nbsp;»</p>
         </div>
         <div class="vide" style="--h:120"></div>
       </div>
@@ -470,9 +486,9 @@ h1 {
             <p class="lieu">Le hall</p>
             <h2 class="titre">Notre philosophie</h2>
             <ul class="liste trio">
-              <li><strong>La Lame</strong> : maîtrise du combat et du build.</li>
-              <li><strong>Le Pacte</strong> : confiance et coordination.</li>
-              <li><strong>L'Instinct</strong> : savoir quand frapper, quand reculer.</li>
+              <li><strong>La Lame</strong>&nbsp;: maîtrise du combat et du build.</li>
+              <li><strong>Le Pacte</strong>&nbsp;: confiance et coordination.</li>
+              <li><strong>L'Instinct</strong>&nbsp;: savoir quand frapper, quand reculer.</li>
             </ul>
           </div>
         </div>
@@ -491,10 +507,10 @@ h1 {
               <li>Progression régulière à travers les étages d'Aincrad</li>
               <li>Affronter chaque boss de palier en équipe coordonnée</li>
               <li>Construire une économie de meute (farm, craft, ressources)</li>
-              <li>Auto-suffisance : équiper chaque membre du meilleur stuff</li>
+              <li>Auto-suffisance&nbsp;: équiper chaque membre du meilleur stuff</li>
               <li>Tisser des alliances stratégiques quand l'enjeu le mérite</li>
             </ul>
-            <p class="detail">La carte du monde, faite par Vieltos4.</p>
+            <p class="detail">La carte du monde, faite par Vieltos4. Elle s'ouvre avec ton compte Discord, si tu es déjà sur notre serveur.</p>
             <a class="bouton" href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">Ouvrir la carte</a>
           </div>
         </div>
@@ -514,15 +530,15 @@ h1 {
               <li>Sessions de farm collectives</li>
               <li>Donjons &amp; exploration des nouveaux paliers</li>
               <li>Métiers &amp; craft pour l'autonomie de la meute</li>
-              <li>PvP situationnel : un loup choisit ses combats</li>
+              <li>PvP situationnel&nbsp;: un loup choisit ses combats</li>
             </ul>
           </div>
         </div>
         <div class="etape droite court">
           <div class="bloc">
             <h2>Les outils de la meute</h2>
-            <p>Le wiki de la guilde : recettes, équipement et calculateur de craft.</p>
-            <p>Le skin de guilde : le bot prend ton skin Minecraft, garde ta tête et t'habille avec la tenue de la guilde. Tu peux le forger ici ou sur le Discord.</p>
+            <p>Le wiki de la guilde&nbsp;: recettes, équipement et calculateur de craft.</p>
+            <p>Le skin de guilde&nbsp;: le bot prend ton skin Minecraft, garde ta tête et t'habille avec la tenue de la guilde. Tu peux le forger ici ou sur le Discord.</p>
             <div class="boutons">
               <a class="bouton" href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Ouvrir le wiki</a>
               <button class="bouton" id="forgeOuvrir" type="button" aria-haspopup="dialog">Forger mon skin</button>
@@ -540,7 +556,7 @@ h1 {
           <div class="bloc">
             <p class="lieu">Étage -3 · La salle des anciens</p>
             <h2 class="titre">Notre organisation</h2>
-            <p>Pas de hiérarchie écrasante, pas de chefs perchés. Juste une structure claire : les anciens forment les nouveaux, les référents métiers gèrent l'économie, et le commandement reste à l'écoute.</p>
+            <p>Pas de hiérarchie écrasante, pas de chefs perchés. Juste une structure claire&nbsp;: les anciens forment les nouveaux, les référents métiers gèrent l'économie, et le commandement reste à l'écoute.</p>
             <p>L'investissement et la fiabilité ouvrent la voie à plus de responsabilités.</p>
             <p class="detail">Sur le Discord, le bot compte le temps passé en vocal et affiche le top 10 des plus présents.</p>
           </div>
@@ -567,8 +583,8 @@ h1 {
         <div class="etape droite">
           <div class="bloc" id="blocRejoindre">
             <h2 class="titre">Rejoindre la guilde</h2>
-            <p>Pour entrer dans la guilde : rejoins le Discord, accepte le règlement, puis postule dans le salon des tickets. Le staff lit ta candidature et, si c'est bon, tu passes Recrue.</p>
-            <p class="detail">Le serveur : play.saochronicles.fr</p>
+            <p>Pour entrer dans la guilde&nbsp;: rejoins le Discord, accepte le règlement, puis postule dans le salon des tickets. Le staff lit ta candidature et, si c'est bon, tu passes Recrue.</p>
+            <p class="detail">Le serveur&nbsp;: play.saochronicles.fr</p>
             <div class="meute" id="meute" hidden></div>
             <a class="bouton principal" href="https://discord.gg/KfaDcDwTez" target="_blank" rel="noopener">Rejoindre le Discord</a>
           </div>
@@ -609,7 +625,7 @@ h1 {
     <div class="forge-tete">
       <p class="lieu">La forge de la meute</p>
       <h2 id="forgeTitre">Forge ton skin de guilde</h2>
-      <p>Tape ton pseudo Minecraft : le bot récupère ton skin, garde ta tête et t'habille avec la tenue de la guilde, comme sur le Discord.</p>
+      <p>Tape ton pseudo Minecraft&nbsp;: le bot récupère ton skin, garde ta tête et t'habille avec la tenue de la guilde, comme sur le Discord.</p>
     </div>
     <form class="forge-form" id="forgeForm" novalidate>
       <label for="forgePseudo">Ton pseudo Minecraft</label>
@@ -621,7 +637,7 @@ h1 {
     </form>
     <figure class="forge-image">
       <img id="forgeImage" src="img/skin-exemple.png" width="460" height="420" decoding="async" alt="La tenue de la guilde avec une tête de loup, de face et de dos">
-      <figcaption id="forgeLegende">Aperçu : la tenue de la guilde, ici avec une tête de loup pour l'exemple.</figcaption>
+      <figcaption id="forgeLegende">Aperçu&nbsp;: la tenue de la guilde, ici avec une tête de loup pour l'exemple.</figcaption>
     </figure>
     <div class="forge-resultat" id="forgeResultat" hidden>
       <div class="forge-boutons">
@@ -630,12 +646,12 @@ h1 {
       </div>
       <h3>Pour l'installer</h3>
       <ol class="forge-etapes">
-        <li>Clique sur « Télécharger mon skin » : tu récupères le fichier <span class="forge-fichier" id="forgeFichier">skin-twott.png</span>.</li>
-        <li>Clique sur « Changer mon skin » et connecte-toi à minecraft.net (ou, dans le launcher Minecraft : Skins, puis Nouveau skin).</li>
+        <li>Clique sur «&nbsp;Télécharger mon skin&nbsp;»&nbsp;: tu récupères le fichier <span class="forge-fichier" id="forgeFichier">skin-twott.png</span>.</li>
+        <li>Clique sur «&nbsp;Changer mon skin&nbsp;» et connecte-toi à minecraft.net (ou, dans le launcher Minecraft&nbsp;: Skins, puis Nouveau skin).</li>
         <li>Choisis le modèle Classique (bras larges).</li>
         <li>Importe le fichier et enregistre.</li>
       </ol>
-      <p class="forge-note" id="forgeFin" hidden>Ton skin actuel a des bras fins : la tenue de guilde est en bras larges, pense à choisir Classique.</p>
+      <p class="forge-note" id="forgeFin" hidden>Ton skin actuel a des bras fins&nbsp;: la tenue de guilde est en bras larges, pense à choisir Classique.</p>
       <button class="bouton" id="forgeAutre" type="button">Un autre pseudo</button>
     </div>
     <button class="forge-fermer" id="forgeFermer" type="button">Fermer</button>
@@ -787,7 +803,7 @@ h1 {
     abandonnes.clear();
   }
   function pret() {
-    if (pretes.ciel && pretes.chateau && !scene.classList.contains('pret')) {
+    if ((film ? film.affiche : pretes.ciel && pretes.chateau) && !scene.classList.contains('pret')) {
       scene.classList.add('pret');
       setTimeout(fabriqueBrumes, 40);
       chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6)));
@@ -805,7 +821,7 @@ h1 {
   // les images dont un chapitre a besoin
   function besoins(c) {
     switch (c.scene) {
-      case 'exterieur': return [...EXT];
+      case 'exterieur': return filmPossible ? [] : [...EXT];
       case 'porte': return ['porteLarge', 'porteLargeChaud', 'porteProche', 'porteProcheChaud', 'porteOuverte', 'porteOuverteChaud', 'battantG', 'battantD', 'hall'];
       case 'descente': return ['escalierL', 'escalierLChaud'];
       default: return [c.scene, c.scene + 'Chaud', c.scene + 'Bleu', ...(reduit ? [] : [c.scene + 'Anim'])].filter((n) => IMAGES[n]);
@@ -828,7 +844,7 @@ h1 {
     // (lien vers une salle, F5) : c'est leur arrivée qui la rend prête. Ils sont demandés en petite taille dès le début,
     // et rien d'autre ne part avant : on ne sait pas encore où on va (sur un lien vers une salle, le navigateur n'y descend
     // qu'après le premier dessin). Dès que la scène est prête, tout le reste est demandé, à la bonne taille
-    if (!deDebut) for (const n of ['ciel', 'chateau', 'halo']) garder.add(n);
+    if (!deDebut && !filmPossible) for (const n of ['ciel', 'chateau', 'halo']) garder.add(n);
     for (let j = Math.max(0, i - 1); j <= Math.min(N - 1, i + 2); j++) for (const n of besoins(chapitres[j])) garder.add(n);
     if (deDebut) for (const n of garder) charge(n, tailleVoulue(n));
     if (deDebut && i + 3 < N) for (const n of besoins(chapitres[i + 3])) { garder.add(n); charge(n, 0); }
@@ -843,6 +859,7 @@ h1 {
     for (const [src, n] of abandonnes) if (garder.has(n)) abandonnes.delete(src);
     for (const n of Object.keys(FLAMMES)) chargeFlammes(n, deDebut && garder.has(n));
     for (const n of Object.keys(animes)) if (!garder.has(n + 'Anim')) delete animes[n];
+    gereFilm(i);
   }
 
   // la brume : du bruit calculé une fois, en bandes qu'on répète à l'infini vers la droite
@@ -900,6 +917,7 @@ h1 {
   }
   const braiseImg = lueur('rgba(255,236,190,1)', 'rgba(255,178,92,.9)', 'rgba(255,120,40,.28)');
   const grainImg = lueur('rgba(255,244,226,1)', 'rgba(255,232,200,.55)', 'rgba(255,220,180,.12)');
+  const lueurFeu = lueur('rgba(255,150,60,.55)', 'rgba(255,120,40,.26)', 'rgba(255,96,24,.09)');
   const bleuImg = lueur('rgba(225,245,255,1)', 'rgba(150,210,255,.8)', 'rgba(90,170,255,.22)');
 
   function nouvelle(b, debut) {
@@ -938,6 +956,7 @@ h1 {
 
   // mise en place du dehors : de l'écran large au téléphone debout
   function disposition() {
+    choisitFilm();
     const A = W / H, t = lisse(0.55, 1.6, A);
     const ratio = IMAGES.chateau.l / IMAGES.chateau.h;
     const chW = Math.min(W * mix(1.18, 0.5, t), H * mix(0.5, 0.64, t) * ratio), chH = chW / ratio;
@@ -964,7 +983,7 @@ h1 {
       ep: { x: W * mix(-0.14, 0.07, t), y: H * 0.995 - eh, l: el, h: eh },
       lp: { x: lx, y: murY - lh, l: ll, h: lh },
     };
-    F = { x: porteX, y: porteY };
+    F = film ? { x: W * 0.5, y: H * 0.5 + (film.porte - 0.5) * film.h * Math.max(W / film.l, H / film.h) } : { x: porteX, y: porteY };
     Object.assign(tailleExt, {
       ciel: cw * 1.12 * dpr, chateau: chW * 2.5 * dpr, halo: 0, cadreG: L.cadreG.l * 1.6 * dpr,
       cadreD: L.cadreD.l * 1.6 * dpr, epeiste: el * 1.6 * dpr, loup: ll * 1.6 * dpr,
@@ -1069,11 +1088,11 @@ h1 {
     ctx.globalAlpha = alpha * Math.min(1, (performance.now() - f.t0) / 500);
     ctx.drawImage(f.c, D.x * D.k, D.y * D.k, D.l * D.k, D.h * D.k);
   }
-  // une vidéo ne tourne que si sa salle vient d'être dessinée ; sinon elle s'arrête (la batterie des téléphones)
+  // une vidéo ne tourne que si sa scène vient d'être dessinée ; sinon elle s'arrête (la batterie des téléphones)
   function lectureFlammes(enCours) {
     for (const f of Object.values(flammesEl)) {
       const veut = enCours && f.vu && !f.refus;
-      if (veut && f.v.paused) f.v.play().catch(() => { f.refus = true; });
+      if (veut && f.v.paused) f.v.play().catch((e) => { if (!e || e.name !== 'AbortError') f.refus = true; });  // coupée en plein démarrage : elle repartira
       else if (!veut && !f.v.paused) f.v.pause();
       f.vu = false;
     }
@@ -1297,6 +1316,288 @@ h1 {
       xb += lBase;
     }
   }
+  // ---------- l'arrivée ----------
+  // le dehors est un plan continu calculé d'avance en 3D : la terrasse, le survol, puis la grande porte. Le défilement le
+  // fait avancer, image par image. Il existe en large et en hauteur (téléphone). Les images arrivent par paquets, du plus
+  // grossier au plus fin : une sur 16, puis une sur 8, sur 4, sur 2, puis toutes (sauf sur téléphone, pour le forfait).
+  // Dès le premier paquet, tout le trajet est visible, et il devient de plus en plus fluide. En haut de la page, une courte vidéo en boucle fait vivre la scène.
+  // Sans les outils qu'il faut (vieux navigateur, fichier local), l'ancienne scène en images prend sa place
+  // Un nouveau rendu va dans un nouveau dossier (arrivee-2...) : jamais de mélange avec des images gardées en cache
+  const FILM_DOSSIER = 'img/arrivee-1/', FILM_N = 240, FILM_PAS = [16, 8, 4, 2, 1];
+  const FILMS = {
+    h: { cle: 'h', l: 1600, h: 900, porte: 0.72, garde: 32, loin: 14, max: 5 },
+    v: { cle: 'v', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4 },
+  };
+  // un téléphone, debout ou couché : moins d'images à télécharger et à garder en mémoire
+  const FILM_PETIT = { garde: 18, loin: 9, max: 4 };
+  const reglages = (f) => (matchMedia('(pointer: coarse)').matches && Math.min(W, H) < 600 ? FILM_PETIT : f);
+  let film = null, ancien = null, filmPossible = parBlob, secours = null;
+  const eco = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || '')); };
+
+  // sous Safari, décoder une image bloque la page : c'est donc fait à part, par deux petits assistants. S'ils ne marchent
+  // pas, la page décode elle-même
+  let aides = null, numDecode = 0;
+  const attendus = new Map();
+  function sansAides() {
+    aides = [];
+    for (const [n, q] of attendus) { attendus.delete(n); createImageBitmap(q.blob).then(q.ok, q.ko); }
+  }
+  function decode(blob) {
+    if (!aides) {
+      aides = [];
+      try {
+        const code = 'onmessage=(e)=>{createImageBitmap(e.data[1]).then((i)=>postMessage([e.data[0],i],[i]),()=>postMessage([e.data[0],null]))}';
+        const src = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+        for (let i = 0; i < 2; i++) {
+          const w = new Worker(src);
+          w.onmessage = ({ data: [n, im] }) => {
+            const q = attendus.get(n);
+            attendus.delete(n);
+            if (!q) libere(im);
+            else if (im) q.ok(im);
+            else createImageBitmap(q.blob).then(q.ok, q.ko);
+          };
+          w.onerror = sansAides;
+          aides.push(w);
+        }
+      } catch (e) { aides = []; }
+    }
+    if (!aides.length) return createImageBitmap(blob);
+    return new Promise((ok, ko) => { const n = ++numDecode; attendus.set(n, { blob, ok, ko }); aides[n % aides.length].postMessage([n, blob]); });
+  }
+  // le format des images du film (AVIF) est essayé sur une image minuscule, avant de télécharger quoi que ce soit
+  let avif = null;
+  const testeAvif = () => avif || (avif = Promise.resolve().then(() => decode(new Blob([Uint8Array.from(atob('AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAJQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAEAAAABAAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAALW1kYXQSAAoJGAz/2iAhoNCAMhYcR4eF3dNNNMLAAAB1fVm9zKAIwq9A'), (c) => c.charCodeAt(0))], { type: 'image/avif' }))).then((im) => { libere(im); return true; }, () => false));
+
+  function choisitFilm() {
+    if (!filmPossible) return;
+    const f = FILMS[W >= H ? 'h' : 'v'];
+    if (film === f) { if (!f.affiche) chargeAffiche(f, 0); return; }
+    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, boucleRates: 0, montre: false, route: null, lat: 0, repos: 0 });
+    // téléphone tourné : l'ancien format reste à l'écran, recadré, jusqu'à ce que le nouveau puisse montrer le même endroit
+    if (film && !f.affiche) { chargeAffiche(f, 0); return; }
+    const avant = film;
+    film = f; ancien = null;
+    if (avant) {
+      abandonne(avant); videBoucle();
+      if (Gs < 2 && avant.images.size) ancien = avant; else videFilm(avant);
+    }
+    if (!f.affiche) chargeAffiche(f, 0);
+    if (scene.classList.contains('pret')) { chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6))); }
+  }
+  function chargeAffiche(f, essai) {
+    if (f.affiche || (f.demande && !essai)) return;
+    f.demande = true;
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => {
+      f.demande = false; f.affiche = im;
+      if (filmPossible && film !== f && f === FILMS[W >= H ? 'h' : 'v']) disposition();
+      pret(); demande();
+    };
+    im.onerror = () => {
+      if (!filmPossible) return;
+      // l'autre format est à l'écran : rien ne presse, on réessaie jusqu'au retour du réseau
+      if (essai < 2 || (film && film.affiche)) { setTimeout(() => chargeAffiche(f, essai + 1), Math.min(30000, 600 * 3 ** essai)); return; }
+      f.demande = false;
+      if (film && !Object.values(FILMS).some((x) => x.demande)) sansFilm();
+    };
+    im.src = `${FILM_DOSSIER}${f.cle}-affiche.webp`;
+  }
+  // le film ne peut pas servir : on revient à l'ancienne scène. En attendant ses images, la première image du film reste là
+  function sansFilm() {
+    oublieAncien();
+    if (film) { abandonne(film); videFilm(film); if (film.affiche) secours = film; }
+    film = null; filmPossible = false;
+    disposition();
+    for (const nom of ['ciel', 'chateau', 'halo']) charge(nom, 0);
+    chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6)));
+  }
+  function videFilm(f) {
+    for (const im of f.images.values()) libere(im);
+    f.images.clear();
+    if (f === film) videBoucle();
+  }
+  function videBoucle() {
+    const b = flammesEl.arrivee;
+    if (b) { b.v.pause(); b.v.removeAttribute('src'); b.v.load(); b.v.remove(); delete flammesEl.arrivee; }
+  }
+  function oublieAncien() { if (ancien) { const f = ancien; ancien = null; videFilm(f); } }
+  function abandonne(f) { if (f.route) { const ac = f.route; f.route = null; ac.abort(); } }
+  // appelé à chaque changement de chapitre : les paquets ne partent que si l'arrivée est proche, et les images décodées
+  // (lourdes en mémoire) sont rendues dès qu'on est entré dans le château. L'image affichée a du retard sur le
+  // défilement (Gs) : tant qu'elle montre encore le dehors, on garde tout
+  function gereFilm(i) {
+    if (!film || !scene.classList.contains('pret')) return;
+    const f = film;
+    f.utile = i <= 1 || Gs < 2; f.proche = i <= 2;
+    if (!f.utile) { videFilm(f); oublieAncien(); }
+    if (!f.proche) { abandonne(f); return; }
+    if (i <= 1 && !reduit && !eco() && !flammesEl.arrivee) {
+      const v = document.createElement('video');
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      v.src = `${FILM_DOSSIER}${f.cle}-boucle.mp4`;
+      document.body.appendChild(v);
+      const b = flammesEl.arrivee = { v, vu: false, t0: 0, refus: false };
+      // réseau coupé pendant le chargement : on la redemande, quelques fois seulement
+      v.addEventListener('loadeddata', () => { f.boucleRates = 0; });
+      v.addEventListener('error', () => {
+        if (flammesEl.arrivee !== b || ++f.boucleRates > 5) return;
+        setTimeout(() => { if (flammesEl.arrivee === b) { videBoucle(); gereFilm(chPrep); } }, 1000 * 2 ** f.boucleRates);
+      });
+    }
+    testeAvif().then((oui) => {
+      if (!oui) { if (filmPossible) sansFilm(); return; }
+      paquetSuivant(f); chargeFeux(f);
+    });
+  }
+  function chargeFeux(f) {
+    if (f.feux || f.feuxRoute) return;
+    f.feuxRoute = true;
+    fetch(`${FILM_DOSSIER}${f.cle}-feux.json`).then((x) => (x.ok ? x.json() : Promise.reject(new Error(x.status)))).then((x) => { f.feux = x; }, () => {
+      f.feuxRoute = false;
+      if (++f.feuxRates < 6) setTimeout(() => chargeFeux(f), 1000 * 2 ** f.feuxRates);
+    });
+  }
+  // un paquet : le nombre d'images, la taille de chacune, puis les images à la suite
+  // arrivé directement dans le château, sans être passé dehors : un seul paquet, au cas où on remonte
+  function paquetSuivant(f) {
+    if (f.route || f !== film || !f.proche || f.paquets >= (!f.utile && !f.montre ? 1 : eco() ? 3 : reglages(f).max)) return;
+    const n = f.paquets, pas = FILM_PAS[n], places = [], ac = new AbortController();
+    for (let k = 0; k < FILM_N; k += pas) if (!n || k % FILM_PAS[n - 1]) places.push(k);
+    if (!n) places.push(FILM_N - 1);
+    f.route = ac;
+    fetch(`${FILM_DOSSIER}${f.cle}-${n}.bin`, { priority: n || !f.utile ? 'low' : 'high', signal: ac.signal })
+      .then((x) => (x.ok ? x.arrayBuffer() : Promise.reject(new Error(x.status))))
+      .then((b) => {
+        if (f.route !== ac) return;
+        const d = new DataView(b), nb = d.getUint32(0, true);
+        if (nb !== places.length) throw new Error('paquet');
+        let o = 4 + 4 * nb;
+        places.forEach((k, j) => { const t = d.getUint32(4 + 4 * j, true); f.blobs[k] = new Blob([new Uint8Array(b, o, t)], { type: 'image/avif' }); o += t; });
+        f.paquets = n + 1; f.essais = 0; f.route = null;
+        demande(); paquetSuivant(f);
+      })
+      .catch(() => {
+        if (f.route !== ac) return;  // abandonné exprès
+        f.route = null; f.essais++;
+        setTimeout(() => paquetSuivant(f), Math.min(30000, 500 * 2 ** f.essais));
+      });
+  }
+  // décode d'avance les images autour de l'endroit où on est, surtout devant, et rend les plus lointaines
+  function decodeFilm(f, p, sens, dt) {
+    const veut = [], k0 = Math.floor(p), d = sens < 0 ? -1 : 1, { garde, loin } = reglages(f);
+    const ajoute = (k) => { if (k >= 0 && k < FILM_N && f.blobs[k] && !f.images.has(k) && !f.decode.has(k)) veut.push(k); };
+    // plus on défile vite, ou plus l'appareil est lent à décoder, plus on saute d'images : mieux vaut une image sur 4 à
+    // l'heure que toutes en retard
+    const vite = Math.abs(p - (f.avant === undefined ? p : f.avant)) / Math.max(dt, 0.001) / 60; f.avant = p;
+    f.repos = reduit ? 1 : borne(f.repos + (vite < 0.02 ? dt / 0.5 : -dt / 0.12), 0, 1);
+    const besoin = Math.max(vite / 1.4, vite * 60 * f.lat / 5), e = besoin > 4 ? 8 : besoin > 2 ? 4 : besoin > 1 ? 2 : 1;
+    const base = Math.floor(p / e) * e, pas = FILM_PAS[Math.max(0, f.paquets - 1)] || 16;
+    if (e === 1) { ajoute(k0); ajoute(k0 + 1); }
+    for (let k = base + (d > 0 ? e : 0), n = 0; n < Math.max(loin, (pas * 4) / e); k += d * e, n++) ajoute(k);
+    for (let k = k0 - d, n = 0; n < Math.max(loin / 3, pas * 2); k -= d, n++) ajoute(k);
+    for (const k of veut) {
+      if (f.decode.size >= 5) break;
+      if (f.decode.has(k)) continue;
+      f.decode.add(k);
+      const t0 = performance.now();
+      decode(f.blobs[k]).then((im) => {
+        f.decode.delete(k);
+        f.lat = mix(f.lat || 0.03, Math.min(0.5, (performance.now() - t0) / 1000), 0.15);
+        if (film !== f || !f.utile) { libere(im); return; }
+        f.images.set(k, im); f.ratees = 0; demande();
+      }, () => { f.decode.delete(k); if (++f.ratees > 3 && !f.images.size && film === f) sansFilm(); });
+    }
+    if (f.images.size > garde) {
+      const t = [...f.images.keys()].sort((a, b) => Math.abs(b - p) - Math.abs(a - p));
+      for (const k of t.slice(0, f.images.size - garde)) { libere(f.images.get(k)); f.images.delete(k); }
+    }
+  }
+  const flammeches = Array.from({ length: 34 }, () => ({ vie: 9, duree: 0 }));
+  function plan3D(u, dt) {
+    const f = film, p = borne(u, 0, 1) * (FILM_N - 1);
+    if (!f.affiche) return;
+    if (p > 1) f.montre = true;
+    decodeFilm(f, p, G < Gs - 1e-4 ? -1 : 1, dt);
+    ecran(); ctx.globalCompositeOperation = 'source-over';
+    // l'image couvre l'écran, avec une petite marge pour suivre la souris
+    const s = Math.max(W / f.l, H / f.h) * 1.03, l = f.l * s, h = f.h * s, X = (W - l) / 2 + px * W * 0.006, Y = (H - h) / 2 + py * H * 0.006;
+    // entre deux images, on fond l'une dans l'autre
+    let a = -1, b = Infinity;
+    for (const k of f.images.keys()) { if (k <= p && k > a) a = k; if (k >= p && k < b) b = k; }
+    // l'affiche est l'image 0 : elle dépanne au début du trajet, ou tant qu'aucun paquet n'est arrivé. Plus loin, elle
+    // montrerait la terrasse au lieu de la porte : mieux vaut un instant de noir
+    if (a < 0 && b > 1 && (p < 8 || !f.paquets)) a = 0;
+    if (ancien && (p < 8 || f.images.size)) oublieAncien();
+    const A = a >= 0 ? f.images.get(a) || f.affiche : null, B = b < Infinity ? f.images.get(b) : null;
+    ctx.globalAlpha = 1;
+    if (ancien) {
+      const o = ancien, k = [...o.images.keys()].reduce((m, x) => (Math.abs(x - p) < Math.abs(m - p) ? x : m)), z = Math.max(W / o.l, H / o.h) * 1.03;
+      ctx.drawImage(o.images.get(k), (W - o.l * z) / 2, (H - o.h * z) / 2, o.l * z, o.h * z);
+    } else if (A || B) ctx.drawImage(A || B, X, Y, l, h);
+    // deux images éloignées ne se mélangent qu'au milieu du chemin : pas de château dédoublé. À l'arrêt, on se pose sur
+    // la plus proche : l'image reste nette
+    if (A && B && b > a) { const t = (p - a) / (b - a); ctx.globalAlpha = mix(b - a <= 2 ? t : lisse(0.35, 0.65, t), t < 0.5 ? 0 : 1, lisse(0, 1, f.repos)); ctx.drawImage(B, X, Y, l, h); }
+    // en haut de la page, la scène vivante ; elle s'efface dès les premiers pixels de défilement
+    const v = flammesEl.arrivee, aV = 1 - lisse(0, 0.014, u);
+    if (v && !reduit && aV > 0.003) {
+      v.vu = true;
+      if (v.v.readyState >= 2 && !v.refus) {
+        if (!v.t0) v.t0 = performance.now();
+        ctx.globalAlpha = aV * Math.min(1, (performance.now() - v.t0) / 600);
+        ctx.drawImage(v.v, X, Y, l, h);
+      }
+    }
+    if (!reduit && !ancien) feuxVivants(f, p, dt, X, Y, l, h);
+    // la brume qui passe devant
+    if (brumes && !reduit) {
+      const nappe = (tex, y, hb, lb, vit, al) => {
+        ctx.globalAlpha = al * brumeVisible;
+        const d = ((temps * vit) % lb + lb) % lb;
+        for (let x = -d; x < W; x += lb) ctx.drawImage(tex, x, y, lb + 1, hb);
+      };
+      const loin = 1 - lisse(0.72, 0.95, u);
+      nappe(brumes.b, H * 0.5, H * 0.5, Math.max(W, H) * 1.5, 9, 0.16 * loin);
+      nappe(brumes.a, H * 0.62, H * 0.55, Math.max(W, H) * 1.9, 21, 0.13 * loin);
+    }
+    ctx.globalAlpha = 1;
+    const fe = borne((u - IRIS) / (1 - IRIS), 0, 1);
+    iris(F.x, F.y, 1 - fe * fe);
+  }
+  // les torches et les lanternes : leur place à l'écran, relevée une image sur 4 avec la scène, sert à poser par-dessus
+  // des lueurs qui vacillent et des braises qui montent
+  function feuxVivants(f, p, dt, X, Y, l, h) {
+    if (!f.feux || !f.feux.length) return;
+    const i = Math.min(f.feux.length - 1, Math.floor(p / 4)), t = p / 4 - i, ici = f.feux[i], apres = new Map((f.feux[i + 1] || ici).map((q) => [q[0], q]));
+    const vus = [];
+    for (const q of ici) { const w = apres.get(q[0]); if (w) vus.push([q[0], X + mix(q[1], w[1], t) * l, Y + mix(q[2], w[2], t) * h, mix(q[3], w[3], t) * h]); }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [k, x, y, r] of vus) {
+      const R = borne(r * 5, 5, H * 0.3);
+      ctx.globalAlpha = 0.34 * borne(vacille(k * 1.7), 0, 1);
+      ctx.drawImage(lueurFeu, x - R, y - R, R * 2, R * 2);
+    }
+    const sources = vus.filter((q) => q[3] > 3);
+    for (const e of flammeches) {
+      e.vie += dt;
+      if (e.vie > e.duree) {
+        if (!sources.length) continue;
+        e.k = sources[Math.floor(Math.random() * sources.length)][0]; e.vie = 0; e.duree = mix(1.2, 3.4, Math.random());
+        e.x = (Math.random() - 0.5) * 0.6; e.v = mix(2.2, 5.5, Math.random()); e.ph = Math.random() * 6.283; e.t = mix(0.6, 1.5, Math.random());
+      }
+      const q = sources.find((w) => w[0] === e.k);
+      if (!q) continue;
+      const a = e.vie / e.duree, r = Math.min(q[3], H * 0.07);
+      const x = q[1] + r * (e.x - 1.6 * a * a + 0.35 * Math.sin(e.ph + e.vie * 3)), y = q[2] - r * e.v * a, c = e.t * unite * borne(r / 22, 0.8, 2.6);
+      ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, a * 1.02)) * (0.6 + 0.4 * Math.sin(temps * 9 + e.ph));
+      if (ctx.globalAlpha > 0.02) ctx.drawImage(braiseImg, x - c * 2, y - c * 2, c * 4, c * 4);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   // la caméra avance vers le château : elle part en douceur, puis garde la même vitesse jusqu'à la porte, sans jamais
   // s'arrêter. À la fin, le château est vu deux fois et demie plus gros
   function profondeur(u) {
@@ -1307,7 +1608,11 @@ h1 {
   }
   function exterieur(u, dt) {
     z = profondeur(u);
-    if (!pretes.ciel || !pretes.chateau || !L) return;
+    if (film) { plan3D(u, dt); return; }
+    if (!pretes.ciel || !pretes.chateau || !L) {
+      if (secours) { const s = Math.max(W / secours.l, H / secours.h) * 1.03; ecran(); ctx.drawImage(secours.affiche, (W - secours.l * s) / 2, (H - secours.h * s) / 2, secours.l * s, secours.h * s); }
+      return;
+    }
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
     // le ciel et la lueur de la lune (en fondu, comme les autres images, s'ils reviennent pendant qu'on regarde)
@@ -1506,11 +1811,24 @@ h1 {
     const zz = S.z[0] * Math.pow(S.z[1] / S.z[0], borne((u + av) / (1 + av), 0, 1));
     return camera(I.l, I.h, S.f[0] * I.l, S.f[1] * I.h, zz, 0, 0.45 * lisse(0, 1, u));
   }
+  // les noms des bannières s'effacent, tous les trois ensemble, quand le bloc du hall passe devant l'un d'eux (téléphone,
+  // petit écran) : jamais un nom coupé par le bloc. Le bloc donne déjà ces trois noms
+  function etiquettesLibres(cam, fs) {
+    const b = blocHall.getBoundingClientRect();
+    let libre = Infinity;
+    for (const [x, y, t] of BANNIERES) {
+      const [ex, ey] = versEcran(cam, x, y), sx = ex - px * W * 0.01, sy = ey - py * H * 0.01, demi = ctx.measureText(t).width / 2;  // sans le mouvement de la souris
+      libre = Math.min(libre, Math.max(b.left - (sx + demi), sx - demi - b.right, b.top - (sy + fs), sy - b.bottom));
+    }
+    return lisse(2, 26, libre);
+  }
   function etiquettes(cam, a) {
     if (a <= 0.01) return;
     ecran();
     const fs = borne(25 * cam.s, 11, 21);
     ctx.font = `600 ${fs.toFixed(1)}px Cinzel, Georgia, serif`;
+    a *= etiquettesLibres(cam, fs);
+    if (a <= 0.01) return;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = fs * 0.8 * dpr;
     ctx.fillStyle = '#eef2f7'; ctx.globalAlpha = a;
@@ -1602,11 +1920,15 @@ h1 {
     px = reduit ? 0 : pointeur.x + Math.sin(temps * 0.11) * 0.35;
     py = reduit ? 0 : pointeur.y + Math.cos(temps * 0.083) * 0.22;
     const g = borne(Gs, 0, N - 1e-6), i = Math.floor(g), u = g - i, c = chapitres[i];
+    if (film && film.utile && chPrep > 1 && Gs >= 2) gereFilm(chPrep);
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     if (aChauffer.length) { const p = pretes[aChauffer.shift()]; if (p) ctx.drawImage(p.im, 0, 0, 2, 2); }  // une par image affichée
     ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
     if (c.scene === 'exterieur') exterieur(u, dt);
-    else if (c.scene === 'porte') porte(u, dt);
+    else if (c.scene === 'porte') {
+      if (film && film.utile) decodeFilm(film, FILM_N - 1, -1, dt);  // prêt si on remonte dehors
+      porte(u, dt);
+    }
     else if (c.scene === 'descente') descente(c.etage, u, dt);
     else salle(c.scene, u, dt, i === N - 1);
     noir(noirSaut);
@@ -1722,10 +2044,10 @@ h1 {
   }, { passive: true });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; etatActif(); }).observe(voyage);
   document.addEventListener('visibilitychange', etatActif);
-  if (mq.addEventListener) mq.addEventListener('change', (e) => { reduit = e.matches; Gs = G; demande(); });
+  if (mq.addEventListener) mq.addEventListener('change', (e) => { reduit = e.matches; Gs = G; chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6))); demande(); });
 
   // d'abord les petites images du dehors, pour afficher vite
-  for (const nom of ['ciel', 'chateau', 'halo']) charge(nom, 0);
+  if (!filmPossible) for (const nom of ['ciel', 'chateau', 'halo']) charge(nom, 0);
 
   // ---------- le défilement guidé ----------
   // un cran de molette, un glissement du doigt ou une flèche du clavier suffit : la page avance toute seule jusqu'au
@@ -2334,13 +2656,13 @@ h1 {
     } catch (err) {
       const nom = err && err.name;
       if (nom === 'TimeoutError' || nom === 'AbortError') {
-        return { ok: false, titre: 'Le bot met trop de temps', message: "La forge n'a pas répondu à temps. Réessaie dans un moment, ou fais ton skin sur le Discord avec le bouton « Créer mon skin »." };
+        return { ok: false, titre: 'Le bot met trop de temps', message: "La forge n'a pas répondu à temps. Réessaie dans un moment, ou fais ton skin sur le Discord avec le bouton « Créer mon skin »." };
       }
       if (nom === 'SyntaxError') return { ok: false, titre: 'Erreur', message: 'Impossible de créer ton skin pour le moment. Réessaie plus tard ou préviens le staff.' };
       if (!window.__FORGE_API__ && !/(^|\.)thewolvesofthetrinity\.eu$/.test(location.hostname)) {
-        return { ok: false, titre: 'Forge indisponible ici', message: 'La forge marche seulement sur le site de la guilde, thewolvesofthetrinity.eu. Tu peux aussi faire ton skin sur le Discord, avec le bouton « Créer mon skin ».' };
+        return { ok: false, titre: 'Forge indisponible ici', message: 'La forge marche seulement sur le site de la guilde, thewolvesofthetrinity.eu. Tu peux aussi faire ton skin sur le Discord, avec le bouton « Créer mon skin ».' };
       }
-      return { ok: false, titre: 'Forge injoignable', message: 'Impossible de joindre le bot de la guilde. Vérifie ta connexion et réessaie dans un moment, ou fais ton skin sur le Discord avec le bouton « Créer mon skin ».' };
+      return { ok: false, titre: 'Forge injoignable', message: 'Impossible de joindre le bot de la guilde. Vérifie ta connexion et réessaie dans un moment, ou fais ton skin sur le Discord avec le bouton « Créer mon skin ».' };
     } finally {
       clearTimeout(minuteur);
     }
@@ -2352,7 +2674,7 @@ h1 {
     const pseudo = forgePseudo.value.trim();
     if (!PSEUDO.test(pseudo)) {
       forgePseudo.setAttribute('aria-invalid', 'true');
-      montreForge('erreur', pseudo ? ['Pseudo invalide', "Ce pseudo n'est pas valide : 1 à 16 caractères, lettres, chiffres et _ seulement."] : ['Pseudo manquant', 'Tape ton pseudo Minecraft, puis clique sur Forger.']);
+      montreForge('erreur', pseudo ? ['Pseudo invalide', "Ce pseudo n'est pas valide : 1 à 16 caractères, lettres, chiffres et _ seulement."] : ['Pseudo manquant', 'Tape ton pseudo Minecraft, puis clique sur Forger.']);
       forgePseudo.focus({ preventScroll: true });
       return;
     }
@@ -2362,7 +2684,7 @@ h1 {
     const r = await demandeForge(pseudo);
     forgeOccupe = false;
     if (r.ok) {
-      montreForge('pret', ['Ton skin TWOTT est prêt !', 'Télécharge-le, puis installe-le en suivant les étapes.'], r);
+      montreForge('pret', ['Ton skin TWOTT est prêt !', 'Télécharge-le, puis installe-le en suivant les étapes.'], r);
       // le focus passe au téléchargement (sur téléphone, le clavier se range) et la fenêtre défile pour le montrer
       if (forgeOuverte() && (document.activeElement === forgePseudo || !forge.contains(document.activeElement))) {
         forgeTelecharger.focus({ preventScroll: true });
@@ -2396,6 +2718,8 @@ h1 {
   // en ms : le rythme des lectures, le délai d'une lecture, et combien de temps on garde les derniers chiffres quand le
   // bot ne répond plus (le temps d'un redémarrage du bot), avant de tout cacher
   const MEUTE_PERIODE = 60000, MEUTE_DELAI = 8000, MEUTE_GARDE = 180000;
+  // en dessous, on ne montre pas les joueurs du serveur : « 1 joueur sur SAO Chronicles » à 6 h du matin le ferait croire mort
+  const JOUEURS_MIN = 10;
   const nombre = (n) => (window.Intl ? new Intl.NumberFormat('fr-FR').format(n) : String(n));
   const entier = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
   let meuteMinuteur = 0, meuteEnCours = false, meuteLue = -Infinity, meuteBonne = -Infinity;
@@ -2425,7 +2749,7 @@ h1 {
     if (d.enLigne > 0) m.push([d.enLigne, ' en ligne sur le Discord', ' en ligne sur le Discord']);
     if (accueil) return m;
     if (d.enVocal > 0) m.push([d.enVocal, ' en vocal', ' en vocal']);
-    if (d.joueurs > 0) m.push([d.joueurs, ' joueur sur SAO Chronicles', ' joueurs sur SAO Chronicles']);
+    if (d.joueurs >= JOUEURS_MIN) m.push([d.joueurs, ' joueur sur SAO Chronicles', ' joueurs sur SAO Chronicles']);
     return m;
   }
   // « 42 loups dans la meute · 12 en ligne sur le Discord » : la ligne ne se coupe qu'entre deux chiffres, jamais dans un
@@ -2955,7 +3279,7 @@ h1 {
     const v = volumeChoisi, joue = sonActif && v > 0, texte = v > 0 ? v + ' %' : 'coupé';
     sonBouton.classList.toggle('joue', joue);
     sonBouton.classList.toggle('fort', joue && v >= 50);
-    sonBouton.setAttribute('aria-label', 'Volume du son : ' + (joue ? texte : 'coupé'));
+    sonBouton.setAttribute('aria-label', 'Volume du son : ' + (joue ? texte : 'coupé'));
     if (+sonCurseur.value !== v) sonCurseur.value = String(v);
     sonCurseur.style.setProperty('--rempli', v + '%');
     sonCurseur.setAttribute('aria-valuetext', texte);
@@ -3092,6 +3416,7 @@ h1 {
     etat: () => ({ G: +G.toFixed(3), Gs: +Gs.toFixed(3), images: Object.fromEntries(Object.entries(pretes).map(([n, p]) => [n, p.l])) }),
     aller: (g) => scrollTo(0, positionDe(g)),
     arrets: () => arrets.map((a) => Math.round(a.y)),
+    film: () => (film ? { cle: film.cle, paquets: film.paquets, images: film.images.size, decode: film.decode.size, boucle: flammesEl.arrivee ? !flammesEl.arrivee.v.paused : null } : null),
     trajet: () => (trajet ? { but: Math.round(trajet.but), fin: trajet.fin } : null),
     pas: (sens) => pas(sens),
     suiviPorte: (u) => { const { cam, Z } = cameraPorte(u); const k = ALIGNE.k; return { Z, s: cam.s, porte: versEcran(cam, ALIGNE.x + PORTE_P.x * k, ALIGNE.y + PORTE_P.y * k), fuite: versEcran(cam, ALIGNE.x + FUITE_P.x * k, ALIGNE.y + FUITE_P.y * k) }; },

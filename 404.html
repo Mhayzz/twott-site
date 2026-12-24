@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page introuvable · The Wolves Of The Trinity</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07080c">
+<link rel="icon" href="/favicon-loup.png" type="image/png" sizes="64x64">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:wght@500&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+/* page servie pour toute adresse qui n'existe pas (voir .htaccess) : les chemins partent donc de la racine */
+* { box-sizing: border-box; }
+html { background: #07080c; color-scheme: dark; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  text-align: center; color: #dfe4ec; font: 500 1.3rem/1.45 "Cormorant Garamond", Garamond, Georgia, serif;
+  background: linear-gradient(rgba(4, 5, 8, .62), rgba(4, 5, 8, .5) 45%, rgba(4, 5, 8, .92)), #07080c url(/img/ciel-1600.webp) 38% 30% / cover no-repeat;
+}
+img { width: min(58vw, 17rem); height: auto; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, .7)); }
+h1 {
+  margin: 1.1rem 0 .5rem; font: 600 clamp(2.4rem, 1.4rem + 4.6vw, 4.4rem)/1 "Grenze Gotisch", Cinzel, Georgia, serif; color: #eef2f7;
+  text-wrap: balance; text-shadow: 0 2px 4px rgba(0, 0, 0, .7), 0 0 30px rgba(0, 0, 0, .8);
+}
+p { margin: 0 auto; max-width: 32rem; text-wrap: balance; text-shadow: 0 0 4px #000, 0 1px 14px rgba(0, 0, 0, .95); }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 1.8rem; }
+a {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.4rem;
+  font: 600 .92rem/1.1 Cinzel, Georgia, serif; letter-spacing: .08em; color: #eef2f7; text-decoration: none;
+  background: rgba(9, 11, 16, .78); border: 1px solid rgba(206, 216, 230, .5); border-radius: 3px;
+}
+a:hover { background: rgba(26, 30, 40, .9); }
+a.principal { color: #12151b; background: linear-gradient(180deg, #f3f5f9, #c8d0db); border-color: #f3f5f9; }
+a:focus-visible { outline: 2px solid #eef2f7; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/img/loup-1000.webp" width="1000" height="809" alt="">
+  <h1>Tu t'es éloigné de la meute</h1>
+  <p>Cette page n'existe pas, ou elle a changé de place.</p>
+  <nav aria-label="Retour">
+    <a class="principal" href="/">Revenir au château</a>
+    <a href="https://wiki.thewolvesofthetrinity.eu">Ouvrir le wiki</a>
+  </nav>
+</main>
+</body>
+</html>
