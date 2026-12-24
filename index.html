@@ -176,6 +176,25 @@ h1 {
 .plan-bouton:hover { border-color: rgba(230, 236, 245, .6); }
 .plan-bouton .ici { font-weight: 500; letter-spacing: .06em; color: var(--texte-doux); }
 .ici-court { display: none; }
+/* le bouton de la visite (Pause, Reprendre la visite) : dans le coin tant que le plan n'est pas encore apparu, puis à
+   gauche de son bouton, sur la même ligne (le script pose la classe a-cote, et --plan-l, la largeur du bouton du plan).
+   Il ne glisse pas, pour ne jamais passer sur le plan : il change de place d'un coup */
+.visite-bouton {
+  position: fixed; z-index: 15; bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right));
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; white-space: nowrap;
+  font-family: var(--police-capitales); font-size: .76rem; font-weight: 600; letter-spacing: .12em; color: var(--argent-vif);
+  background: rgba(8, 10, 15, .84); border: 1px solid var(--bord); border-radius: 3px; cursor: pointer;
+  opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s linear .5s;
+}
+.visite-bouton.visible { opacity: 1; visibility: visible; transition: opacity .5s ease; }
+.visite-bouton.a-cote { right: calc(max(12px, env(safe-area-inset-right)) + var(--plan-l, 0px) + 8px); }
+.visite-bouton:hover { border-color: rgba(230, 236, 245, .6); }
+@media (prefers-reduced-motion: reduce) { .visite-bouton, .visite-bouton.visible { transition: none; } }
+/* écran étroit ou bas : « Reprendre » seul à l'œil (le reste est lu par les lecteurs d'écran), pour tenir à côté du plan
+   sans passer sur le bas des blocs de gauche */
+@media (max-width: 699px), (max-height: 520px) and (orientation: landscape) {
+  .visite-suite { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .plan-liste {
   list-style: none; margin: 0; padding: 6px; min-width: 15.5rem;
   background: rgba(8, 10, 15, .94); border: 1px solid var(--bord); border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6);
@@ -483,6 +502,7 @@ h1 {
     </ol>
     <button class="plan-bouton" id="planBouton" type="button" aria-expanded="false" aria-controls="planListe">Plan <span class="ici"><span class="ici-long" id="planIci">Dehors</span><span class="ici-court" id="planIciCourt" aria-hidden="true">Dehors</span></span></button>
   </nav>
+  <button class="visite-bouton" id="visite" type="button">Pause</button>
 </main>
 
 <footer class="pied">
@@ -1613,13 +1633,171 @@ h1 {
     });
   });
 
-  // « Entrer » : la caméra fait tout le chemin jusqu'au hall, d'un seul trajet. Le focus passe au bloc du hall : Espace
-  // ou Entrée ne relancent pas le bouton, et Tab repart de là, pas du haut de la page
+  // « Entrer » : la visite automatique part d'ici et passe par tous les blocs (voir juste en dessous)
   entrer.addEventListener('click', () => {
-    blocHall.tabIndex = -1;
-    blocHall.focus({ preventScroll: true });
     aJour();
-    va(arretDe(blocHall), blocHall);
+    lanceVisite();
+  });
+
+  // ---------- la visite automatique ----------
+  // la page va seule d'arrêt en arrêt, chaque fois comme un cran de molette vers le bas, et laisse le temps de lire :
+  // 4 s pour un bloc court, un peu moins de 5 s pour les plus longs. Le moindre geste du visiteur (molette, doigt,
+  // touche, clic) la met en pause, et le geste fait ce qu'il fait d'habitude. Le bouton à côté du plan la met en pause
+  // ou la reprend. Elle s'arrête au dernier arrêt, ou si le visiteur remonte tout en haut
+  const visiteBouton = $('visite');
+  const PAUSE_COURTE = 4000, PAUSE_LONGUE = 4800, REPRISE = 1000;  // en ms ; REPRISE : l'attente quand on reprend sur un arrêt
+  // hors visite : null. Sinon, la phase : 'trajet' (on suit le trajet jusqu'à son arrêt), 'lecture' (le compte à rebours
+  // sur l'arrêt, jusqu'à echeance ; reste : ce qui restait quand l'onglet a été caché) ou 'pause'
+  let visite = null;
+  const surArret = () => arrets.find((x) => Math.abs(x.y - scrollY) < 2);
+  const dernier = (a) => a === arrets[arrets.length - 1];
+  // le temps de lecture, selon le texte à l'écran (un grand bloc coupé en plusieurs arrêts n'en montre qu'une partie)
+  function lecture() {
+    let n = 0;
+    for (const el of reperes) {
+      const r = el.getBoundingClientRect(), vu = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      if (vu > 0 && r.height) n += el.textContent.replace(/\s+/g, ' ').trim().length * vu / r.height;
+    }
+    return PAUSE_COURTE + (PAUSE_LONGUE - PAUSE_COURTE) * borne((n - 120) / 280, 0, 1);  // de 120 à 400 signes
+  }
+  function etiquette(enPause) {
+    // (un seul élément dans le bouton, qui est en flex : sinon l'espace avant « la visite » disparaîtrait)
+    visiteBouton.innerHTML = enPause ? '<span>Reprendre<span class="visite-suite"> la visite</span></span>' : 'Pause';
+    if (enPause) visiteBouton.removeAttribute('aria-label');
+    else visiteBouton.setAttribute('aria-label', 'Mettre la visite en pause');
+  }
+  function coupe() { cancelAnimationFrame(visite.guet); visite.guet = 0; }
+  function lanceVisite() {
+    if (visite) coupe();
+    visite = { phase: 'trajet', guet: 0, echeance: 0, reste: 0 };
+    etiquette(false);
+    visiteBouton.classList.toggle('a-cote', plan.classList.contains('visible'));
+    visiteBouton.classList.add('visible');
+    // le focus quitte « Entrer » (Espace ou Entrée ne le relancent pas) pour le bouton de la visite : au clavier, on la
+    // met en pause et on la reprend de là
+    visiteBouton.focus({ preventScroll: true });
+    etape();
+  }
+  // vers l'arrêt suivant, exactement comme un cran de molette ; s'il n'y en a plus, la visite est finie
+  function etape() {
+    aJour();
+    const y0 = scrollY;
+    if (y0 > arrets[arrets.length - 1].y - 2) { finVisite(); return; }
+    pas(1);
+    if (!trajet && Math.abs(scrollY - y0) < 1) { finVisite(); return; }
+    visite.phase = 'trajet';
+    guette();
+  }
+  // on suit le trajet image par image jusqu'à son arrivée (sans animation, il n'y a pas de trajet : on y est déjà). En
+  // pause aussi, le temps que le trajet en cours finisse : arrivé tout en haut ou au dernier arrêt, la visite est finie
+  function guette() {
+    visite.guet = requestAnimationFrame((ts) => {
+      visite.guet = 0;
+      if (trajet) { guette(); return; }
+      const a = surArret();
+      if (a && (dernier(a) || a.y < 2)) finVisite();
+      else if (visite.phase === 'pause') return;
+      else if (!a) pauseVisite();  // le trajet s'est arrêté en route : la page a bougé sans lui (barre de défilement...)
+      else compte(lecture(), ts);  // la pause compte depuis l'image où la caméra s'est arrêtée
+    });
+  }
+  // le compte à rebours, vérifié à chaque image : la caméra repart à l'image qui suit la fin de la pause, jamais avant
+  function compte(ms, depuis = performance.now()) {
+    visite.phase = 'lecture';
+    visite.echeance = depuis + ms;
+    visite.guet = requestAnimationFrame(function attend() {
+      if (document.hidden || performance.now() < visite.echeance) visite.guet = requestAnimationFrame(attend);
+      else { visite.guet = 0; etape(); }
+    });
+  }
+  function pauseVisite() {
+    if (!visite || visite.phase === 'pause') return;
+    coupe();
+    visite.phase = 'pause';
+    etiquette(true);
+    if (trajet) guette();
+  }
+  // reprendre : un trajet en cours va jusqu'à son arrêt, puis la visite continue ; posé sur un arrêt, une courte attente
+  // puis l'arrêt suivant ; entre deux arrêts, l'arrêt suivant tout de suite
+  function reprendVisite() {
+    if (!visite || visite.phase !== 'pause') return;
+    etiquette(false);
+    aJour();
+    const a = trajet ? null : surArret();
+    if (trajet) { coupe(); visite.phase = 'trajet'; guette(); }
+    else if (a && (dernier(a) || a.y < 2)) finVisite();
+    else if (a) compte(REPRISE);
+    else etape();
+  }
+  // le bloc à l'écran : celui de l'arrêt où l'on est, ou de celui où va le trajet en cours, sinon celui qui passe au
+  // milieu de l'écran (tout en haut, c'est « Entrer »). Il prend le focus à la place du bouton, pour que Tab reparte de là
+  function blocAffiche() {
+    const c = (trajet || surArret() || {}).cle;
+    if (c === 'haut' || (!c && scrollY < 2)) return entrer;
+    if (c === 'bas') return reperes[reperes.length - 1];
+    return (c && (c.el || c)) || reperes.filter((b) => b.getBoundingClientRect().top < innerHeight / 2).pop() || reperes[0];
+  }
+  function focusSur(el) {
+    if (el !== entrer) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  }
+  function finVisite() {
+    if (!visite) return;
+    coupe();
+    visite = null;
+    // le bouton disparaît : s'il avait le focus, il le rend au bloc à l'écran
+    if (document.activeElement === visiteBouton) focusSur(blocAffiche());
+    visiteBouton.classList.remove('visible');
+  }
+  visiteBouton.addEventListener('click', () => { if (visite && visite.phase === 'pause') reprendVisite(); else pauseVisite(); });
+  // Tab sur le bouton repart du bloc à l'écran, comme quand « Entrer » donnait le focus au bloc du hall : Tab va au lien
+  // suivant du récit (le guidage le pose sur son arrêt), Maj + Tab au lien d'avant. Sinon Tab irait au pied de page, qui
+  // suit le bouton dans la page, et le navigateur y descendrait d'un coup. Arrivé sur le bouton par Tab (depuis le plan
+  // ou le pied de page), on suit l'ordre de la page, pour ne pas tourner en rond entre le récit, le plan et le bouton.
+  // Après le dernier lien du récit, Tab va aussi au pied de page
+  const liensRecit = [...document.querySelectorAll('.recit a[href], .recit button')];
+  let tabEnCours = false, arriveParTab = false;
+  addEventListener('keydown', (e) => { if (e.key === 'Tab') { tabEnCours = true; setTimeout(() => { tabEnCours = false; }); } }, { capture: true, passive: true });
+  visiteBouton.addEventListener('focus', () => { arriveParTab = tabEnCours; });
+  visiteBouton.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || arriveParTab) return;
+    const el = blocAffiche();
+    if (e.shiftKey || liensRecit.some((l) => el.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)) focusSur(el);
+  });
+  // le bouton se tient à gauche de celui du plan, dont la largeur change avec le nom de la salle. Il passe du coin à côté
+  // du plan dès que le plan apparaît, avant que l'image soit peinte, et y reste jusqu'à la fin de la visite, même si le
+  // plan s'en va (tout en bas, ou au premier bloc si l'on remonte) : il ne bouge qu'une fois, et jamais sur le plan
+  new ResizeObserver(() => visiteBouton.style.setProperty('--plan-l', planBouton.getBoundingClientRect().width + 'px')).observe(planBouton);
+  new MutationObserver(() => { if (plan.classList.contains('visible')) visiteBouton.classList.add('a-cote'); }).observe(plan, { attributes: true, attributeFilter: ['class'] });
+  // un geste du visiteur met la visite en pause. Ces écouteurs passent avant tous les autres (phase de capture) et ne
+  // bloquent rien : le geste est ensuite traité comme d'habitude. Sur le bouton de la visite, c'est son clic qui décide
+  const MODIF = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn', 'OS'];
+  const geste = (e) => {
+    if (!visite || visite.phase === 'pause' || !e.isTrusted) return;
+    const surBouton = e.target instanceof Node && visiteBouton.contains(e.target);
+    if (e.type === 'keydown' ? MODIF.includes(e.key) || (surBouton && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) : surBouton && e.type !== 'wheel') return;
+    pauseVisite();
+  };
+  for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']) addEventListener(t, geste, { capture: true, passive: true });
+  // un doigt posé sur le bouton qui glisse fait défiler la page comme ailleurs : c'est aussi un geste
+  let doigtBouton = null;
+  addEventListener('touchstart', (e) => { doigtBouton = e.isTrusted && e.target instanceof Node && visiteBouton.contains(e.target) ? e.touches[0].clientY : null; }, { capture: true, passive: true });
+  addEventListener('touchmove', (e) => { if (doigtBouton !== null && e.isTrusted && Math.abs(e.touches[0].clientY - doigtBouton) > 24) { doigtBouton = null; pauseVisite(); } }, { capture: true, passive: true });
+  // la page a bougé sans la visite pendant une lecture (barre de défilement, recherche dans la page) : pause aussi.
+  // Revenue tout en haut, ou arrivée au dernier arrêt (par la visite ou par le visiteur), la visite est finie. En pause,
+  // un trajet lancé par le visiteur est suivi jusqu'à son arrivée (sa dernière image ne fait pas toujours défiler)
+  addEventListener('scroll', () => {
+    if (!visite) return;
+    if (trajet) { if (visite.phase === 'pause' && !visite.guet) guette(); return; }
+    const a = surArret();
+    if (scrollY < 2 || (a && dernier(a))) finVisite();
+    else if (!a && visite.phase === 'lecture') pauseVisite();
+  }, { passive: true });
+  // onglet caché : le compte à rebours s'arrête (les images aussi), et repart à son retour avec le temps qui restait
+  document.addEventListener('visibilitychange', () => {
+    if (!visite || visite.phase !== 'lecture') return;
+    if (document.hidden) visite.reste = Math.max(0, visite.echeance - performance.now());
+    else visite.echeance = performance.now() + visite.reste;
   });
 
   // le plan : aller directement à une salle, en passant par le noir
