@@ -933,7 +933,10 @@ h1 {
   // les flammes animées : une vidéo en boucle tirée de la même image animée, qui tombe donc pile dessus (échelle k).
   // Elle passe par un masque doux qui ne garde que les flammes : le reste de la salle garde l'image nette. Sans
   // animation (réglage du système), ou si le navigateur refuse la lecture, on garde simplement l'image fixe
-  const FLAMMES = { hall: { src: 'img/hall-flammes', masque: 'img/hall-flammes-masque.png', x: 98, y: 92, l: 1080, h: 396, k: 2.1 } };
+  const FLAMMES = {
+    hall: { src: 'img/hall-flammes', masque: 'img/hall-flammes-masque.png', x: 98, y: 92, l: 1080, h: 396, k: 2.1 },
+    taniere: { src: 'img/taniere-flammes', masque: 'img/taniere-flammes-masque.png', x: 106, y: 0, l: 1072, h: 550, k: 2.1 },
+  };
   const flammesEl = {};
   function chargeFlammes(nom, oui) {
     const D = FLAMMES[nom], f = flammesEl[nom];
