@@ -740,6 +740,7 @@ h1 {
     // pareil pour ce qui est repris en tâche de fond, si de vraies demandes sont en route
     if (enRoute()) for (const [src, f] of fond) if (!garder.has(f.nom)) { f.ac.abort(); fond.delete(src); abandonnes.set(src, f.nom); }
     for (const [src, n] of abandonnes) if (garder.has(n)) abandonnes.delete(src);
+    for (const n of Object.keys(FLAMMES)) chargeFlammes(n, deDebut && garder.has(n));
   }
 
   // la brume : du bruit calculé une fois, en bandes qu'on répète à l'infini vers la droite
@@ -928,6 +929,49 @@ h1 {
     if (c && fChaud) { ctx.globalAlpha = alpha * fChaud * vacille(0); ctx.drawImage(c.im, 0, 0, I.l, I.h); }
     if (b && fBleu) { ctx.globalAlpha = alpha * fBleu * pulse(0); ctx.drawImage(b.im, 0, 0, I.l, I.h); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  // les flammes animées : une vidéo en boucle tirée de la même image animée, qui tombe donc pile dessus (échelle k).
+  // Elle passe par un masque doux qui ne garde que les flammes : le reste de la salle garde l'image nette. Sans
+  // animation (réglage du système), ou si le navigateur refuse la lecture, on garde simplement l'image fixe
+  const FLAMMES = { hall: { src: 'img/hall-flammes', masque: 'img/hall-flammes-masque.png', x: 98, y: 92, l: 1080, h: 396, k: 2.1 } };
+  const flammesEl = {};
+  function chargeFlammes(nom, oui) {
+    const D = FLAMMES[nom], f = flammesEl[nom];
+    if (oui && !reduit && !f) {
+      const v = document.createElement('video');
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      v.src = D.src + (v.canPlayType('video/mp4; codecs="avc1.64001F"') ? '.mp4' : '.webm');
+      document.body.appendChild(v);
+      const m = new Image(); m.decoding = 'async'; m.src = D.masque;
+      const c = document.createElement('canvas'); c.width = D.l; c.height = D.h;
+      flammesEl[nom] = { v, m, c, g: c.getContext('2d'), vu: false, t0: 0, refus: false };
+    } else if ((!oui || reduit) && f) {
+      f.v.pause(); f.v.removeAttribute('src'); f.v.load(); f.v.remove();
+      delete flammesEl[nom];
+    }
+  }
+  function flammes(nom, alpha) {
+    const f = flammesEl[nom], D = FLAMMES[nom];
+    if (!f || reduit || alpha <= 0.01) return;
+    f.vu = true;
+    if (f.v.readyState < 2 || !f.m.naturalWidth) return;
+    // la première fois, les flammes animées prennent le relais en fondu, sans à-coup
+    if (!f.t0) f.t0 = performance.now();
+    f.g.globalCompositeOperation = 'copy'; f.g.drawImage(f.v, 0, 0, D.l, D.h);
+    f.g.globalCompositeOperation = 'destination-in'; f.g.drawImage(f.m, 0, 0, D.l, D.h);
+    ctx.globalAlpha = alpha * Math.min(1, (performance.now() - f.t0) / 500);
+    ctx.drawImage(f.c, D.x * D.k, D.y * D.k, D.l * D.k, D.h * D.k);
+  }
+  // une vidéo ne tourne que si sa salle vient d'être dessinée ; sinon elle s'arrête (la batterie des téléphones)
+  function lectureFlammes(enCours) {
+    for (const f of Object.values(flammesEl)) {
+      const veut = enCours && f.vu && !f.refus;
+      if (veut && f.v.paused) f.v.play().catch(() => { f.refus = true; });
+      else if (!veut && !f.v.paused) f.v.pause();
+      f.vu = false;
+    }
   }
   function poussiere(dt, vitesse, force) {
     if (reduit || force <= 0.01) return;
@@ -1176,6 +1220,7 @@ h1 {
         poser(ch);
         ctx.globalAlpha = aH * apparition('hall');
         ctx.drawImage(pretes.hall.im, 0, 0, IMAGES.hall.l, IMAGES.hall.h);
+        flammes('hall', aH * apparition('hall'));
         lumieres('hall', IMAGES.hall, SALLES.hall.chaud, 0, aH * apparition('hall'));
         ctx.globalAlpha = 1;
       }
@@ -1217,6 +1262,7 @@ h1 {
       poser(cam);
       ctx.globalAlpha = apparition(nom);
       ctx.drawImage(p.im, 0, 0, I.l, I.h);
+      if (FLAMMES[nom]) flammes(nom, apparition(nom));
       lumieres(nom, I, S.chaud, S.bleu || 0, apparition(nom));
       if (S.feu) etincellesSalle(cam, I, S.feu, dt, braiseImg, 1);
       if (S.motes) etincellesSalle(cam, I, S.motes, dt, bleuImg, 0.7);
@@ -1320,7 +1366,9 @@ h1 {
     if (brumes && brumeVisible < 1) brumeVisible = reduit ? 1 : Math.min(1, brumeVisible + dt / 1.6);
     if (noirSaut > 0) noirSaut = reduit ? 0 : Math.max(0, noirSaut - dt / 0.5);
     dessine(dt);
-    if (tourne() && (!reduit || Gs !== G || trajet)) raf = requestAnimationFrame(boucle);
+    const encore = tourne() && (!reduit || Gs !== G || trajet);
+    lectureFlammes(encore);
+    if (encore) raf = requestAnimationFrame(boucle);
     else tPrec = 0;
   }
   // un trajet va jusqu'au bout, même si la scène est sortie de l'écran (pied de page plus haut que la fenêtre)
@@ -1329,7 +1377,7 @@ h1 {
   function etatActif() {
     actif = visible && !document.hidden;
     if (tourne()) demande();
-    else { cancelAnimationFrame(raf); raf = 0; tPrec = 0; }
+    else { cancelAnimationFrame(raf); raf = 0; tPrec = 0; lectureFlammes(false); }
   }
 
   // défilement : la position dans la page donne le chapitre et l'avancée dans ce chapitre (de 0 à 1)
