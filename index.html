@@ -566,6 +566,12 @@ h1 {
 
   // chaque image existe en une ou deux tailles : la petite s'affiche vite, la grande prend le relais si l'écran en a besoin
   const IMAGES = {"ciel":{"l":2986,"h":1280,"tailles":[[1600,"img/ciel-1600.webp"],[2986,"img/ciel-2986.webp"]]},"chateau":{"l":2202,"h":1479,"tailles":[[1300,"img/chateau-1300.webp"],[2202,"img/chateau-2202.webp"]]},"cadreG":{"l":1467,"h":1280,"tailles":[[733,"img/cadre-g-733.webp"],[1467,"img/cadre-g-1467.webp"]]},"cadreD":{"l":1519,"h":1280,"tailles":[[759,"img/cadre-d-759.webp"],[1519,"img/cadre-d-1519.webp"]]},"loup":{"l":1891,"h":1530,"tailles":[[1000,"img/loup-1000.webp"],[1891,"img/loup-1891.webp"]]},"epeiste":{"l":1372,"h":2190,"tailles":[[700,"img/epeiste-700.webp"],[1372,"img/epeiste-1372.webp"]]},"halo":{"l":550,"h":369,"tailles":[[550,"img/chateau-halo.webp"]]},"porteLarge":{"l":2688,"h":1512,"tailles":[[1600,"img/porte-large-1600.webp"],[2688,"img/porte-large-2688.webp"]]},"porteLargeChaud":{"l":2688,"h":1512,"tailles":[[672,"img/porte-large-chaud.webp"]]},"porteProche":{"l":2688,"h":1512,"tailles":[[1600,"img/porte-proche-1600.webp"],[2688,"img/porte-proche-2688.webp"]]},"porteProcheChaud":{"l":2688,"h":1512,"tailles":[[672,"img/porte-proche-chaud.webp"]]},"porteOuverte":{"l":2688,"h":1512,"tailles":[[1600,"img/porte-ouverte-1600.webp"],[2688,"img/porte-ouverte-2688.webp"]]},"porteOuverteChaud":{"l":2688,"h":1512,"tailles":[[672,"img/porte-ouverte-chaud.webp"]]},"hall":{"l":2688,"h":1512,"tailles":[[1600,"img/hall-1600.webp"],[2688,"img/hall-2688.webp"]]},"hallChaud":{"l":2688,"h":1512,"tailles":[[672,"img/hall-chaud.webp"]]},"escalierL":{"l":2688,"h":1512,"tailles":[[1600,"img/escalier-l-1600.webp"],[2688,"img/escalier-l-2688.webp"]]},"escalierLChaud":{"l":2688,"h":1512,"tailles":[[672,"img/escalier-l-chaud.webp"]]},"conseil":{"l":2688,"h":1512,"tailles":[[1600,"img/conseil-1600.webp"],[2688,"img/conseil-2688.webp"]]},"conseilChaud":{"l":2688,"h":1512,"tailles":[[672,"img/conseil-chaud.webp"]]},"conseilBleu":{"l":2688,"h":1512,"tailles":[[672,"img/conseil-bleu.webp"]]},"forge":{"l":2688,"h":1512,"tailles":[[1600,"img/forge-1600.webp"],[2688,"img/forge-2688.webp"]]},"forgeChaud":{"l":2688,"h":1512,"tailles":[[672,"img/forge-chaud.webp"]]},"forgeBleu":{"l":2688,"h":1512,"tailles":[[672,"img/forge-bleu.webp"]]},"anciens":{"l":2688,"h":1512,"tailles":[[1600,"img/anciens-1600.webp"],[2688,"img/anciens-2688.webp"]]},"anciensChaud":{"l":2688,"h":1512,"tailles":[[672,"img/anciens-chaud.webp"]]},"taniere":{"l":2688,"h":1512,"tailles":[[1600,"img/taniere-1600.webp"],[2688,"img/taniere-2688.webp"]]},"taniereChaud":{"l":2688,"h":1512,"tailles":[[672,"img/taniere-chaud.webp"]]},"taniereBleu":{"l":2688,"h":1512,"tailles":[[672,"img/taniere-bleu.webp"]]},"battantG":{"l":155,"h":337,"tailles":[[155,"img/battant-g.webp"]]},"battantD":{"l":155,"h":337,"tailles":[[155,"img/battant-d.webp"]]}};
+  // les feux dessinés dans l'image du conseil, de la forge et des anciens, qui dansent (voir animeSalle). Par salle :
+  // la taille du masque précalculé (l, h) et ses flammes : [type, x, y, l, h (la boîte dans l'image de la salle),
+  // ax, ay (sa place dans le masque), texel, puis les colonnes de texels : début, fin (dans la boîte), crans au plus]
+  const ANIM = {"conseil":{"l":936,"h":152,"f":[[1,250,838,102,140,112,4,9.3,[0,14,2,14,21,2,21,30,2,30,38,2,38,46,2,46,53,2,53,62,2,62,70,2,70,77,2,77,89,2,89,102,2]],[1,2334,836,104,142,4,4,9.4,[0,16,2,16,24,2,24,32,2,32,40,2,40,48,2,48,56,2,56,65,2,65,73,2,73,82,2,82,90,2,90,104,2]],[0,480,838,48,58,462,4,3.9,[0,8,2,8,12,2,12,17,2,17,20,2,20,23,2,23,26,2,26,30,2,30,35,2,35,40,2,40,48,2]],[0,694,824,78,94,218,4,5.0,[0,9,2,9,13,2,13,17,2,17,23,2,23,27,2,27,31,2,31,37,2,37,42,2,42,46,2,46,51,2,51,56,2,56,60,2,60,65,2,65,69,2,69,78,2]],[0,900,828,50,64,362,4,3.2,[0,8,2,8,11,2,11,14,0,14,17,2,17,20,2,20,23,2,23,27,2,27,31,2,31,34,2,34,37,2,37,40,2,40,43,2,43,50,2]],[0,994,830,46,46,566,4,3.0,[0,7,2,7,10,2,10,13,2,13,16,0,16,20,2,20,24,2,24,27,2,27,30,2,30,33,2,33,36,2,36,39,2,39,46,2]],[0,1064,828,32,42,650,4,3.0,[0,9,2,9,12,2,12,15,2,15,19,2,19,22,2,22,25,2,25,32,2]],[0,1592,828,28,40,686,4,3.0,[0,8,2,8,12,2,12,15,2,15,18,2,18,21,2,21,28,2]],[0,1650,830,30,44,616,4,3.0,[0,7,2,7,10,2,10,13,2,13,16,2,16,19,2,19,22,2,22,30,2]],[0,1736,832,42,60,416,4,3.3,[0,8,2,8,11,2,11,14,2,14,17,2,17,20,2,20,23,2,23,26,2,26,29,2,29,33,2,33,42,2]],[0,1914,832,58,84,300,4,5.0,[0,9,2,9,14,2,14,20,2,20,25,2,25,30,2,30,36,2,36,42,2,42,48,2,48,58,2]],[0,2160,840,48,52,514,4,4.0,[0,8,2,8,12,2,12,15,2,15,18,2,18,21,2,21,24,2,24,28,2,28,31,2,31,35,2,35,38,2,38,41,2,41,48,2]],[5,934,1096,20,20,738,4,3.0,[0,20,1]],[5,990,1078,16,20,762,4,3.0,[0,16,1]],[5,1016,1074,14,18,884,4,3.0,[0,14,1]],[5,1176,1052,12,14,920,4,3.0,[0,12,0]],[5,1194,1054,14,16,902,4,3.0,[0,14,1]],[5,1480,1046,16,20,782,4,3.0,[0,16,1]],[5,1656,1066,16,22,718,4,3.0,[0,16,1]],[5,1678,1070,16,20,802,4,3.0,[0,16,1]],[5,1726,1094,14,20,822,4,3.0,[0,14,1]],[5,1700,1138,18,20,840,4,3.0,[0,18,1]],[5,1730,1146,18,20,862,4,3.0,[0,18,1]]]},"forge":{"l":980,"h":124,"f":[[7,258,872,60,74,4,4,9.0,[0,12,0,12,22,1,22,31,1,31,40,1,40,48,1,48,60,0]],[7,2368,876,58,72,68,4,9.0,[0,12,0,12,19,1,19,28,1,28,37,1,37,47,1,47,58,0]],[7,488,844,34,38,872,4,4.55,[0,8,0,8,12,1,12,17,1,17,23,1,23,34,1]],[7,724,856,38,46,790,4,5.45,[0,9,0,9,14,1,14,19,1,19,24,1,24,29,1,29,38,1]],[7,918,844,32,38,910,4,4.0,[0,9,1,9,12,1,12,15,1,15,18,1,18,21,1,21,24,1,24,32,1]],[7,1010,836,26,30,122,82,3.09,[0,8,0,8,11,1,11,14,1,14,17,1,17,26,1]],[7,1068,834,24,28,152,82,3.0,[0,8,1,8,12,1,12,16,1,16,24,1]],[7,1596,836,20,28,180,82,3.0,[0,8,1,8,11,1,11,20,0]],[7,1650,836,26,32,92,82,3.27,[0,7,1,7,10,1,10,13,1,13,16,1,16,19,1,19,26,1]],[7,1740,844,30,38,946,4,3.82,[0,8,1,8,12,1,12,16,1,16,19,1,19,23,1,23,30,0]],[7,1924,858,38,50,600,4,5.45,[0,10,1,10,15,1,15,21,1,21,28,1,28,38,1]],[7,2164,844,36,40,832,4,4.91,[0,9,1,9,14,1,14,18,1,18,22,1,22,26,1,26,36,0]],[4,1236,892,218,66,238,4,4.6,[0,9,2,9,13,2,13,17,2,17,21,2,21,25,2,25,29,2,29,33,2,33,37,2,37,41,2,41,45,2,45,50,2,50,55,2,55,60,2,60,64,2,64,68,2,68,72,2,72,76,2,76,80,2,80,84,2,84,88,2,88,94,2,94,99,2,99,103,2,103,108,2,108,112,2,112,116,2,116,120,2,120,124,2,124,129,2,129,133,2,133,138,2,138,143,2,143,147,2,147,151,2,151,156,2,156,160,2,160,164,2,164,168,2,168,173,2,173,178,2,178,182,2,182,187,2,187,191,2,191,196,2,196,201,2,201,205,2,205,209,2,209,218,2]],[3,1242,680,84,58,460,4,4.6,[0,9,2,9,14,2,14,19,2,19,24,2,24,30,2,30,34,2,34,38,2,38,42,2,42,46,2,46,51,2,51,55,2,55,59,2,59,63,2,63,68,2,68,72,2,72,76,2,76,84,2]],[3,1360,682,48,56,548,4,4.6,[0,9,2,9,14,2,14,19,2,19,25,2,25,30,2,30,35,2,35,39,2,39,48,2]],[3,1402,688,42,50,642,4,4.6,[0,9,2,9,13,2,13,17,2,17,21,2,21,25,2,25,29,2,29,34,2,34,42,2]],[6,1128,710,42,36,4,82,4.0,[0,42,0]],[6,1510,712,38,34,50,82,4.0,[0,38,0]],[6,1176,734,32,28,204,82,4.0,[0,32,0]],[6,1478,734,30,28,240,82,4.0,[0,30,0]],[8,1842,1048,98,48,688,4,4.0,[0,98,0]],[9,1274,968,52,68,130,4,4.6,[4,64,0]],[9,1364,968,48,68,186,4,4.6,[4,64,0]]]},"anciens":{"l":1024,"h":176,"f":[[1,250,836,102,142,4,4,9.3,[0,14,2,14,21,2,21,30,2,30,38,2,38,46,2,46,53,2,53,62,2,62,70,2,70,77,2,77,89,2,89,102,2]],[1,2334,836,104,142,110,4,9.5,[0,16,2,16,25,2,25,33,2,33,41,2,41,49,2,49,57,2,57,65,2,65,73,2,73,81,2,81,90,2,90,104,2]],[0,480,832,48,62,564,4,3.9,[0,8,2,8,12,2,12,16,2,16,20,2,20,24,2,24,27,2,27,30,2,30,35,2,35,39,2,39,48,2]],[0,686,824,86,92,218,4,5.1,[0,9,2,9,13,2,13,17,2,17,21,2,21,25,2,25,31,2,31,36,2,36,41,2,41,45,2,45,51,2,51,56,2,56,60,2,60,64,2,64,69,2,69,73,2,73,77,2,77,86,2]],[0,900,828,50,64,380,4,3.2,[0,7,2,7,10,2,10,13,0,13,16,2,16,19,2,19,22,2,22,25,2,25,28,2,28,31,2,31,34,2,34,37,2,37,40,2,40,43,2,43,50,2]],[0,994,830,46,46,746,4,3.0,[0,7,2,7,11,2,11,14,2,14,17,0,17,20,2,20,23,2,23,26,2,26,29,2,29,32,2,32,35,2,35,38,2,38,46,2]],[0,1064,830,32,40,936,4,3.0,[0,8,2,8,12,2,12,15,2,15,18,2,18,21,2,21,24,2,24,32,2]],[0,1592,828,28,40,972,4,3.0,[0,9,2,9,12,2,12,15,2,15,18,2,18,21,2,21,28,2]],[0,1650,832,32,42,900,4,3.0,[0,8,2,8,11,2,11,14,2,14,18,2,18,21,2,21,24,2,24,32,2]],[0,1736,828,54,64,434,4,3.3,[0,7,2,7,10,2,10,13,2,13,16,2,16,19,2,19,22,2,22,25,2,25,29,2,29,33,2,33,37,2,37,40,0,40,43,0,43,46,0,46,54,0]],[0,1914,828,68,88,308,4,5.0,[0,9,2,9,14,2,14,19,2,19,25,2,25,31,2,31,36,2,36,42,2,42,48,2,48,54,2,54,58,2,58,68,2]],[0,2160,832,58,60,616,4,4.0,[0,8,2,8,12,2,12,15,2,15,18,2,18,21,2,21,24,2,24,27,2,27,30,2,30,34,2,34,38,2,38,41,2,41,45,2,45,49,0,49,58,0]],[2,1122,1002,48,46,796,4,4.11,[0,9,2,9,13,2,13,17,2,17,22,2,22,26,2,26,30,2,30,35,2,35,39,2,39,48,2]],[2,1514,1002,48,46,848,4,4.22,[0,9,2,9,13,2,13,17,2,17,21,2,21,26,2,26,30,2,30,34,2,34,38,2,38,48,2]],[2,1056,1054,68,64,492,4,6.67,[0,9,0,9,15,1,15,20,1,20,25,2,25,33,2,33,39,2,39,45,2,45,51,2,51,57,2,57,68,2]],[2,1568,1058,64,60,678,4,6.11,[0,11,2,11,18,2,18,23,2,23,29,2,29,35,2,35,41,2,41,49,2,49,54,2,54,64,0]],[5,1190,1074,12,16,62,150,3.0,[0,12,1]],[5,1186,1114,16,20,1004,4,3.0,[0,16,1]],[5,1206,1136,12,16,78,150,3.0,[0,12,1]],[5,1228,1114,14,16,94,150,3.0,[0,14,1]],[5,1252,1126,16,18,42,150,3.0,[0,16,1]],[5,1482,1068,12,16,112,150,3.0,[0,12,1]],[5,1472,1120,14,16,128,150,3.0,[0,14,1]],[5,1488,1116,14,20,4,150,3.0,[0,14,1]],[5,1454,1146,10,14,178,150,3.0,[0,10,0]],[5,1638,1080,12,16,146,150,3.0,[0,12,1]],[5,1652,1074,12,16,162,150,3.0,[0,12,1]],[5,1680,1084,16,20,22,150,3.0,[0,16,1]]]}};
+  const animes = {};  // par salle : ses toiles de flammes (voir prepareAnim)
+  for (const n of Object.keys(ANIM)) IMAGES[n + 'Anim'] = { l: IMAGES[n].l, h: IMAGES[n].h, tailles: [[ANIM[n].l, 'img/' + n + '-anim.png']] };
 
   // dehors
   const PORTE = { x: 0.4382, y: 0.528 };            // la grande porte, dans l'image du château
@@ -707,7 +713,7 @@ h1 {
       case 'exterieur': return [...EXT];
       case 'porte': return ['porteLarge', 'porteLargeChaud', 'porteProche', 'porteProcheChaud', 'porteOuverte', 'porteOuverteChaud', 'battantG', 'battantD', 'hall'];
       case 'descente': return ['escalierL', 'escalierLChaud'];
-      default: return [c.scene, c.scene + 'Chaud', c.scene + 'Bleu'].filter((n) => IMAGES[n]);
+      default: return [c.scene, c.scene + 'Chaud', c.scene + 'Bleu', ...(reduit ? [] : [c.scene + 'Anim'])].filter((n) => IMAGES[n]);
     }
   }
   function tailleVoulue(nom) {
@@ -741,6 +747,7 @@ h1 {
     if (enRoute()) for (const [src, f] of fond) if (!garder.has(f.nom)) { f.ac.abort(); fond.delete(src); abandonnes.set(src, f.nom); }
     for (const [src, n] of abandonnes) if (garder.has(n)) abandonnes.delete(src);
     for (const n of Object.keys(FLAMMES)) chargeFlammes(n, deDebut && garder.has(n));
+    for (const n of Object.keys(animes)) if (!garder.has(n + 'Anim')) delete animes[n];
   }
 
   // la brume : du bruit calculé une fois, en bandes qu'on répète à l'infini vers la droite
@@ -975,6 +982,163 @@ h1 {
       else if (!veut && !f.v.paused) f.v.pause();
       f.vu = false;
     }
+  }
+  // les feux du conseil, de la forge et des anciens, sans vidéo : ce sont les pixels de flamme de l'image elle-même qui
+  // bougent. Chaque colonne de texels d'une flamme monte d'un ou deux texels puis retombe, par pas entiers comme
+  // le feu animé de Minecraft. Le pied de la flamme reste en place : elle s'étire vers le haut, sans trou. Le masque
+  // précalculé ne garde que les pixels de flamme, avec un bord doux. La toile F garde ces pixels (pris dans l'image de la
+  // salle affichée, à sa taille, sans rien agrandir), la toile O la flamme du moment, refaite seulement quand une colonne
+  // change de cran ; O est ensuite posée sur la salle, pile sur ses pixels
+  const ALLURE = [  // par type de feu : crans de temps par seconde, force de la variation de lumière
+    { vit: 4, lum: 0.22 }, { vit: 3.6, lum: 0.22 }, { vit: 3.8, lum: 0.22 }, { vit: 4.2, lum: 0.2 },
+    { vit: 4.2, lum: 0.2 }, { vit: 5.5, lum: 0.3 }, { vit: 2.5, lum: 0.35 }, { vit: 4.4, lum: 0.2 },
+    { vit: 2.2, lum: 0.4 }, { vit: 3, lum: 0 },
+  ];
+  const COULEE = 9;  // le type des chutes de lave : leur matière descend d'un texel à la fois, en boucle
+  function hache(a, b, c) {
+    let h = Math.imul(a + 1, 0x27d4eb2d) ^ Math.imul(b + 7, 0x165667b1) ^ Math.imul(c, 0x2c1b3c6d);
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  // l'élan d'une colonne, de 0 à 1 : une valeur au hasard à chaque cran de temps, mêlée à celles des deux colonnes
+  // voisines (une langue de feu fait plusieurs texels de large). L'élan monte vite et retombe plus doucement
+  function elan(f, c, x) {
+    const i = Math.floor(x), t = x - i;
+    const v = (j) => 0.5 * hache(f, c, j) + 0.25 * (hache(f, c - 1, j) + hache(f, c + 1, j));
+    const a = v(i), b = v(i + 1);
+    let w = b > a ? Math.min(1, t / 0.3) : t;
+    w = w * w * (3 - 2 * w);
+    return a + (b - a) * w;
+  }
+  function prepareAnim(A, I, p, m) {
+    const k = p.l / I.l, Fw = Math.ceil(A.l * k), Fh = Math.ceil(A.h * k);
+    const F = document.createElement('canvas'); F.width = Fw; F.height = Fh;
+    const g = F.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    let B = null;
+    const fl = A.f.map((d, i) => {
+      // en pixels de l'image chargée (k = 1 pour la grande image)
+      const x = Math.round(d[1] * k), y = Math.round(d[2] * k), w = Math.round((d[1] + d[3]) * k) - x, h = Math.round((d[2] + d[4]) * k) - y;
+      const ax = Math.round(d[5] * k), ay = Math.round(d[6] * k), cols = [];
+      for (let j = 0; j < d[8].length; j += 3) {
+        // pour la lave, ce sont des lignes : celles qui défilent
+        const o0 = d[0] === COULEE ? d[2] : d[1], o = d[0] === COULEE ? y : x;
+        const c0 = Math.round((o0 + d[8][j]) * k) - o;
+        cols.push({ c0, l: Math.round((o0 + d[8][j + 1]) * k) - o - c0, k: d[8][j + 2] });
+      }
+      g.drawImage(p.im, x, y, w, h, ax, ay, w, h);
+      if (d[0] === COULEE) {  // la lave garde aussi ses pixels sans masque : c'est eux qui défilent
+        if (!B) { B = document.createElement('canvas'); B.width = Fw; B.height = Fh; }
+        B.getContext('2d').drawImage(p.im, x, y, w, h, ax, ay, w, h);
+      }
+      return { typ: d[0], ax, ay, w, h, x: x / k, y: y / k, l: w / k, hh: h / k, T: d[7] * k, cols, cran: new Int8Array(cols.length).fill(-1), neuf: new Int8Array(cols.length), teinte: NaN,
+        v: 0.85 + 0.3 * hache(i, 99, 7), ph: hache(i, 98, 3) * 64, pas: -1, mx: d[5], my: d[6], ml: d[3], mh: d[4] };
+    });
+    g.globalCompositeOperation = 'destination-in';
+    g.imageSmoothingEnabled = true;
+    g.drawImage(m.im, 0, 0, A.l, A.h, 0, 0, A.l * k, A.h * k);
+    const O = document.createElement('canvas'); O.width = Fw; O.height = Fh;
+    const o = O.getContext('2d');
+    o.imageSmoothingEnabled = false;
+    return { im: p.im, m: m.im, F, B, O, o, fl };
+  }
+  // la chute de lave du moment dans O : les lignes r0 à r0 + P de ses pixels, décalées vers le bas de s (le bas revient
+  // en haut), puis son masque. Le découpage limite le masque à sa boîte (sinon il effacerait les autres flammes de O)
+  function refaitCoulee(a, f, s, r0, P) {
+    const o = a.o, y = f.ay + r0;
+    o.clearRect(f.ax, f.ay, f.w, f.h);
+    if (s > 0) o.drawImage(a.B, f.ax, y + P - s, f.w, s, f.ax, y, f.w, s);
+    o.drawImage(a.B, f.ax, y, f.w, P - s, f.ax, y + s, f.w, P - s);
+    o.save();
+    o.beginPath(); o.rect(f.ax, f.ay, f.w, f.h); o.clip();
+    o.globalCompositeOperation = 'destination-in';
+    o.imageSmoothingEnabled = true;
+    o.drawImage(a.m, f.mx, f.my, f.ml, f.mh, f.ax, f.ay, f.w, f.h);
+    o.restore();
+  }
+  // la flamme du moment dans O : chaque colonne prise plus bas dans F (elle monte), puis la lumière un peu plus vive ou
+  // plus sombre
+  function refaitFlamme(a, f) {
+    const o = a.o;
+    o.clearRect(f.ax, f.ay, f.w, f.h);
+    // les colonnes voisines au même cran sont copiées d'un seul coup
+    for (let j = 0; j < f.cols.length;) {
+      let n = j + 1;
+      while (n < f.cols.length && f.cran[n] === f.cran[j]) n++;
+      const c0 = f.cols[j].c0, l = f.cols[n - 1].c0 + f.cols[n - 1].l - c0, d = Math.round(f.cran[j] * f.T), h = f.h - d;
+      if (l > 0 && h > 0) o.drawImage(a.F, f.ax + c0, f.ay + d, l, h, f.ax + c0, f.ay, l, h);
+      j = n;
+    }
+    if (f.teinte) {
+      o.globalCompositeOperation = 'source-atop';
+      o.fillStyle = f.teinte > 0 ? `rgba(255,238,200,${f.teinte.toFixed(2)})` : `rgba(52,16,0,${(-f.teinte).toFixed(2)})`;
+      o.fillRect(f.ax, f.ay, f.w, f.h);
+      o.globalCompositeOperation = 'source-over';
+    }
+  }
+  function animeSalle(nom, cam, alpha) {
+    const A = ANIM[nom], p = pretes[nom], m = pretes[nom + 'Anim'];
+    if (!A || reduit || !p || !m || alpha <= 0.01) return;
+    let a = animes[nom];
+    if (!a || a.im !== p.im || a.m !== m.im) a = animes[nom] = prepareAnim(A, IMAGES[nom], p, m);
+    ctx.globalAlpha = alpha;
+    for (let i = 0; i < a.fl.length; i++) {
+      const f = a.fl[i];
+      // une flamme hors de l'écran n'est ni calculée ni dessinée
+      const sx = cam.a * f.x + cam.e, sy = cam.d * f.y + cam.f;
+      if (sx > W || sy > H || sx + cam.a * f.l < 0 || sy + cam.d * f.hh < 0) continue;
+      const al = ALLURE[f.typ], x = temps * al.vit * f.v + f.ph, souffle = elan(i, 997, temps * 0.7 + f.ph) - 0.5;
+      if (f.typ === COULEE) {
+        const pas = Math.floor(x), t = Math.max(1, Math.round(f.T)), r = f.cols[0], P = r.l - r.l % t;
+        if (pas !== f.pas && P > t) { f.pas = pas; refaitCoulee(a, f, (pas * t) % P, r.c0, P); }
+        ctx.drawImage(a.O, f.ax, f.ay, f.w, f.h, f.x, f.y, f.l, f.hh);
+        continue;
+      }
+      let change = false;
+      const cr = f.neuf;
+      for (let j = 0; j < f.cols.length; j++) {
+        const c = f.cols[j];
+        cr[j] = 0;
+        if (c.k) cr[j] = Math.floor(borne((elan(i, j, x) + 0.16 * souffle - 0.45) / 0.4, 0, 0.999) * (c.k + 1));
+      }
+      // deux colonnes voisines ne s'écartent que d'un cran : les langues de feu montent en marches, sans pointe isolée
+      for (let j = 1; j < cr.length; j++) cr[j] = Math.min(cr[j], cr[j - 1] + 1);
+      for (let j = cr.length - 2; j >= 0; j--) cr[j] = Math.min(cr[j], cr[j + 1] + 1);
+      let haut = 0, n = 0;
+      for (let j = 0; j < cr.length; j++) {
+        if (cr[j] !== f.cran[j]) { f.cran[j] = cr[j]; change = true; }
+        if (f.cols[j].k) { haut += cr[j] / f.cols[j].k; n++; }
+      }
+      // la lumière suit la hauteur de la flamme (plus vive quand elle monte) et un souffle lent, par petits paliers :
+      // O n'est refaite que quand un cran ou un palier change
+      const teinte = Math.round(al.lum * ((n ? haut / n - 0.3 : 0) + 0.6 * souffle) / 0.03) * 0.03;
+      if (teinte !== f.teinte) { f.teinte = teinte; change = true; }
+      if (change) refaitFlamme(a, f);
+      ctx.drawImage(a.O, f.ax, f.ay, f.w, f.h, f.x, f.y, f.l, f.hh);
+    }
+    braisesBrasero(nom, alpha);
+    ctx.globalAlpha = 1;
+  }
+  // les braises qui montent du brasero du forgeron, dans la forge : quelques points de feu, chacun sur son cycle, tirés
+  // de hache() et de l'horloge de la page (pas de Math.random : les étincelles de la page gardent leur tirage)
+  const BRASERO = { forge: { x: 1850, l: 84, y: 1064, n: 7 } };
+  function braisesBrasero(nom, alpha) {
+    const s = BRASERO[nom];
+    if (!s) return;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < s.n; j++) {
+      const D = 1.1 + 1.1 * hache(j, 3, 1), t = temps + 9 * hache(j, 4, 2), c = Math.floor(t / D), v = t / D - c;
+      // elle part d'un point du lit de braises, monte de plus en plus lentement, dérive un peu et s'éteint
+      const x = s.x + s.l * hache(j, c, 5) + (hache(j, c, 6) - 0.5) * 36 * v + 2.5 * Math.sin(temps * 2.6 + j);
+      const y = s.y - (55 + 70 * hache(j, c, 7)) * v * (1.6 - 0.6 * v);
+      const a = alpha * Math.sin(Math.PI * v) * (0.6 + 0.4 * Math.sin(temps * 11 + j * 2.3));
+      if (a < 0.01) continue;
+      const r = 2.2 + 2.4 * hache(j, c, 8);
+      ctx.globalAlpha = a;
+      ctx.drawImage(braiseImg, x - r, y - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
   }
   function poussiere(dt, vitesse, force) {
     if (reduit || force <= 0.01) return;
@@ -1266,6 +1430,7 @@ h1 {
       ctx.globalAlpha = apparition(nom);
       ctx.drawImage(p.im, 0, 0, I.l, I.h);
       if (FLAMMES[nom]) flammes(nom, apparition(nom));
+      if (ANIM[nom]) animeSalle(nom, cam, apparition(nom));
       lumieres(nom, I, S.chaud, S.bleu || 0, apparition(nom));
       if (S.feu) etincellesSalle(cam, I, S.feu, dt, braiseImg, 1);
       if (S.motes) etincellesSalle(cam, I, S.motes, dt, bleuImg, 0.7);
