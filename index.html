@@ -346,6 +346,72 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .meute-point::after, .accueil .meute-accueil.arrive { animation: none; }
 }
+
+/* le bouton du son : dans l'en-tête, à droite des liens (ils se décalent de sa largeur). Sur un téléphone tenu droit,
+   l'en-tête n'a pas la place : il passe en bas à gauche, sur la ligne du plan, à l'opposé du plan et du bouton de la
+   visite */
+.son {
+  position: fixed; z-index: 21; top: calc(4px + env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  color: var(--argent); background: transparent; border: 1px solid transparent; border-radius: 3px; cursor: pointer;
+}
+.son:hover { color: var(--argent-vif); }
+.son[hidden] { display: none; }
+.son svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.son .son-corps { fill: currentColor; }
+.son .son-onde1, .son .son-onde2, .son.joue .son-croix { display: none; }
+.son.joue .son-onde1, .son.joue.fort .son-onde2 { display: inline; }
+.son[aria-expanded="true"] { color: var(--argent-vif); }
+/* le réglage du volume : sous le bouton dans l'en-tête, au-dessus du bouton sur un téléphone tenu droit */
+.son-reglage {
+  position: fixed; z-index: 22; top: calc(52px + env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+  color: var(--argent); background: rgba(8, 10, 15, .97); border: 1px solid var(--bord); border-radius: 3px; box-shadow: 0 6px 24px rgba(0, 0, 0, .55);
+  font-size: .95rem; line-height: 1;
+}
+.son-reglage[hidden] { display: none; }
+.son-reglage label { letter-spacing: .04em; }
+.son-valeur { min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; color: var(--argent-vif); }
+.son-reglage input {
+  -webkit-appearance: none; appearance: none; width: 150px; height: 30px; margin: 0; padding: 0;
+  background: transparent; cursor: pointer; --rempli: 35%;
+}
+.son-reglage input:focus { outline: none; }
+.son-reglage input:focus-visible { outline: 2px solid var(--argent-vif); outline-offset: 3px; }
+.son-reglage input::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--argent-vif) var(--rempli), rgba(200, 212, 228, .28) var(--rempli));
+}
+.son-reglage input::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%;
+  background: var(--argent-vif); box-shadow: 0 0 0 3px rgba(8, 10, 15, .9);
+}
+.son-reglage input::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(200, 212, 228, .28); }
+.son-reglage input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--argent-vif); }
+.son-reglage input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--argent-vif); }
+@media (pointer: coarse) {
+  .son-reglage input { width: 170px; height: 40px; }
+  .son-reglage input::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; }
+  .son-reglage input::-moz-range-thumb { width: 22px; height: 22px; }
+}
+@media (min-width: 480px) {
+  .entete { padding-right: calc(max(8px, env(safe-area-inset-right)) + 48px); }
+}
+@media (max-width: 479px) {
+  .son {
+    z-index: 15; top: auto; right: auto; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
+    background: rgba(8, 10, 15, .84); border-color: var(--bord);
+  }
+  .son:hover { border-color: rgba(230, 236, 245, .6); }
+  .son-reglage {
+    z-index: 16; top: auto; right: auto; left: max(12px, env(safe-area-inset-left));
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+  }
+}
+/* très petit écran : un peu plus dans le coin, pour laisser de l'air au bouton de la visite */
+@media (max-width: 359px) {
+  .son, .son-reglage { left: max(6px, env(safe-area-inset-left)); }
+}
 </style>
 </head>
 <body>
@@ -357,6 +423,8 @@ h1 {
     <a href="https://discord.gg/KfaDcDwTez" target="_blank" rel="noopener">Discord</a>
   </nav>
 </header>
+<button class="son" id="son" type="button" aria-expanded="false" aria-controls="sonReglage" aria-label="Volume du son : coupé"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="son-corps" d="M3.5 9.2h3.6L12 5.1v13.8l-4.9-4.1H3.5z"/><path class="son-onde1" d="M15.6 9.3a3.9 3.9 0 0 1 0 5.4"/><path class="son-onde2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="son-croix" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4"/></svg></button>
+<div class="son-reglage" id="sonReglage" hidden><label for="sonVolume">Volume</label><input id="sonVolume" type="range" min="0" max="100" step="1" value="35"><span class="son-valeur" id="sonValeur" aria-hidden="true">35 %</span></div>
 
 <main>
   <section class="voyage" id="voyage" aria-label="Le château de la guilde">
@@ -2026,18 +2094,21 @@ h1 {
   new ResizeObserver(placeVisite).observe(planBouton);
   if (etroit.addEventListener) etroit.addEventListener('change', placeVisite);
   // un geste du visiteur met la visite en pause. Ces écouteurs passent avant tous les autres (phase de capture) et ne
-  // bloquent rien : le geste est ensuite traité comme d'habitude. Sur le bouton de la visite, c'est son clic qui décide
+  // bloquent rien : le geste est ensuite traité comme d'habitude. Sur le bouton de la visite, c'est son clic qui décide.
+  // Le bouton du son est traité comme lui : activer ou couper le son ne met pas la visite en pause
   const MODIF = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn', 'OS'];
+  const surCommande = (e) => e.target instanceof Node && (visiteBouton.contains(e.target) || $('son').contains(e.target) || $('sonReglage').contains(e.target));
+  const TOUCHES_VOLUME = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Escape'];
   const geste = (e) => {
     if (!visite || visite.phase === 'pause' || !e.isTrusted) return;
-    const surBouton = e.target instanceof Node && visiteBouton.contains(e.target);
-    if (e.type === 'keydown' ? MODIF.includes(e.key) || (surBouton && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) : surBouton && e.type !== 'wheel') return;
+    const surBouton = surCommande(e);
+    if (e.type === 'keydown' ? MODIF.includes(e.key) || (surBouton && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar' || ($('sonReglage').contains(e.target) && TOUCHES_VOLUME.includes(e.key)))) : surBouton && e.type !== 'wheel') return;
     pauseVisite();
   };
   for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']) addEventListener(t, geste, { capture: true, passive: true });
   // un doigt posé sur le bouton qui glisse fait défiler la page comme ailleurs : c'est aussi un geste
   let doigtBouton = null;
-  addEventListener('touchstart', (e) => { doigtBouton = e.isTrusted && e.target instanceof Node && visiteBouton.contains(e.target) ? e.touches[0].clientY : null; }, { capture: true, passive: true });
+  addEventListener('touchstart', (e) => { doigtBouton = e.isTrusted && surCommande(e) ? e.touches[0].clientY : null; }, { capture: true, passive: true });
   addEventListener('touchmove', (e) => { if (doigtBouton !== null && e.isTrusted && Math.abs(e.touches[0].clientY - doigtBouton) > 24) { doigtBouton = null; pauseVisite(); } }, { capture: true, passive: true });
   // la page a bougé sans la visite pendant une lecture (barre de défilement, recherche dans la page) : pause aussi.
   // Revenue tout en haut, ou arrivée au dernier arrêt (par la visite ou par le visiteur), la visite est finie. En pause,
@@ -2454,7 +2525,554 @@ h1 {
     tireMeute();
   }
 
+  // ---------- l'ambiance sonore ----------
+  // tout est fabriqué ici, avec l'API Web Audio, sans aucun fichier son : du bruit filtré, des crépitements tirés au
+  // sort, une réverbération calculée. Le son est coupé par défaut et rien n'est créé avant le premier clic sur son
+  // bouton (ou, si le son était activé à la visite précédente, avant le premier geste sur la page : les navigateurs ne
+  // laissent pas une page faire du bruit avant)
+
+  // le moteur : tous les sons, posés sur un contexte audio (celui de la page, ou un contexte hors ligne pour les essais,
+  // qui rendent ainsi exactement les mêmes sons). plan : la liste des chapitres ({ scene, etage }). place(g) suit la
+  // caméra (g comme dans camera()) ; avance() règle les niveaux puis prépare les sons des 0,45 s qui viennent. Rien ne
+  // s'accumule : les mêmes nœuds servent du début à la fin
+  function moteurSon(ac, graine, plan) {
+    const sr = ac.sampleRate, hasard = alea(graine | 0);
+    const entre = (a, b) => a + (b - a) * hasard();
+    // les réglages de niveau de chaque son (gains linéaires)
+    const K = { corps: 1, bande: 0.5, souffle: 0.12, air: 0.012, fond: 0.6, torche: 0.11, gronde: 0.9, leche: 0.4, braise: 0.9, flamme: 0.5, seve: 0.008, goutte: 0.09 };
+    const CLES = ['ventClair', 'ventSourd', 'air', 'fond', 'torches', 'forge', 'camp', 'gouttes', 'revSalle', 'revPuits'];
+    const cible = {}, niv = {}, lis = {}, eteint = {};
+    for (const k of CLES) cible[k] = niv[k] = lis[k] = 0;
+
+    // un filtre réglé une fois par bloc de 128 échantillons, pas à chaque échantillon : bien moins de calcul
+    const parBloc = (p) => { try { if ('automationRate' in p) p.automationRate = 'k-rate'; } catch (_) {} return p; };
+    const gain = (v, de) => { const g = ac.createGain(); g.gain.value = v; if (de) de.connect(g); return g; };
+    const filtre = (type, f, q, de) => {
+      const b = ac.createBiquadFilter();
+      b.type = type; b.frequency.value = f; b.Q.value = q; parBloc(b.frequency); parBloc(b.Q);
+      if (de) de.connect(b);
+      return b;
+    };
+
+    // le bruit blanc : 5 s en stéréo (deux canaux indépendants), sans composante continue. Chaque son le lit à sa vitesse
+    // et depuis un autre point : ils ne se ressemblent pas
+    const bruit = ac.createBuffer(2, Math.round(sr * 5), sr);
+    for (let c = 0; c < 2; c++) {
+      const d = bruit.getChannelData(c);
+      let m = 0;
+      for (let i = 0; i < d.length; i++) m += (d[i] = hasard() * 2 - 1);
+      m /= d.length;
+      for (let i = 0; i < d.length; i++) d[i] -= m;
+    }
+    const source = (vitesse) => {
+      const s = ac.createBufferSource();
+      s.buffer = bruit; s.loop = true; s.playbackRate.value = vitesse;
+      s.start(0, entre(0, 5));
+      return s;
+    };
+
+    // la sortie : volume général (les fondus), coupe-bas (ni composante continue ni infrasons), limiteur, puis la
+    // compensation du gain que le limiteur ajoute de lui-même (+5,7 dB avec ces réglages) : sous son seuil, il ne change
+    // rien ; au-dessus, la sortie ne dépasse pas -8 dB environ, même pour un coup bref à +6 dB
+    const general = gain(0);
+    const limiteur = ac.createDynamicsCompressor();
+    limiteur.threshold.value = -10; limiteur.knee.value = 0; limiteur.ratio.value = 20;
+    limiteur.attack.value = 0.001; limiteur.release.value = 0.12;
+    filtre('highpass', 28, 0.7, general).connect(limiteur);
+    // le volume choisi par le visiteur, en dernier : il ne change ni le mélange, ni les fondus, ni le limiteur
+    const reglage = gain(1, gain(0.5188, limiteur));
+    reglage.connect(ac.destination);
+    function regle(g, net) {
+      const t = ac.currentTime, a = reglage.gain;
+      a.cancelScheduledValues(t);
+      if (net) a.setValueAtTime(g, t); else { a.setValueAtTime(a.value, t); a.setTargetAtTime(g, t, 0.05); }
+    }
+
+    // la réverbération : la réponse d'une salle de pierre, et une plus longue et plus sombre, avec des échos, pour le puits
+    // de l'escalier. Rien pendant le prédélai, puis une queue de bruit qui s'éteint (60 dB en rt secondes) en
+    // s'assombrissant (de clair à sombre, en Hz), et quelques échos. Énergie totale 1 sur chaque oreille
+    function reponse(duree, rt, predelai, clair, sombre, echos) {
+      const n = Math.round(sr * duree), b = ac.createBuffer(2, n, sr), p0 = Math.round(sr * predelai);
+      const rDec = Math.pow(10, -3 / (rt * sr)), rMonte = Math.exp(-1 / (0.012 * sr));
+      for (let c = 0; c < 2; c++) {
+        const d = b.getChannelData(c);
+        let y = 0, a = 1, k = 1, dec = 1, monte = 1;
+        for (let i = p0, j = 0; i < n; i++, j++) {
+          if ((j & 31) === 0) { a = 1 - Math.exp(-2 * Math.PI * clair * Math.pow(sombre / clair, Math.min(1, j / (rt * sr))) / sr); k = Math.sqrt((2 - a) / a); }
+          y += a * (hasard() * 2 - 1 - y);
+          d[i] = y * k * dec * (1 - monte);
+          dec *= rDec; monte *= rMonte;
+        }
+        // les échos : de petites bosses arrondies (une seule valeur claquerait), un peu décalées d'une oreille à l'autre
+        for (const [t, v, l] of echos) {
+          const i0 = p0 + Math.round(sr * (t + (c ? 0.0011 : 0))), s = hasard() < 0.5 ? -v : v, m = Math.round(sr * l);
+          for (let j = 0; j < m && i0 + j < n; j++) d[i0 + j] += s * Math.sin(Math.PI * j / m);
+        }
+        let e = 0;
+        for (let i = 0; i < n; i++) e += d[i] * d[i];
+        const f = 1 / Math.sqrt(e);
+        for (let i = 0; i < n; i++) d[i] *= f;
+      }
+      return b;
+    }
+    const envoi = gain(1), revSalle = gain(0, envoi), revPuits = gain(0, envoi);
+    // les réponses sont calculées juste après, une par une, pour que le clic sur le bouton reste léger (le son part de
+    // zéro : on ne les entend pas encore). Hors ligne, tout de suite
+    const plusTard = window.OfflineAudioContext && ac instanceof OfflineAudioContext ? (f) => f() : (f, ms) => setTimeout(f, ms);
+    [
+      [revSalle, [2.6, 2.1, 0.016, 7000, 1500, [[0.011, 1, 0.0006], [0.019, 0.8, 0.0006], [0.031, 0.7, 0.0008], [0.047, 0.55, 0.001], [0.066, 0.4, 0.0012]]]],
+      [revPuits, [4.2, 3.6, 0.028, 4500, 750, [[0.024, 1, 0.001], [0.11, 2.2, 0.002], [0.23, 1.6, 0.0025], [0.37, 1.1, 0.003], [0.52, 0.7, 0.003]]]],
+    ].forEach(([entree, r], k) => {
+      const c = ac.createConvolver();
+      c.normalize = false;
+      entree.connect(c); c.connect(general);
+      plusTard(() => { c.buffer = reponse(...r); }, 40 + 80 * k);
+    });
+
+    // une couche : son niveau (réglé par le mélange), le son direct, et une part fixe envoyée dans la réverbération
+    const couche = (direct, part) => {
+      const g = gain(0);
+      if (direct === 1) g.connect(general); else if (direct) gain(direct, g).connect(general);
+      if (part) gain(part, g).connect(envoi);
+      return g;
+    };
+
+    // les voix des crépitements : le même bruit passe dans un filtre réglé à chaque fois, puis dans une enveloppe très
+    // courte, puis à sa place entre les deux oreilles. Une voix resservira dès qu'elle aura fini
+    function voix(n, sortie, vitesse) {
+      const s = source(vitesse);
+      return Array.from({ length: n }, () => {
+        const f = filtre('bandpass', 2000, 1, s), g = gain(0, f);
+        let p = null;
+        if (ac.createStereoPanner) { p = ac.createStereoPanner(); parBloc(p.pan); g.connect(p); p.connect(sortie); }
+        else g.connect(sortie);
+        return { f, g, p, libre: 0 };
+      });
+    }
+    // un crépitement à l'instant t : crête a (le gain tient compte de la largeur du filtre : un filtre étroit laisse
+    // passer moins de bruit), filtre (fréquence fr en Hz, finesse q), descente (constante de temps en s), place de -1 (à
+    // gauche) à 1 (à droite). Le filtre et la place sont réglés un peu avant, voix muette
+    function claque(liste, t, a, fr, q, tombe, place) {
+      let v = null;
+      for (const x of liste) if (x.libre <= t - 0.012 && (!v || x.libre < v.libre)) v = x;
+      if (!v) return;
+      const avant = t - 0.008, g = v.g.gain, fin = t + 0.0003 + 7 * tombe;
+      v.f.frequency.setValueAtTime(fr, avant); v.f.Q.setValueAtTime(q, avant);
+      if (v.p) v.p.pan.setValueAtTime(place, avant);
+      g.setValueAtTime(0, t); g.linearRampToValueAtTime(a / (1.44 * Math.sqrt(Math.PI * fr / (q * sr))), t + 0.0003); g.setTargetAtTime(0, t + 0.0003, tombe); g.setValueAtTime(0, fin);
+      v.libre = fin;
+    }
+    // les crépitements d'une couche, tirés au sort l'un après l'autre : un débit moyen (par seconde) qui varie lentement
+    // (le feu s'emballe, puis se calme). Seulement quand la couche s'entend
+    function crepitements(liste, debit, tirage, cle) {
+      let t = 0, m = 1, tm = 0;
+      return (t0, t1) => {
+        if (t < t0) t = t0 + entre(0, 0.5 / debit);
+        while (t < t1) {
+          if (t >= tm) { m = Math.exp(entre(-1.1, 0.6)); tm = t + entre(0.7, 2.6); }
+          if (lis[cle] > 0.01) tirage(liste, t);
+          t += -Math.log(1 - hasard()) / (debit * m);
+        }
+      };
+    }
+    // une valeur qui erre au hasard entre bas et haut : une nouvelle cible à chaque intervalle tiré au sort, rejointe en
+    // douceur (douceur : la part de l'intervalle prise pour la rejoindre)
+    function errance(param, bas, haut, dmin, dmax, douceur) {
+      let t = 0;
+      return (t0, t1) => {
+        if (t < t0) t = t0;
+        while (t < t1) { const d = entre(dmin, dmax); param.setTargetAtTime(entre(bas, haut), t, d * douceur); t += d; }
+      };
+    }
+
+    // le vent : un corps grave, une bande qui monte avec la force du vent (le « hou »), et un souffle plus aigu qui ne vient
+    // que dans les rafales. Il sort clair (dehors) ou sourd (derrière une porte, au fond du puits)
+    const sv = source(1), remousVent = gain(1);
+    const corps = gain(K.corps * 0.6, filtre('highpass', 45, 0.7, filtre('lowpass', 380, 0.6, sv)));
+    const bandeF = filtre('bandpass', 500, 2.2, sv), bande = gain(K.bande * 0.5, bandeF);
+    const souffle = gain(K.souffle * 0.25, filtre('lowpass', 2600, 0.6, filtre('bandpass', 1200, 0.7, sv)));
+    for (const x of [corps, bande, souffle]) x.connect(remousVent);
+    const ventClair = couche(1, 0), ventSourd = couche(1, 0.6);
+    remousVent.connect(ventClair);
+    filtre('lowpass', 480, 0.6, remousVent).connect(ventSourd);
+    // les rafales : une force de 0 à 1 tirée au sort toutes les 2,5 à 8 s (des accalmies, des coups de vent), que le vent
+    // rejoint lentement ; par-dessus, des remous plus rapides
+    let tRafale = 0;
+    function rafales(t0, t1) {
+      if (tRafale < t0) tRafale = t0;
+      while (tRafale < t1) {
+        const r = hasard(), f = r < 0.15 ? entre(0.05, 0.22) : r > 0.87 ? entre(0.8, 1) : entre(0.28, 0.68);
+        const d = entre(2.5, 8), tau = d * entre(0.22, 0.38);
+        corps.gain.setTargetAtTime(K.corps * (0.22 + 0.78 * f), tRafale, tau);
+        bande.gain.setTargetAtTime(K.bande * (0.15 + 0.85 * f), tRafale, tau);
+        bandeF.frequency.setTargetAtTime(260 + 640 * f, tRafale, tau);
+        souffle.gain.setTargetAtTime(K.souffle * f * f, tRafale, tau * 1.3);
+        tRafale += d;
+      }
+    }
+
+    // l'air de la nuit : un souffle très doux, haut perché, qui va et vient lentement
+    const air = couche(1, 0), remousAir = gain(1, filtre('lowpass', 5000, 0.6, filtre('highpass', 1500, 0.6, source(1.13))));
+    gain(K.air, remousAir).connect(air);
+
+    // le fond d'une salle : un souffle grave, presque rien, qui respire très lentement
+    const fond = couche(1, 0.3), remousFond = gain(1, filtre('highpass', 38, 0.7, filtre('lowpass', 300, 0.55, source(0.81))));
+    gain(K.fond, remousFond).connect(fond);
+
+    // les torches : le souffle des flammes, à peine (grave : il ne couvre pas les crépitements, qui sont dans l'aigu), et
+    // de petits crépitements, d'un côté et de l'autre de la salle
+    const torches = couche(0.8, 0.8), remousTorche = gain(1, filtre('lowpass', 750, 0.7, filtre('highpass', 110, 0.7, source(0.89))));
+    gain(K.torche, remousTorche).connect(torches);
+    const voixTorches = voix(4, torches, 1.21);
+    const tirageTorche = (L, t) => {
+      if (hasard() < 0.14) claque(L, t, entre(0.08, 0.17), entre(900, 2600), entre(0.9, 2.2), entre(0.002, 0.005), entre(-0.85, 0.85));
+      else claque(L, t, 0.03 + 0.06 * hasard() ** 2, entre(1800, 6000), entre(0.9, 2.2), entre(0.0008, 0.0025), entre(-0.85, 0.85));
+    };
+
+    // la forge : un grondement grave, des flammes qui lèchent le foyer, des braises qui claquent
+    const forge = couche(1, 0.35), sf = source(0.93);
+    const remousGronde = gain(1, filtre('highpass', 45, 0.7, filtre('lowpass', 200, 0.8, sf)));
+    gain(K.gronde, remousGronde).connect(forge);
+    const remousLeche = gain(1, filtre('lowpass', 1000, 0.7, filtre('bandpass', 650, 0.7, sf)));
+    gain(K.leche, remousLeche).connect(forge);
+    const voixForge = voix(5, forge, 0.77);
+    const tirageForge = (L, t) => {
+      const r = hasard();
+      if (r < 0.05) {
+        // un gros claquement : un coup sec et clair, avec un peu de corps
+        const p = entre(-0.3, 0.3);
+        claque(L, t, entre(0.12, 0.22), entre(700, 1600), entre(0.8, 1.5), entre(0.004, 0.009), p);
+        claque(L, t, entre(0.08, 0.14), entre(3000, 6000), entre(0.8, 1.5), entre(0.001, 0.002), p);
+      } else if (r < 0.3) claque(L, t, entre(0.09, 0.18), entre(900, 2800), entre(0.9, 2.4), entre(0.0015, 0.005), entre(-0.35, 0.35));
+      else claque(L, t, 0.03 + 0.07 * hasard() ** 2, entre(1800, 5500), entre(0.9, 2.2), entre(0.0008, 0.0025), entre(-0.4, 0.4));
+    };
+
+    // le feu de camp : des flammes plus vives, beaucoup de crépitements (par grappes après un gros claquement), et de temps
+    // en temps la sève qui siffle
+    const camp = couche(1, 0.35), sc = source(1.07);
+    const remousBraise = gain(1, filtre('highpass', 50, 0.7, filtre('lowpass', 210, 0.7, sc)));
+    gain(K.braise, remousBraise).connect(camp);
+    const remousFlamme = gain(1, filtre('lowpass', 1100, 0.7, filtre('bandpass', 430, 0.8, sc)));
+    gain(K.flamme, remousFlamme).connect(camp);
+    const seve = gain(0, filtre('highpass', 2800, 0.7, sc));
+    seve.connect(camp);
+    const voixCamp = voix(8, camp, 1.33);
+    const tirageCamp = (L, t) => {
+      const r = hasard();
+      if (r < 0.06) {
+        // un gros claquement (coup sec et clair, avec un peu de corps), suivi d'une petite grappe de crépitements
+        const p = entre(-0.25, 0.25);
+        claque(L, t, entre(0.14, 0.24), entre(700, 1800), entre(0.8, 1.5), entre(0.004, 0.01), p);
+        claque(L, t, entre(0.09, 0.15), entre(3000, 7000), entre(0.8, 1.5), entre(0.001, 0.002), p);
+        const grappe = Array.from({ length: 2 + Math.floor(hasard() * 5) }, () => t + entre(0.02, 0.25)).sort((x, y) => x - y);
+        for (const tg of grappe) claque(L, tg, 0.03 + 0.07 * hasard() ** 2, entre(1800, 7000), entre(0.9, 2.2), entre(0.0006, 0.002), p + entre(-0.15, 0.15));
+      } else if (r < 0.36) claque(L, t, entre(0.09, 0.2), entre(1100, 3600), entre(0.9, 2.4), entre(0.0015, 0.005), entre(-0.3, 0.3));
+      else claque(L, t, 0.035 + 0.08 * hasard() ** 2, entre(2200, 7500), entre(0.9, 2.2), entre(0.0006, 0.002), entre(-0.35, 0.35));
+    };
+    let tSeve = 0;
+    function sifflements(t0, t1) {
+      if (tSeve < t0) tSeve = t0 + entre(1, 5);
+      while (tSeve < t1) {
+        const d = entre(0.4, 1.6);
+        if (lis.camp > 0.01) { seve.gain.setTargetAtTime(K.seve * entre(0.5, 1), tSeve, 0.1); seve.gain.setTargetAtTime(0, tSeve + d, 0.18); }
+        tSeve += d + entre(2.5, 9);
+      }
+    }
+
+    // les gouttes : une petite note qui monte (le « plic » d'une goutte qui tombe dans l'eau), très loin, presque toute
+    // dans la réverbération. Très rares : une toutes les 10 à 26 s au plus, selon la salle
+    const gouttes = couche(0.35, 1.6), sourdine = filtre('lowpass', 3200, 0.7);
+    gouttes.gain.value = 1;
+    sourdine.connect(gouttes);
+    const bulles = [0, 1].map(() => {
+      const o = ac.createOscillator(), g = gain(0, o);
+      o.frequency.value = 900; g.connect(sourdine); o.start();
+      return { o, g, libre: 0 };
+    });
+    let tGoutte = 0;
+    function plics(t0, t1) {
+      if (tGoutte < t0) tGoutte = t0 + entre(3, 10);
+      while (tGoutte < t1) {
+        const b = bulles[0].libre <= bulles[1].libre ? bulles[0] : bulles[1], t = tGoutte;
+        if (hasard() < lis.gouttes && b.libre < t - 0.05) {
+          const f0 = entre(650, 1050), d = entre(0.025, 0.06), tombe = entre(0.018, 0.035), fin = t + 0.003 + 8 * tombe;
+          b.o.frequency.setValueAtTime(f0, t - 0.01);
+          b.o.frequency.exponentialRampToValueAtTime(f0 * entre(1.5, 2.2), t + d);
+          b.g.gain.setValueAtTime(0, t); b.g.gain.linearRampToValueAtTime(K.goutte * entre(0.5, 1), t + 0.003);
+          b.g.gain.setTargetAtTime(0, t + 0.003, tombe); b.g.gain.setValueAtTime(0, fin);
+          b.libre = Math.max(fin, t + d);
+        }
+        tGoutte += entre(10, 26);
+      }
+    }
+
+    // ce qui bouge tout seul, préparé par petites fenêtres : les remous des flammes et du vent, les crépitements
+    const remous = [
+      errance(remousVent.gain, 0.78, 1.1, 0.25, 0.9, 0.5),
+      errance(remousAir.gain, 0.45, 1, 2, 7, 0.4),
+      errance(remousFond.gain, 0.82, 1, 3, 8, 0.4),
+      errance(remousTorche.gain, 0.5, 1, 0.06, 0.22, 0.45),
+      errance(remousGronde.gain, 0.65, 1, 0.12, 0.45, 0.5),
+      errance(remousLeche.gain, 0.35, 1, 0.06, 0.25, 0.4),
+      errance(remousBraise.gain, 0.6, 1, 0.1, 0.4, 0.5),
+      errance(remousFlamme.gain, 0.3, 1, 0.05, 0.2, 0.4),
+    ];
+    const crepite = [
+      crepitements(voixTorches, 3.2, tirageTorche, 'torches'),
+      crepitements(voixForge, 8, tirageForge, 'forge'),
+      crepitements(voixCamp, 11, tirageCamp, 'camp'),
+    ];
+
+    // le mélange : pour chaque lieu, le niveau de chaque couche (de 0 à 1) selon l'avancée u dans le chapitre
+    const PARAMS = { ventClair: ventClair.gain, ventSourd: ventSourd.gain, air: air.gain, fond: fond.gain, torches: torches.gain, forge: forge.gain, camp: camp.gain, revSalle: revSalle.gain, revPuits: revPuits.gain };
+    function profil(scene, u, n) {
+      const P = {};
+      if (scene === 'exterieur') { P.ventClair = 0.88; P.air = 1; }
+      else if (scene === 'porte') {
+        // on approche de la porte et de ses deux torches ; elle s'ouvre (u de 0,42 à 0,64), le hall s'entend, le vent
+        // reste dehors, derrière
+        P.ventClair = mix(0.85, 0.2, lisse(0.35, 0.95, u)); P.ventSourd = 0.3 * lisse(0.5, 1, u); P.air = mix(0.7, 0.1, lisse(0.2, 0.85, u));
+        P.torches = 0.3 + 0.5 * lisse(0, 0.45, u);
+        P.fond = 0.75 * lisse(0.35, 0.9, u); P.revSalle = 0.12 + 0.4 * lisse(0.38, 0.9, u);
+      } else if (scene === 'hall') { P.ventSourd = 0.25 * (1 - lisse(0, 0.6, u)); P.fond = 0.85; P.torches = 0.9; P.revSalle = 0.55; }
+      else if (scene === 'descente') {
+        // le puits : l'écho, et le vent du dehors qui s'éloigne d'étage en étage ; en bas, la salle suivante s'entend déjà
+        P.ventSourd = 0.45 * Math.pow(0.62, n - 1) * mix(1, 0.7, u);
+        P.fond = 0.6; P.torches = 0.55; P.revSalle = 0.15; P.revPuits = 0.75; P.gouttes = 0.4;
+        if (n === 2) P.forge = 0.3 * lisse(0.45, 1, u);
+        if (n === 3) P.forge = 0.3 * (1 - lisse(0, 0.55, u));
+        if (n === 4) P.camp = 0.3 * lisse(0.45, 1, u);
+      } else if (scene === 'conseil') { P.fond = 0.75; P.torches = 0.6; P.gouttes = 0.6; P.revSalle = 0.5; }
+      else if (scene === 'forge') { P.fond = 0.45; P.torches = 0.3; P.forge = mix(0.6, 0.94, lisse(0, 0.9, u)); P.revSalle = 0.4; }
+      else if (scene === 'anciens') { P.fond = 0.95; P.torches = 0.45; P.gouttes = 1; P.revSalle = 0.6; }
+      else if (scene === 'taniere') { P.fond = 0.55; P.torches = 0.25; P.camp = mix(0.55, 0.94, lisse(0, 0.75, u)); P.revSalle = 0.3; P.revPuits = 0.22; }
+      for (const k of CLES) P[k] = P[k] || 0;
+      return P;
+    }
+    // deux lieux mélangés à puissance constante : une couche présente des deux côtés garde son niveau
+    const melange = (a, b, w) => { const r = {}; for (const k of CLES) r[k] = Math.sqrt((1 - w) * a[k] * a[k] + w * b[k] * b[k]); return r; };
+    // la cible du moment, d'après la position (net : les niveaux s'y posent tout de suite, quand rien ne s'entend encore)
+    function place(g, net) {
+      g = borne(g, 0, plan.length - 1e-6);
+      const i = Math.floor(g), u = g - i, c = plan[i];
+      let p = profil(c.scene, u, c.etage);
+      // près du bord d'un chapitre, on glisse vers le lieu d'à côté (moitié-moitié sur le bord même : rien ne saute)
+      if (u > 0.8 && i + 1 < plan.length) p = melange(p, profil(plan[i + 1].scene, 0, plan[i + 1].etage), 0.5 * lisse(0.8, 1, u));
+      else if (u < 0.2 && i > 0) p = melange(p, profil(plan[i - 1].scene, 1, plan[i - 1].etage), 0.5 * (1 - lisse(0, 0.2, u)));
+      Object.assign(cible, p);
+      if (!net) return;
+      const t = ac.currentTime;
+      for (const k of CLES) {
+        niv[k] = lis[k] = cible[k];
+        const pa = PARAMS[k];
+        if (pa) { pa.cancelScheduledValues(t); pa.setValueAtTime(lis[k], t); eteint[k] = lis[k] === 0; }
+      }
+    }
+    let tPrec = -1, prepare = 0;
+    function avance() {
+      const t = ac.currentTime, dt = tPrec < 0 ? 0 : borne(t - tPrec, 0, 0.5);
+      tPrec = t;
+      // les niveaux : jamais plus vite qu'un passage complet en 1,6 s, puis lissés (pas d'angle) : aucun saut de volume
+      const k1 = dt / 1.6, k2 = 1 - Math.exp(-dt / 0.3);
+      for (const k of CLES) {
+        niv[k] += borne(cible[k] - niv[k], -k1, k1);
+        lis[k] += (niv[k] - lis[k]) * k2;
+        if (Math.abs(lis[k] - niv[k]) < 1e-4) lis[k] = niv[k];
+        const pa = PARAMS[k];
+        if (!pa) continue;
+        // une couche qui se tait pour de bon est posée à zéro, sans automatisation : le navigateur ne la calcule plus
+        if (lis[k] === 0) { if (!eteint[k]) { pa.cancelScheduledValues(t); pa.setValueAtTime(0, t); eteint[k] = true; } }
+        else { eteint[k] = false; pa.setTargetAtTime(lis[k], t, 0.03); }
+      }
+      // puis les sons des 0,45 s qui viennent, à la suite de ceux déjà prévus : assez d'avance pour qu'un retard du
+      // navigateur ne laisse pas de trou, et jamais avant ce que la carte son est déjà en train de calculer
+      const marge = 0.02 + (ac.baseLatency || 0), d0 = Math.max(prepare, t + marge), d1 = t + marge + 0.45;
+      if (d1 <= d0) return;
+      rafales(d0, d1);
+      for (const f of remous) f(d0, d1);
+      for (const f of crepite) f(d0, d1);
+      sifflements(d0, d1);
+      plics(d0, d1);
+      prepare = d1;
+    }
+
+    // le volume général : quelques rampes droites dont on connaît toujours la valeur du moment, pour repartir de là
+    let rampe = [[0, 0]];
+    const volume = (t = ac.currentTime) => {
+      if (t <= rampe[0][0]) return rampe[0][1];
+      for (let k = 1; k < rampe.length; k++) if (t < rampe[k][0]) { const [t0, v0] = rampe[k - 1], [t1, v1] = rampe[k]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0); }
+      return rampe[rampe.length - 1][1];
+    };
+    // vers le volume v en duree secondes : à l'entrée, une courbe qui part en douceur (le carré d'une rampe) ; à la
+    // sortie, une rampe droite
+    function fondu(v, duree) {
+      const t = ac.currentTime, v0 = volume(t), g = general.gain, monte = v > v0;
+      rampe = [0, 0.25, 0.5, 0.75, 1].map((x) => [t + x * duree, v0 + (v - v0) * (monte ? x * x : x)]);
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(v0, t);
+      for (let k = 1; k < rampe.length; k++) g.linearRampToValueAtTime(rampe[k][1], rampe[k][0]);
+    }
+
+    return { place, avance, fondu, volume, regle, reglage: () => reglage.gain.value, rampe: () => rampe.map((p) => [...p]), niveaux: () => ({ ...lis }), cibles: () => ({ ...cible }) };
+  }
+
+  // ---------- le bouton du son ----------
+  // coupé par défaut. Le bouton ouvre le réglage du volume (un curseur) et lance le son, au volume de départ, qui est
+  // bas. Le volume choisi est retenu d'une visite à l'autre, mais le son ne part qu'après un geste sur la page (règle
+  // des navigateurs) : le clic sur ce bouton, ou, si le son était réglé au-dessus de zéro la dernière fois, le premier
+  // geste (« Entrer », une touche, un toucher). Volume à zéro ou page cachée : fondu de sortie, puis le contexte audio
+  // est suspendu (plus aucun calcul)
+  const sonBouton = $('son'), sonReglage = $('sonReglage'), sonCurseur = $('sonVolume'), sonValeur = $('sonValeur');
+  const CLE_VOLUME = 'twott-son-volume', VOLUME_DEPART = 35;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let son = null, sonActif = false, sonTic = 0, sonDodo = 0, sonSuspendu = false, gestesGuettes = false;
+  const lisVolume = () => {
+    try { const v = localStorage.getItem(CLE_VOLUME); return v === null || v === '' || isNaN(+v) ? null : borne(Math.round(+v), 0, 100); }
+    catch (_) { return null; }
+  };
+  const retiensVolume = (v) => { try { localStorage.setItem(CLE_VOLUME, String(v)); } catch (_) {} };
+  const volumeLu = lisVolume();
+  let volumeChoisi = volumeLu === null ? VOLUME_DEPART : volumeLu;
+  // le curseur (0 à 100) vers le gain de sortie, sur une courbe douce : 35 donne la moitié du niveau de référence
+  // (-6 dB), 100 le double (+6 dB : les crêtes restent sous -2 dB, rien ne sature)
+  const gainDe = (v) => (v <= 0 ? 0 : 2 * Math.pow(v / 100, 1.32));
+  function montreSon() {
+    const v = volumeChoisi, joue = sonActif && v > 0, texte = v > 0 ? v + ' %' : 'coupé';
+    sonBouton.classList.toggle('joue', joue);
+    sonBouton.classList.toggle('fort', joue && v >= 50);
+    sonBouton.setAttribute('aria-label', 'Volume du son : ' + (joue ? texte : 'coupé'));
+    if (+sonCurseur.value !== v) sonCurseur.value = String(v);
+    sonCurseur.style.setProperty('--rempli', v + '%');
+    sonCurseur.setAttribute('aria-valuetext', texte);
+    sonValeur.textContent = texte;
+  }
+  function ouvreReglage() {
+    sonReglage.hidden = false;
+    sonBouton.setAttribute('aria-expanded', 'true');
+  }
+  function fermeReglage(rendFocus) {
+    if (sonReglage.hidden) return;
+    const dedans = sonReglage.contains(document.activeElement);
+    sonReglage.hidden = true;
+    sonBouton.setAttribute('aria-expanded', 'false');
+    if (rendFocus && dedans) sonBouton.focus({ preventScroll: true });
+  }
+  // toutes les 100 ms, tant que le son joue : la position de la caméra (comme camera()), puis le moteur
+  function ticSon(oui) {
+    clearInterval(sonTic);
+    sonTic = oui ? setInterval(() => { son.m.place(borne(Gs, 0, N - 1e-6)); son.m.avance(); }, 100) : 0;
+  }
+  // à appeler pendant un geste : c'est là que le contexte audio est créé ou repris (l'iPhone l'exige)
+  function demarreSon() {
+    if (!son) {
+      let ac;
+      try { ac = new AC({ latencyHint: 'playback' }); } catch (_) { ac = new AC(); }
+      son = { ac, m: moteurSon(ac, (Math.random() * 4294967296) >>> 0, chapitres.map((c) => ({ scene: c.scene, etage: c.etage }))) };
+      ac.onstatechange = suitContexte;
+    }
+    son.m.regle(gainDe(volumeChoisi), true);
+    sonActif = true;
+    montreSon();
+    oublieGestes();
+    reprendSon();
+  }
+  function reprendSon() {
+    clearTimeout(sonDodo);
+    sonDodo = 0;
+    if (document.hidden) return;
+    const { ac, m } = son;
+    sonSuspendu = false;
+    // reparti du silence, les niveaux se posent d'un coup sur l'endroit où l'on est : le fondu d'entrée fait le reste
+    m.place(borne(Gs, 0, N - 1e-6), m.volume() < 0.001);
+    m.avance();
+    m.fondu(1, 1.5);
+    ticSon(true);
+    if (ac.state !== 'running') { ac.resume().then(verifieSon, verifieSon); setTimeout(verifieSon, 500); }
+  }
+  // le navigateur n'a pas voulu reprendre (pas un geste qu'il compte, appel en cours sur iPhone...) : on réessaie au geste
+  // suivant (le fondu d'entrée attend : il part quand le son part)
+  function verifieSon() {
+    if (son && sonActif && !document.hidden && son.ac.state !== 'running') { ticSon(false); guetteGestes(); }
+  }
+  function endortSon() {
+    son.m.fondu(0, 0.4);
+    clearTimeout(sonDodo);
+    sonDodo = setTimeout(() => {
+      sonDodo = 0;
+      if (sonActif && !document.hidden) return;
+      ticSon(false);
+      sonSuspendu = true;
+      son.ac.suspend().catch(() => {});
+    }, 450);
+  }
+  // iPhone : un appel ou une autre appli peut interrompre le son (état « interrupted ») ; il reprend au geste suivant
+  function suitContexte() {
+    if (!son) return;
+    if (son.ac.state === 'running') { if (sonActif && !document.hidden && !sonTic) ticSon(true); }
+    else if (sonActif && !document.hidden && !sonSuspendu) { ticSon(false); guetteGestes(); }
+  }
+  // le premier geste qui autorise le son (pas le bouton du son, qui décide lui-même, ni Échap ou une touche seule de
+  // modification : le navigateur ne les compte pas)
+  const GESTES = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
+  function surGesteSon(e) {
+    if (!e.isTrusted || volumeChoisi <= 0 || (e.target instanceof Node && sonBouton.contains(e.target))) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    demarreSon();
+  }
+  function guetteGestes() {
+    if (gestesGuettes) return;
+    gestesGuettes = true;
+    for (const t of GESTES) addEventListener(t, surGesteSon, { capture: true, passive: true });
+  }
+  function oublieGestes() {
+    if (!gestesGuettes) return;
+    gestesGuettes = false;
+    for (const t of GESTES) removeEventListener(t, surGesteSon, { capture: true });
+  }
+  // le bouton ouvre ou ferme le réglage. L'ouvrir, c'est vouloir du son : s'il ne joue pas, il part (au volume de
+  // départ s'il était à zéro)
+  sonBouton.addEventListener('click', () => {
+    if (!sonReglage.hidden) { fermeReglage(false); return; }
+    ouvreReglage();
+    if (!sonActif) {
+      if (volumeChoisi <= 0) volumeChoisi = VOLUME_DEPART;
+      retiensVolume(volumeChoisi);
+      demarreSon();
+    }
+    montreSon();
+  });
+  // le curseur : le volume suit tout de suite, et zéro coupe le son
+  sonCurseur.addEventListener('input', () => {
+    volumeChoisi = borne(Math.round(+sonCurseur.value) || 0, 0, 100);
+    retiensVolume(volumeChoisi);
+    if (volumeChoisi > 0) { if (sonActif) son.m.regle(gainDe(volumeChoisi)); else demarreSon(); }
+    else if (sonActif) { sonActif = false; oublieGestes(); endortSon(); }
+    montreSon();
+  });
+  // le réglage se ferme avec Échap (le focus revient au bouton), par un geste ailleurs sur la page, ou quand le focus
+  // part ailleurs au clavier
+  sonReglage.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); fermeReglage(true); } });
+  for (const t of ['pointerdown', 'touchstart']) addEventListener(t, (e) => {
+    if (!sonReglage.hidden && e.target instanceof Node && !sonReglage.contains(e.target) && !sonBouton.contains(e.target)) fermeReglage(false);
+  }, { capture: true, passive: true });
+  sonReglage.addEventListener('focusout', (e) => {
+    const vers = e.relatedTarget;
+    if (vers instanceof Node && !sonReglage.contains(vers) && !sonBouton.contains(vers)) fermeReglage(false);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!son || !sonActif) return;
+    if (document.hidden) endortSon(); else reprendSon();
+  });
+  if (!AC) sonBouton.hidden = true;
+  else if (volumeLu !== null && volumeLu > 0) guetteGestes();
+  montreSon();
+
   // pour les tests
+  window.__son = {
+    moteur: moteurSon,
+    plan: () => chapitres.map((c) => ({ scene: c.scene, etage: c.etage })),
+    etat: () => ({ actif: sonActif, contexte: son ? son.ac.state : null, tic: !!sonTic, gestes: gestesGuettes, volume: son ? +son.m.volume().toFixed(4) : 0, choisi: volumeChoisi, reglage: son ? +son.m.reglage().toFixed(4) : 0, ouvert: !sonReglage.hidden, rampe: son ? son.m.rampe() : null, niveaux: son ? son.m.niveaux() : null }),
+  };
   window.__scene = {
     etat: () => ({ G: +G.toFixed(3), Gs: +Gs.toFixed(3), images: Object.fromEntries(Object.entries(pretes).map(([n, p]) => [n, p.l])) }),
     aller: (g) => scrollTo(0, positionDe(g)),
