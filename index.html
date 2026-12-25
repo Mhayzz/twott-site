@@ -138,6 +138,23 @@ h1 {
 .accueil h1 { animation: monte 1.4s cubic-bezier(.2, .7, .2, 1) .25s both; }
 .accueil .sous-titre { animation: monte 1.4s cubic-bezier(.2, .7, .2, 1) .5s both; }
 .accueil .actions, .accueil .indication { animation: monte 1.4s cubic-bezier(.2, .7, .2, 1) .75s both; }
+/* le titre et les boutons en relief, dessinés dans la scène (voir creeEnseigne). Les vrais textes restent dans la page, sans
+   se voir, pour les clics, le clavier et les lecteurs d'écran. En attente : rien ne s'affiche encore, ni l'un ni l'autre */
+.enseigne3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* le voile sombre du haut passe derrière le relief, et s'en va avec lui */
+.voile-titre { position: absolute; left: 0; right: 0; top: 0; height: 52%; opacity: 0; background: radial-gradient(ellipse 60% 100% at 50% 0%, rgba(4, 5, 8, .55), rgba(4, 5, 8, 0)); }
+@media (orientation: portrait) { .voile-titre { height: 46%; background: radial-gradient(ellipse 95% 62% at 50% 34%, rgba(4, 5, 8, .84), rgba(4, 5, 8, .66) 55%, rgba(4, 5, 8, 0)); } }
+.en-relief .accueil::before { content: none; }
+.en-relief .accueil h1, .en-relief .accueil .sous-titre, .relief-attendu .accueil > * { opacity: 0; animation: none; }
+.en-relief .accueil .sous-titre { letter-spacing: .12em; }
+.en-relief .accueil .actions, .en-relief .accueil .indication, .en-relief .accueil .meute-accueil.arrive { animation: none; }
+/* une seule image de chacune, déplacée puis effacée, au lieu de redessiner le texte à chaque instant */
+.en-relief .accueil .meute-accueil, .en-relief .accueil .indication, .en-relief .accueil .bouton { will-change: transform; }
+.en-relief .accueil .actions { gap: 14px 18px; }
+.en-relief .accueil .bouton, .relief-attendu .accueil .bouton { flex: none; max-width: none; font-size: 1.06rem; width: 16.3em; height: 3.3em; min-height: 0; padding: 0; }
+.en-relief .accueil .bouton.principal, .relief-attendu .accueil .bouton.principal { width: 7.5em; }
+.en-relief .accueil .bouton, .en-relief .accueil .bouton:hover { color: transparent; background: none; border-color: transparent; }
+@media (max-height: 520px) and (orientation: landscape) { .en-relief .accueil .bouton, .relief-attendu .accueil .bouton { font-size: .9rem; } }
 
 .vide { min-height: calc(var(--h) * 1vh); min-height: calc(var(--h) * 1svh); }
 .etape { min-height: 120vh; min-height: 120svh; display: flex; align-items: center; padding: 0 max(16px, 7vw); }
@@ -447,6 +464,8 @@ h1 {
     <div class="scene" id="scene" aria-hidden="true">
       <canvas class="rendu" id="rendu"></canvas>
       <div class="voile"></div>
+      <div class="voile-titre" id="voileTitre"></div>
+      <canvas class="enseigne3d" id="enseigne3d" hidden></canvas>
       <div class="etage" id="etage"><span class="etage-num" id="etageNum"></span><span class="etage-nom" id="etageNom"></span></div>
     </div>
 
@@ -2665,6 +2684,144 @@ void main() {
     }
   }
 
+  // ---------- le titre et les boutons en relief ----------
+  // Sculptés et éclairés dans Blender (img/enseigne-1 : une image de toutes les faces, et le contour de chaque pièce pour
+  // l'épaisseur), ils flottent dans la scène, à quelques mètres devant la caméra, exactement là où la page a posé le vrai
+  // texte. En avançant, la caméra passe entre le titre et les boutons. Tout dépend de la place dans le trajet : à l'arrêt
+  // rien ne bouge, et on peut revenir en arrière. Sans WebGL, sans animation, si un mot n'est pas sculpté ou si le
+  // chargement traîne, la page garde ses textes ordinaires
+  let enseigne = null;
+  function creeEnseigne() {
+    const el = $('enseigne3d'), voile = $('voileTitre'), racine = document.documentElement, zone = document.querySelector('.accueil'), DOSSIER = 'img/enseigne-1/';
+    const titre = zone.querySelector('h1'), sous = zone.querySelector('.sous-titre'), petits = [meuteEl(), zone.querySelector('.indication')];
+    const boutons = [...zone.querySelectorAll('.bouton')];
+    function meuteEl() { return zone.querySelector('.meute-accueil'); }
+    // les distances en mètres : le titre un peu plus loin que les boutons. FROLE : de combien les pièces reviennent vers le regard en route. L'épaisseur est en part de la taille des lettres
+    const LOIN = [5.2, 6], FROLE = 0.1, EPAISSEUR = { titre: 0.17, sous: 0.13, bouton: 0.5 };
+    // la distance parcourue par la caméra à la place k du trajet (celle du décor, arrondie en une courbe simple)
+    const avance = (k) => 0.14 * k + 0.000187 * k * k * k;
+    let gl = null, prog = null, u = null, data = null, tex = null, vao = null, pieces = null, F = 1, entree = 0, vivante = false, abandon = false, mot = '';
+    const fini = () => { abandon = true; vivante = false; el.hidden = true; voile.style.opacity = 0; racine.classList.remove('relief-attendu', 'en-relief'); for (const x of [...boutons, ...petits]) { x.style.transform = x.style.opacity = x.style.pointerEvents = ''; } };
+    const VS = `#version 300 es
+precision highp float; layout(location=0) in vec4 a; layout(location=1) in float fond;
+uniform vec4 o, cadre, uv; uniform vec3 ecran; uniform float ep, face; out vec2 t; out vec3 c;
+void main() {
+  vec2 q = a.xy; float z = -fond * ep;
+  if (face > .5) { vec2 e = vec2(gl_VertexID & 1, gl_VertexID >> 1); q = cadre.xy + e * vec2(cadre.z, -cadre.w); t = uv.xy + e * uv.zw; z = 0.; }
+  vec3 P = vec3(o.xy + q * o.w, -o.z + z * o.w); float d = max(-P.z, 1e-3);
+  vec2 n = a.zw; float h = max(n.y, 0.), b = max(-n.y, 0.);
+  c = (vec3(.030, .037, .052) + vec3(.13, .16, .22) * h * h + vec3(.34, .125, .030) * b * b + vec3(.05, .06, .085) * max(n.x, 0.)) * mix(1., .12, fond);
+  gl_Position = vec4(P.x * ecran.z / ecran.x * 2., P.y * ecran.z / ecran.y * 2., (d - 4.) * .2 * d, d);
+}`;
+    const FS = `#version 300 es
+precision highp float; in vec2 t; in vec3 c; uniform sampler2D im; uniform float face, force, eclat; out vec4 s;
+void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2.2)), 1.); s = vec4(min(x.rgb * eclat, x.a), x.a) * force; }`;
+    function monte3D() {
+      gl = el.getContext('webgl2', { alpha: true, antialias: true, depth: true, powerPreference: 'high-performance' });
+      if (!gl) return false;
+      const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+      prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+      u = {}; for (const n of ['o', 'cadre', 'uv', 'ecran', 'ep', 'face', 'im', 'force', 'eclat']) u[n] = gl.getUniformLocation(prog, n);
+      // l'épaisseur : une bande de deux triangles par segment du contour, de la face jusqu'au fond
+      const v = [];
+      for (const p of Object.values(data.pieces)) {
+        let i = p.de; p.debut = v.length / 5;
+        for (const n of p.b) { for (let j = 0; j < n; j++) { const A = 4 * (i + j), B = 4 * (i + (j + 1) % n), q = (k, f) => v.push(data.pts[k] / 1000, data.pts[k + 1] / 1000, data.pts[k + 2] / 100, data.pts[k + 3] / 100, f); q(A, 0); q(B, 0); q(A, 1); q(A, 1); q(B, 0); q(B, 1); } i += n; }
+        p.n = v.length / 5 - p.debut;
+      }
+      vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16);
+      tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, data.im); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      return true;
+    }
+    // où la page a posé chaque mot (sa plume et sa ligne de base) et chaque bouton, vu du haut de la page
+    function place() {
+      if (!data || abandon) return;
+      F = Math.max(H, W * 9 / 16) * 1.03 / 2 / 0.404026;
+      const l = [], ajoute = (genre, nom, x, y, em, extra) => l.push({ genre, p: data.pieces[nom], X: x - W / 2, Y: H / 2 - y, em, ...extra });
+      const mots = (e, genre, asc, desc) => {
+        const fs = parseFloat(getComputedStyle(e).fontSize), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = document.createRange();
+        for (let n; (n = w.nextNode());) for (const m of n.data.matchAll(/\S+/g)) {
+          r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const b = r.getBoundingClientRect();
+          if (!data.pieces[m[0]]) return false;
+          ajoute(genre, m[0], b.left, b.top + scrollY + b.height * asc / (asc + desc), fs);
+        }
+        return true;
+      };
+      const dejaT = [...boutons, ...petits].map((x) => x.style.transform); [...boutons, ...petits].forEach((x) => { x.style.transform = ''; });
+      let bon = mots(titre, 'titre', 1.1, 0.38) && mots(sous, 'sous', 0.976, 0.372);
+      boutons.forEach((b, i) => {
+        const nom = 'b_' + b.textContent.trim().replace(/\s+/g, '_'), q = data.pieces[nom], c = b.getBoundingClientRect();
+        if (!q) { bon = false; return; }
+        ajoute('bouton', nom, c.left, c.top + scrollY, c.height / 3.3, { el: b, cx: c.left + c.width / 2 - W / 2, cy: H / 2 - (c.top + scrollY + c.height / 2), survol: 0 });
+      });
+      petits.forEach((e) => { if (e.hidden) return; const c = e.getBoundingClientRect(); l.push({ genre: 'petits', el: e, cx: c.left + c.width / 2 - W / 2, cy: H / 2 - (c.top + scrollY + c.height / 2) }); });
+      [...boutons, ...petits].forEach((x, i) => { x.style.transform = dejaT[i]; });
+      if (!bon) { fini(); return; }
+      // le bloc du haut et celui du bas viennent vers la caméra et la frôlent : assez près pour devenir immenses, assez loin
+      // pour sortir de l'écran quand ils sont environ 8 fois plus grands, sans jamais nous traverser
+      const groupes = new Map();
+      for (const p of l) {
+        const c = p.el ? p.el.offsetHeight / 2 : 0, [h, b] = p.el ? [p.cy + c, p.cy - c] : [p.Y + 0.7 * p.em, p.Y - 0.19 * p.em], cle = (h + b) / 2 > 0, g = groupes.get(cle) || { h, b };
+        g.h = Math.max(g.h, h); g.b = Math.min(g.b, b); groupes.set(cle, p.g = g); p.D = LOIN[+cle];
+      }
+      for (const g of groupes.values()) { g.y = (g.h + g.b) / 2; const m = (g.h - g.b) / 2, bord = Math.abs(g.y) - m; g.pres = Math.min(1, (m + Math.max(0, H / 2 - bord) / 7.5) / Math.max(1, Math.abs(g.y))); }
+      pieces = l.sort((a, b) => b.D - a.D); mot = '';
+    }
+    function dessineEnseigne(g, dt) {
+      if (!vivante || !pieces) return;
+      const k = g * (FILM_N - 1), a = avance(k), loin = a > LOIN[1] * 0.97 || g >= 1;
+      if (loin) { if (!el.hidden) { el.hidden = true; voile.style.opacity = 0; for (const p of pieces) if (p.el) { p.el.style.transform = ''; p.el.style.pointerEvents = 'none'; if (p.genre === 'petits') p.el.style.opacity = 0; } } return; }
+      if (el.hidden) { el.hidden = false; mot = ''; }
+      entree = Math.min(1, entree + dt / 1.5);
+      let bouge = entree < 1;
+      for (const p of pieces) if (p.genre === 'bouton') { const v = p.el.matches(':hover, :focus-visible') ? 1 : 0; if (p.survol !== v) { p.survol = v > p.survol ? Math.min(1, p.survol + dt / 0.16) : Math.max(0, p.survol - dt / 0.25); bouge = true; } }
+      const cle = [k, px.toFixed(3), py.toFixed(3), scrollY, W, H].join(); if (!bouge && cle === mot) return; mot = cle;
+      const bw = toile.width, bh = toile.height; if (el.width !== bw || el.height !== bh) { el.width = bw; el.height = bh; }
+      gl.viewport(0, 0, bw, bh); gl.clearColor(0, 0, 0, 0); gl.useProgram(prog); gl.bindVertexArray(vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u.im, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform3f(u.ecran, W, H, F);
+      voile.style.opacity = (lisse(0, 0.75, entree) * lisse(0.1, 0.9, 1 - a / LOIN[1])).toFixed(3);
+      const e = 1 - Math.pow(1 - entree, 3), mx = px * 0.055, my = py * 0.045;   // la souris décale un peu la caméra
+      for (const p of pieces) {
+        const D = p.D, q = a / D, reste = 1 - q, S = D / F;
+        const force = lisse(0.045, 0.1, reste) * lisse(0, 0.75, entree);
+        const z0 = D * reste + (1 - e) * 1.1, z = Math.max(0.6 * z0, z0 - (p.survol || 0) * 0.2), dy = p.g.y * (p.g.pres - 1) * q - Math.sign(p.g.y) * FROLE * H / 2 * Math.max(0, Math.sin(Math.PI * Math.min(1, q / 0.875)));
+        // au survol, la plaque avance sur place : son centre ne bouge pas à l'écran
+        const sur = p.survol ? z / z0 - 1 : 0, sx = sur && (p.cx * S + mx) * sur, sy = sur && ((p.cy + dy) * S - my) * sur;
+        if (p.el) {
+          // le vrai bouton suit sa plaque, pour les clics ; les petites lignes s'effacent dès le départ
+          const g2 = D / Math.max(z, 0.05), x = (p.cx * S + mx + sx) * F / z, y = ((p.cy + dy) * S - my + sy) * F / z, vu = reste > 0.12;
+          p.el.style.transform = vu ? `translate(${(x - p.cx).toFixed(2)}px, ${(scrollY - y + p.cy).toFixed(2)}px) ${p.genre === 'petits' ? '' : `scale(${g2.toFixed(4)})`}` : '';
+          p.el.style.pointerEvents = vu ? '' : 'none';
+          if (p.genre === 'petits') { p.el.style.opacity = q > 0 || entree >= 1 ? (q > 0 ? lisse(0.7, 0.97, reste) : 1) : lisse(0.4, 1, entree); continue; }
+        }
+        if (reste < 0.045 || force <= 0) continue;
+        gl.uniform4f(u.o, p.X * S + mx + sx, (p.Y + dy) * S - my + sy, z, p.em * S); gl.uniform1f(u.ep, EPAISSEUR[p.genre]); gl.uniform1f(u.force, force); gl.uniform1f(u.eclat, 1 + 0.16 * (p.survol || 0));
+        gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.uniform1f(u.face, 0); gl.drawArrays(gl.TRIANGLES, p.p.debut, p.p.n);
+        const [ux, uy, ul, uh] = p.p.uv; gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.face, 1); gl.uniform4f(u.cadre, ...p.p.c); gl.uniform4f(u.uv, ux / data.l, uy / data.h, ul / data.l, uh / data.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+    // le départ : les textes ordinaires attendent un peu, sans se montrer, que le relief arrive
+    racine.classList.add('relief-attendu');
+    const limite = setTimeout(() => { if (!vivante) fini(); }, 4000);
+    const image = () => fetch(DOSSIER + 'enseigne.webp').then((x) => (x.ok ? x.blob() : Promise.reject(new Error(x.status)))).then((b) => createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }));
+    Promise.all([fetch(DOSSIER + 'enseigne.json').then((x) => (x.ok ? x.json() : Promise.reject(new Error(x.status)))), image(), document.fonts.load('600 40px "Grenze Gotisch"'), document.fonts.load('600 16px Cinzel')]).then(([d, im]) => {
+      if (abandon) return;
+      data = d; data.im = im;
+      if (!monte3D()) { fini(); return; }
+      im.close(); data.im = null; clearTimeout(limite);
+      racine.classList.add('en-relief'); racine.classList.remove('relief-attendu');
+      vivante = true; place(); demande();
+      new ResizeObserver(place).observe(zone);
+    }).catch(fini);
+    el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fini(); });
+    return { dessine: dessineEnseigne, place, fini, etat: () => ({ vivante, abandon, cache: el.hidden, n: pieces && pieces.length }) };
+  }
+
   function dessine(dt) {
     if (!W) return;
     // sans animation (réglage du système), pas de parallaxe du tout : l'image ne suit que le défilement
@@ -2683,6 +2840,7 @@ void main() {
     else if (c.scene === 'descente') descente(c.etage, u, dt);
     else salle(c.scene, u, dt, i === N - 1);
     noir(noirSaut);
+    if (enseigne) enseigne.dessine(Gs, dt);
     surimpressions(i, u);
   }
 
@@ -2826,6 +2984,7 @@ void main() {
     chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6)));
     // un trajet en cours garde son mouvement, mis à l'échelle, vers le même arrêt à sa nouvelle place
     if (trajet) { const a = proche(arretDe(trajet.cle)); recale(a.y, a.cle); }
+    if (enseigne) enseigne.place();
     if (vide) dessine(0);
     mesures++;
     demande();
@@ -2845,7 +3004,9 @@ void main() {
   }, { passive: true });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; etatActif(); }).observe(voyage);
   document.addEventListener('visibilitychange', etatActif);
-  if (mq.addEventListener) mq.addEventListener('change', (e) => { reduit = e.matches; Gs = G; chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6))); demande(); });
+  if (mq.addEventListener) mq.addEventListener('change', (e) => { reduit = e.matches; if (reduit && enseigne) enseigne.fini(); Gs = G; chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6))); demande(); });
+
+  if (!reduit && !eco()) enseigne = creeEnseigne();
 
   // d'abord les petites images du dehors, pour afficher vite
   if (!filmPossible) for (const nom of ['ciel', 'chateau', 'halo']) charge(nom, 0);
@@ -4226,6 +4387,7 @@ void main() {
     relief: () => ({ etat: film && film.etatRelief, file: film && film.file && film.file.length, finesse, lenteur: +lenteur.toFixed(4), repetee, ecart: ecartMontre, place: placeMontree }),
     trajet: () => (trajet ? { but: Math.round(trajet.but), fin: trajet.fin } : null),
     pas: (sens) => pas(sens),
+    enseigne: () => enseigne && enseigne.etat(),
     suiviPorte: (u) => { const { cam, Z } = cameraPorte(u); const k = ALIGNE.k; return { Z, s: cam.s, porte: versEcran(cam, ALIGNE.x + PORTE_P.x * k, ALIGNE.y + PORTE_P.y * k), fuite: versEcran(cam, ALIGNE.x + FUITE_P.x * k, ALIGNE.y + FUITE_P.y * k) }; },
     memoire: () => Object.values(pretes).reduce((m, p) => m + (p.im.width || 0) * (p.im.height || 0) * 4, 0),
     // la caméra du moment : la scène et son agrandissement, pour mesurer la fluidité
