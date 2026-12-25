@@ -23,7 +23,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"The Wolves Of The Trinity","alternateName":"TWOTT","url":"https://thewolvesofthetrinity.eu/","logo":"https://thewolvesofthetrinity.eu/apple-touch-icon.png","description":"Guilde du serveur Minecraft SAO Chronicles.","slogan":"Trois lames. Une meute. Un destin.","sameAs":["https://discord.gg/KfaDcDwTez","https://wiki.thewolvesofthetrinity.eu/"]}
 </script>
-<link rel="preload" as="image" href="img/arrivee-1/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="img/arrivee-2/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preload" as="image" href="img/arrivee-1/v-affiche.webp" media="not all and (min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -901,6 +901,21 @@ h1 {
     g.putImageData(img, 0, 0);
     return c;
   }
+  // un grain de pellicule à peine visible, posé sur la nuit : il casse les marches que la compression laisse dans les
+  // dégradés sombres du ciel et de la brume
+  let pellicule = null, grainT = 0, grainX = 0, grainY = 0;
+  function posePellicule() {
+    if (!pellicule) {
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const g = c.getContext('2d'), img = g.createImageData(256, 256), r = alea(77);
+      for (let i = 0; i < img.data.length; i += 4) { const v = r() - r(); img.data[i] = img.data[i + 1] = img.data[i + 2] = v > 0 ? 255 : 0; img.data[i + 3] = Math.abs(v) * (v > 0 ? 9 : 14); }
+      g.putImageData(img, 0, 0); pellicule = ctx.createPattern(c, 'repeat');
+    }
+    // il change douze fois par seconde, comme sur un film
+    if (!reduit && temps - grainT > 1 / 12) { grainT = temps; grainX = Math.floor(Math.random() * 256); grainY = Math.floor(Math.random() * 256); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = pellicule;
+    ctx.setTransform(1, 0, 0, 1, -grainX, -grainY); ctx.fillRect(grainX, grainY, Math.ceil(W * dpr), Math.ceil(H * dpr)); ecran();
+  }
   function fabriqueBrumes() {
     brumes = { a: texture(900, 220, 7, .44, 2.2), b: texture(900, 220, 21, .47, 2.6), c: texture(900, 220, 42, .5, 1.8) };
     demande();
@@ -1022,14 +1037,16 @@ h1 {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
   // l'iris : un cercle qui se ferme (t vers 0) ou s'ouvre (t vers 1) sur un point
-  function iris(cx, cy, t) {
+  // chaud : le bord s'éteint vers l'orange, comme une braise ; en noir simple, une flamme blanche y devenait grise
+  function iris(cx, cy, t, chaud) {
     if (t >= 1) return;
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     const R = Math.hypot(W, H) * 1.32 * Math.pow(Math.max(0, t), 1.4);
     if (R < 2) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
     const g = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (chaud) { ctx.globalCompositeOperation = 'multiply'; g.addColorStop(0, '#fff'); g.addColorStop(0.3, '#e0a868'); g.addColorStop(0.65, '#6a3818'); } else g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, '#000');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
   }
   // une lumière chaude qui envahit l'écran (en passant la porte)
   function lumiere(a, cx, cy, k = 0.85) {
@@ -1439,15 +1456,18 @@ h1 {
   // grossier au plus fin : une sur 16, puis une sur 8, sur 4, sur 2, puis toutes (sauf sur téléphone, pour le forfait).
   // Dès le premier paquet, tout le trajet est visible, et il devient de plus en plus fluide. En haut de la page, une courte vidéo en boucle fait vivre la scène.
   // Sans les outils qu'il faut (vieux navigateur, fichier local), l'ancienne scène en images prend sa place
-  // Un nouveau rendu va dans un nouveau dossier (arrivee-2...) : jamais de mélange avec des images gardées en cache
-  const FILM_DOSSIER = 'img/arrivee-1/', FILM_N = 240, FILM_PAS = [16, 8, 4, 2, 1];
+  // Un nouveau rendu va dans un nouveau dossier (arrivee-3...) : jamais de mélange avec des images gardées en cache
+  const FILM_N = 240, FILM_PAS = [16, 8, 4, 2, 1];
+  // l et h : la taille des images du défilement, 8,3 Mo chacune une fois décodée. garde : combien restent en mémoire, un peu
+  // plus que ce que decodeFilm demande d'avance (loin) : sinon une image rendue serait redemandée aussitôt
   const FILMS = {
-    h: { cle: 'h', l: 1600, h: 900, porte: 0.72, garde: 32, loin: 14, max: 5 },
-    v: { cle: 'v', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4 },
+    h: { cle: 'h', dossier: 'img/arrivee-2/', l: 1920, h: 1080, porte: 0.72, garde: 22, loin: 14, max: 5, pleines: true },
+    // le format téléphone garde pour l'instant son ancien calcul, sans images en pleine définition
+    v: { cle: 'v', dossier: 'img/arrivee-1/', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4 },
   };
   // un téléphone, debout ou couché : moins d'images à télécharger et à garder en mémoire
-  const FILM_PETIT = { garde: 18, loin: 9, max: 4 };
-  const reglages = (f) => (matchMedia('(pointer: coarse)').matches && Math.min(W, H) < 600 ? FILM_PETIT : f);
+  const FILM_PETIT = { garde: 12, loin: 8, max: 4 };
+  const reglages = (f) => (matchMedia('(pointer: coarse)').matches && Math.min(W, H) < 600 && f.pleines ? FILM_PETIT : f);
   let film = null, ancien = null, filmPossible = parBlob, secours = null;
   const eco = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || '')); };
 
@@ -1490,13 +1510,13 @@ h1 {
     if (!filmPossible) return;
     const f = FILMS[W >= H ? 'h' : 'v'];
     if (film === f) { if (!f.affiche) chargeAffiche(f, 0); return; }
-    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, boucleRates: 0, montre: false, route: null, lat: 0, repos: 0 });
+    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, boucleRates: 0, montre: false, route: null, lat: 0, repos: 0, sens: 1, pleine: null, absentes: new Set() });
     // téléphone tourné : l'ancien format reste à l'écran, recadré, jusqu'à ce que le nouveau puisse montrer le même endroit
     if (film && !f.affiche) { chargeAffiche(f, 0); return; }
     const avant = film;
     film = f; ancien = null;
     if (avant) {
-      abandonne(avant); videBoucle();
+      abandonne(avant); videBoucle(); lachePleine(avant);
       if (Gs < 2 && avant.images.size) ancien = avant; else videFilm(avant);
     }
     if (!f.affiche) chargeAffiche(f, 0);
@@ -1509,7 +1529,7 @@ h1 {
     im.decoding = 'async';
     im.onload = () => {
       f.demande = false; f.affiche = im;
-      if (filmPossible && film !== f && f === FILMS[W >= H ? 'h' : 'v']) disposition();
+      if (filmPossible) disposition();
       pret(); demande();
     };
     im.onerror = () => {
@@ -1519,7 +1539,7 @@ h1 {
       f.demande = false;
       if (film && !Object.values(FILMS).some((x) => x.demande)) sansFilm();
     };
-    im.src = `${FILM_DOSSIER}${f.cle}-affiche.webp`;
+    im.src = `${f.dossier}${f.cle}-affiche.webp`;
   }
   // le film ne peut pas servir : on revient à l'ancienne scène. En attendant ses images, la première image du film reste là
   function sansFilm() {
@@ -1532,7 +1552,7 @@ h1 {
   }
   function videFilm(f) {
     for (const im of f.images.values()) libere(im);
-    f.images.clear();
+    f.images.clear(); lachePleine(f);
     if (f === film) videBoucle();
   }
   function videBoucle() {
@@ -1548,18 +1568,17 @@ h1 {
     if (!film || !scene.classList.contains('pret')) return;
     const f = film;
     f.utile = i <= 1 || Gs < 2; f.proche = i <= 2;
-    if (!f.utile) { videFilm(f); oublieAncien(); }
+    if (!f.utile) { f.boucleRates = 0; videFilm(f); oublieAncien(); }
     if (!f.proche) { abandonne(f); return; }
     if (i <= 1 && !reduit && !eco() && !flammesEl.arrivee) {
       const v = document.createElement('video');
       v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
       v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
       v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
-      v.src = `${FILM_DOSSIER}${f.cle}-boucle.mp4`;
+      v.src = `${f.dossier}${f.cle}-boucle.mp4`;
       document.body.appendChild(v);
       const b = flammesEl.arrivee = { v, vu: false, t0: 0, refus: false };
       // réseau coupé pendant le chargement : on la redemande, quelques fois seulement
-      v.addEventListener('loadeddata', () => { f.boucleRates = 0; });
       v.addEventListener('error', () => {
         if (flammesEl.arrivee !== b || ++f.boucleRates > 5) return;
         setTimeout(() => { if (flammesEl.arrivee === b) { videBoucle(); gereFilm(chPrep); } }, 1000 * 2 ** f.boucleRates);
@@ -1573,7 +1592,7 @@ h1 {
   function chargeFeux(f) {
     if (f.feux || f.feuxRoute) return;
     f.feuxRoute = true;
-    fetch(`${FILM_DOSSIER}${f.cle}-feux.json`).then((x) => (x.ok ? x.json() : Promise.reject(new Error(x.status)))).then((x) => { f.feux = x; }, () => {
+    fetch(`${f.dossier}${f.cle}-feux.json`).then((x) => (x.ok ? x.json() : Promise.reject(new Error(x.status)))).then((x) => { f.feux = x; }, () => {
       f.feuxRoute = false;
       if (++f.feuxRates < 6) setTimeout(() => chargeFeux(f), 1000 * 2 ** f.feuxRates);
     });
@@ -1586,7 +1605,7 @@ h1 {
     for (let k = 0; k < FILM_N; k += pas) if (!n || k % FILM_PAS[n - 1]) places.push(k);
     if (!n) places.push(FILM_N - 1);
     f.route = ac;
-    fetch(`${FILM_DOSSIER}${f.cle}-${n}.bin`, { priority: n || !f.utile ? 'low' : 'high', signal: ac.signal })
+    fetch(`${f.dossier}${f.cle}-${n}.bin`, { priority: n || !f.utile ? 'low' : 'high', signal: ac.signal })
       .then((x) => (x.ok ? x.arrayBuffer() : Promise.reject(new Error(x.status))))
       .then((b) => {
         if (f.route !== ac) return;
@@ -1606,13 +1625,14 @@ h1 {
   // décode d'avance les images autour de l'endroit où on est, surtout devant, et rend les plus lointaines
   function decodeFilm(f, p, sens, dt) {
     const veut = [], k0 = Math.floor(p), d = sens < 0 ? -1 : 1, { garde, loin } = reglages(f);
-    const ajoute = (k) => { if (k >= 0 && k < FILM_N && f.blobs[k] && !f.images.has(k) && !f.decode.has(k)) veut.push(k); };
+    const ajoute = (k) => { if (k >= 0 && k < FILM_N && f.blobs[k]) { zone.add(k); if (!f.images.has(k) && !f.decode.has(k)) veut.push(k); } };
     // plus on défile vite, ou plus l'appareil est lent à décoder, plus on saute d'images : mieux vaut une image sur 4 à
     // l'heure que toutes en retard
     const vite = Math.abs(p - (f.avant === undefined ? p : f.avant)) / Math.max(dt, 0.001) / 60; f.avant = p;
     f.repos = reduit ? 1 : borne(f.repos + (vite < 0.02 ? dt / 0.5 : -dt / 0.12), 0, 1);
     const besoin = Math.max(vite / 1.4, vite * 60 * f.lat / 5), e = besoin > 4 ? 8 : besoin > 2 ? 4 : besoin > 1 ? 2 : 1;
     const base = Math.floor(p / e) * e, pas = FILM_PAS[Math.max(0, f.paquets - 1)] || 16;
+    const zone = new Set([base, base + e]);  // tout ce qui sert ici, déjà en mémoire ou non
     if (e === 1) { ajoute(k0); ajoute(k0 + 1); }
     for (let k = base + (d > 0 ? e : 0), n = 0; n < Math.max(loin, (pas * 4) / e); k += d * e, n++) ajoute(k);
     for (let k = k0 - d, n = 0; n < Math.max(loin / 3, pas * 2); k -= d, n++) ajoute(k);
@@ -1629,16 +1649,59 @@ h1 {
       }, () => { f.decode.delete(k); if (++f.ratees > 3 && !f.images.size && film === f) sansFilm(); });
     }
     if (f.images.size > garde) {
-      const t = [...f.images.keys()].sort((a, b) => Math.abs(b - p) - Math.abs(a - p));
+      // d'abord celles dont on n'a plus besoin, les plus lointaines en tête
+      const t = [...f.images.keys()].sort((a, b) => zone.has(a) - zone.has(b) || Math.abs(b - p) - Math.abs(a - p));
       for (const k of t.slice(0, f.images.size - garde)) { libere(f.images.get(k)); f.images.delete(k); }
     }
+  }
+  // à l'arrêt, la même image en pleine définition (h/0096.avif) se pose en fondu sur l'image légère, si l'écran a assez de
+  // pixels pour y gagner. Dès que ça bouge, elle est abandonnée, ou elle s'efface, et sa mémoire est rendue : jamais plus
+  // d'une à la fois. On ne demande que le numéro d'une image déjà reçue dans les paquets : les autres peuvent ne pas exister
+  function lachePleine(f) { const q = f.pleine; f.pleine = null; if (q) { clearTimeout(q.minuteur); q.ac.abort(); libere(q.im); } }
+  function chargePleine(f, q) {
+    if (f.pleine !== q) return;
+    if (!tourne()) { lachePleine(f); return; }
+    fetch(`${f.dossier}${f.cle}/${String(q.k).padStart(4, '0')}.avif`, { signal: q.ac.signal })
+      .then((x) => { if (x.status === 404) f.absentes.add(q.k); return x.ok ? x.blob() : Promise.reject(new Error(x.status)); })
+      .then(decode)
+      .then((im) => { if (f.pleine !== q) { libere(im); return; } q.im = im; demande(); })
+      .catch(() => {});  // absente, abandonnée ou réseau coupé : l'image légère reste là, sans nouvel essai avant un autre arrêt
+  }
+  // pose(x) : l'image légère la plus proche de la place x. Donne la force de la pleine définition, de 0 à 1
+  function suitPleine(f, p, pose, large) {
+    const but = borne(G, 0, 1) * (FILM_N - 1), k = pose(but), calme = !trajet && Math.abs(p - but) < 0.3, ici = performance.now();
+    let q = f.pleine;
+    // un paquet vient d'apporter une image plus proche : elle lui laisse la place, même déjà montrée. Sinon les lueurs,
+    // posées au bon endroit, flotteraient à côté de leurs torches
+    if (q && !q.part && (!calme || Math.abs(but - q.but) > 0.25 || (k !== q.k && (!q.t0 || Math.abs(but - q.k) - Math.abs(but - k) > 0.5)))) {
+      if (q.t0 && !reduit) { q.part = ici; q.p = p; } else { lachePleine(f); q = null; }
+    }
+    if (!q) {
+      // en haut de la page, la vidéo couvre déjà tout : rien à demander, sauf si elle ne peut pas tourner. Rien non plus tant
+      // qu'un paquet en route peut apporter une image bien plus proche
+      const v = flammesEl.arrivee;
+      if (!f.pleines || f !== FILMS[W >= H ? 'h' : 'v'] || !calme || !large || !f.images.has(k) || (f.route && Math.abs(k - but) > 1) || f.absentes.has(k) || eco() || (k === 0 && v && !reduit && !v.refus && !v.v.error)) return 0;
+      const n = f.pleine = { k, but, p, im: null, ac: new AbortController(), t0: 0, part: 0, a: 0, minuteur: 0 };
+      n.minuteur = setTimeout(() => chargePleine(f, n), 120);
+      return 0;
+    }
+    if (!q.im) return 0;
+    if (q.part) {
+      const reste = 1 - (ici - q.part) / 120 - Math.abs(p - q.p) / 1.5;
+      if (reste <= 0) { lachePleine(f); return 0; }
+      return q.a * reste;
+    }
+    // l'image légère se pose sur la même place pendant ce temps : inutile d'attendre qu'elle ait fini
+    if (!q.t0) { if (pose(p) !== q.k || f.repos < 0.2) return 0; q.t0 = ici; }
+    return (q.a = reduit ? 1 : lisse(0, 200, ici - q.t0));
   }
   const flammeches = Array.from({ length: 34 }, () => ({ vie: 9, duree: 0 }));
   function plan3D(u, dt) {
     const f = film, p = borne(u, 0, 1) * (FILM_N - 1);
     if (!f.affiche) return;
     if (p > 1) f.montre = true;
-    decodeFilm(f, p, G < Gs - 1e-4 ? -1 : 1, dt);
+    if (Math.abs(G - Gs) > 1e-4) f.sens = G < Gs ? -1 : 1;  // à l'arrêt, on garde d'avance le côté où on allait
+    decodeFilm(f, p, f.sens, dt);
     ecran(); ctx.globalCompositeOperation = 'source-over';
     // l'image couvre l'écran, avec une petite marge pour suivre la souris
     const s = Math.max(W / f.l, H / f.h) * 1.03, l = f.l * s, h = f.h * s, X = (W - l) / 2 + px * W * 0.006, Y = (H - h) / 2 + py * H * 0.006;
@@ -1649,6 +1712,7 @@ h1 {
     // montrerait la terrasse au lieu de la porte : mieux vaut un instant de noir
     if (a < 0 && b > 1 && (p < 8 || !f.paquets)) a = 0;
     if (ancien && (p < 8 || f.images.size)) oublieAncien();
+    const aPl = ancien ? 0 : suitPleine(f, p, (x) => (a < 0 || x - a >= b - x ? b : a), l * dpr > f.l * 1.08), pl = f.pleine;
     const A = a >= 0 ? f.images.get(a) || f.affiche : null, B = b < Infinity ? f.images.get(b) : null;
     ctx.globalAlpha = 1;
     if (ancien) {
@@ -1657,7 +1721,8 @@ h1 {
     } else if (A || B) ctx.drawImage(A || B, X, Y, l, h);
     // deux images éloignées ne se mélangent qu'au milieu du chemin : pas de château dédoublé. À l'arrêt, on se pose sur
     // la plus proche : l'image reste nette
-    if (A && B && b > a) { const t = (p - a) / (b - a); ctx.globalAlpha = mix(b - a <= 2 ? t : lisse(0.35, 0.65, t), t < 0.5 ? 0 : 1, lisse(0, 1, f.repos)); ctx.drawImage(B, X, Y, l, h); }
+    if (A && B && b > a) { const t = (p - a) / (b - a); ctx.globalAlpha = mix(b - a <= 2 ? (f.pleines ? lisse(0.22, 0.78, t) : t) : lisse(0.35, 0.65, t), t < 0.5 ? 0 : 1, lisse(0, 1, f.repos)); ctx.drawImage(B, X, Y, l, h); }
+    if (aPl > 0) { ctx.globalAlpha = aPl; ctx.drawImage(pl.im, X, Y, l, h); }
     // en haut de la page, la scène vivante ; elle s'efface dès les premiers pixels de défilement
     const v = flammesEl.arrivee, aV = 1 - lisse(0, 0.014, u);
     if (v && !reduit && aV > 0.003) {
@@ -1677,12 +1742,13 @@ h1 {
         for (let x = -d; x < W; x += lb) ctx.drawImage(tex, x, y, lb + 1, hb);
       };
       const loin = 1 - lisse(0.72, 0.95, u);
-      nappe(brumes.b, H * 0.5, H * 0.5, Math.max(W, H) * 1.5, 9, 0.16 * loin);
-      nappe(brumes.a, H * 0.62, H * 0.55, Math.max(W, H) * 1.9, 21, 0.13 * loin);
+      nappe(brumes.b, H * 0.5, H * 0.5, Math.max(W, H) * 1.5, 9, (f.pleines ? 0.09 : 0.16) * loin);
+      nappe(brumes.a, H * 0.62, H * 0.55, Math.max(W, H) * 1.9, 21, (f.pleines ? 0.08 : 0.13) * loin);
     }
+    if (f.pleines) posePellicule();
     ctx.globalAlpha = 1;
     const fe = borne((u - IRIS) / (1 - IRIS), 0, 1);
-    iris(F.x, F.y, 1 - fe * fe);
+    iris(F.x, F.y, 1 - fe * fe, f.pleines);
   }
   // les torches et les lanternes : leur place à l'écran, relevée une image sur 4 avec la scène, sert à poser par-dessus
   // des lueurs qui vacillent et des braises qui montent
@@ -2038,12 +2104,13 @@ h1 {
     py = reduit ? 0 : pointeur.y + Math.cos(temps * 0.083) * 0.22;
     const g = borne(Gs, 0, N - 1e-6), i = Math.floor(g), u = g - i, c = chapitres[i];
     if (film && film.utile && chPrep > 1 && Gs >= 2) gereFilm(chPrep);
+    if (film && film.pleine && c.scene !== 'exterieur') lachePleine(film);
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     if (aChauffer.length) { const p = pretes[aChauffer.shift()]; if (p) ctx.drawImage(p.im, 0, 0, 2, 2); }  // une par image affichée
     ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
     if (c.scene === 'exterieur') exterieur(u, dt);
     else if (c.scene === 'porte') {
-      if (film && film.utile) decodeFilm(film, FILM_N - 1, -1, dt);  // prêt si on remonte dehors
+      if (film && film.utile) { decodeFilm(film, FILM_N - 1, -1, dt); if (film.images.size) oublieAncien(); }  // prêt si on remonte dehors
       porte(u, dt);
     }
     else if (c.scene === 'descente') descente(c.etage, u, dt);
@@ -2079,7 +2146,10 @@ h1 {
   function etatActif() {
     actif = visible && !document.hidden;
     if (tourne()) demande();
-    else { cancelAnimationFrame(raf); raf = 0; tPrec = 0; lectureFlammes(false); }
+    else {
+      cancelAnimationFrame(raf); raf = 0; tPrec = 0; lectureFlammes(false);
+      if (film && film.pleine && !film.pleine.im) lachePleine(film);
+    }
   }
 
   // défilement : la position dans la page donne le chapitre et l'avancée dans ce chapitre (de 0 à 1)
@@ -3533,7 +3603,7 @@ h1 {
     etat: () => ({ G: +G.toFixed(3), Gs: +Gs.toFixed(3), images: Object.fromEntries(Object.entries(pretes).map(([n, p]) => [n, p.l])) }),
     aller: (g) => scrollTo(0, positionDe(g)),
     arrets: () => arrets.map((a) => Math.round(a.y)),
-    film: () => (film ? { cle: film.cle, paquets: film.paquets, images: film.images.size, decode: film.decode.size, boucle: flammesEl.arrivee ? !flammesEl.arrivee.v.paused : null } : null),
+    film: () => (film ? { cle: film.cle, paquets: film.paquets, images: film.images.size, decode: film.decode.size, boucle: flammesEl.arrivee ? !flammesEl.arrivee.v.paused : null, mo: Math.round([...film.images.values(), film.pleine && film.pleine.im].reduce((m, im) => m + (im ? im.width * im.height * 4 : 0), 0) / 1e6), pleine: film.pleine ? { k: film.pleine.k, la: !!film.pleine.im, a: +film.pleine.a.toFixed(3), part: !!film.pleine.part } : null } : null),
     trajet: () => (trajet ? { but: Math.round(trajet.but), fin: trajet.fin } : null),
     pas: (sens) => pas(sens),
     suiviPorte: (u) => { const { cam, Z } = cameraPorte(u); const k = ALIGNE.k; return { Z, s: cam.s, porte: versEcran(cam, ALIGNE.x + PORTE_P.x * k, ALIGNE.y + PORTE_P.y * k), fuite: versEcran(cam, ALIGNE.x + FUITE_P.x * k, ALIGNE.y + FUITE_P.y * k) }; },
