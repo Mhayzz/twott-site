@@ -23,7 +23,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"The Wolves Of The Trinity","alternateName":"TWOTT","url":"https://thewolvesofthetrinity.eu/","logo":"https://thewolvesofthetrinity.eu/apple-touch-icon.png","description":"Guilde du serveur Minecraft SAO Chronicles.","slogan":"Trois lames. Une meute. Un destin.","sameAs":["https://discord.gg/KfaDcDwTez","https://wiki.thewolvesofthetrinity.eu/"]}
 </script>
-<link rel="preload" as="image" href="img/arrivee-5/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="img/arrivee-6/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preload" as="image" href="img/arrivee-1/v-affiche.webp" media="not all and (min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1464,12 +1464,12 @@ h1 {
   // ces images : c'est la page qui fait vivre la scène (voir creeRelief), à la même vitesse à l'accueil, en route et à l'arrêt.
   // Le format téléphone, plus ancien, a une courte vidéo en boucle en haut de la page.
   // Sans les outils qu'il faut (vieux navigateur, fichier local), l'ancienne scène en images prend sa place
-  // Un nouveau rendu va dans un nouveau dossier (arrivee-5...) : jamais de mélange avec des images gardées en cache
+  // Un nouveau rendu va dans un nouveau dossier (arrivee-6...) : jamais de mélange avec des images gardées en cache
   const FILM_N = 240, FILM_PAS = [16, 8, 4, 2, 1];
   // l et h : la taille des images du défilement, 8,3 Mo chacune une fois décodée. garde : combien restent en mémoire, un peu
   // plus que ce que decodeFilm demande d'avance (loin) : sinon une image rendue serait redemandée aussitôt
   const FILMS = {
-    h: { cle: 'h', dossier: 'img/arrivee-5/', l: 1920, h: 1080, porte: 0.72, garde: 22, loin: 14, max: 5, pleines: true, relief: true },
+    h: { cle: 'h', dossier: 'img/arrivee-6/', l: 1920, h: 1080, porte: 0.72, garde: 22, loin: 14, max: 5, pleines: true, relief: true },
     // le format téléphone garde pour l'instant son ancien calcul, sans images en pleine définition
     v: { cle: 'v', dossier: 'img/arrivee-1/', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4, boucle: true },
   };
