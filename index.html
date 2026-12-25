@@ -1566,7 +1566,7 @@ h1 {
     f.images.clear(); f.file.length = 0; lachePleine(f);
     if (f === film) videBoucle();
   }
-  const lacheCouches = (q) => { libere(q.carte); libere(q.masque); if (q.figs) for (const x of q.figs) if (x) libere(x.im); };
+  const lacheCouches = (q) => { libere(q.carte); libere(q.masque); libere(q.fine); if (q.figs) for (const x of q.figs) if (x) libere(x.im); };
   function videBoucle() {
     const b = flammesEl.arrivee;
     if (b) { b.v.pause(); b.v.removeAttribute('src'); b.v.load(); b.v.remove(); delete flammesEl.arrivee; }
@@ -1638,7 +1638,7 @@ h1 {
   }
   // ---------- le relief de l'arrivée ----------
   // entre deux images du trajet, on ne fond pas l'une dans l'autre : on déplace vraiment le décor. Pour chaque image, une
-  // petite carte donne la distance de chaque point (h-relief.bin), et on connaît la place de la caméra (h-cameras.json).
+  // petite carte donne la distance de chaque point (h-distances.bin), et on connaît la place de la caméra (h-cameras.json).
   // Chaque image devient une maille en relief, vue depuis la caméra du moment ; les deux images voisines se complètent là
   // où l'une ne voit pas ce que cache un objet proche. Le mouvement est alors continu, quel que soit l'écran.
   // Sans WebGL 2, ou si ces fichiers manquent, le fondu entre les images reste en place
@@ -1647,15 +1647,17 @@ h1 {
     const gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
     if (!gl) return null;
     const TETE = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;\n';
-    // la maille : un sommet par point de la carte, plus un tour qui déborde de l'image. La profondeur écrite est l'inverse
-    // de la distance : le plus proche passe devant. Le décor lui-même ne se déforme jamais : ce qui vit est posé par-dessus
-    const MAILLE = TETE + `uniform sampler2D carte; uniform mat3 R; uniform vec3 T; uniform vec2 champ, loin; uniform vec4 cadre; out vec2 uv;
+    // la maille : un sommet par case de la carte, plus un tour qui déborde de l'image. Elle passe deux fois : couche 0 avec la distance
+    // la plus lointaine autour de chaque case, couche 1 avec la plus proche. Chacune ne garde que les pixels qui sont vraiment à elle.
+    // La profondeur écrite est l'inverse de la distance : le plus proche passe devant. Le décor ne se déforme jamais : ce qui vit est posé dessus
+    const MAILLE = TETE + `uniform sampler2D carte; uniform mat3 R; uniform vec3 T; uniform vec2 champ, loin; uniform vec4 cadre; uniform int couche; out vec2 uv0; out float v0, seule;
 void main() {
-  ivec2 n = textureSize(carte, 0), g = ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1)) - 1;
-  float e = texelFetch(carte, clamp(g, ivec2(0), n - 1), 0).r * 255.;
-  float v = (e < 1. ? e : exp((e - 1.) / 254. * loin.x)) / loin.y;
-  uv = (vec2(g) + .5) / vec2(n);
+  ivec2 n = textureSize(carte, 0) / ivec2(1, 2), g = ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1)) - 1, i = clamp(g, ivec2(0), n - 1);
+  float pres = texelFetch(carte, i, 0).r * 255., fond = texelFetch(carte, i + ivec2(0, n.y), 0).r * 255., e = couche > 0 ? pres : fond;
+  float v = (e < 1. ? e : exp((e - 1.) / 254. * loin.x)) / loin.y; v0 = v; seule = step(pres, fond + 2.);
+  vec2 uv = (vec2(g) + .5) / vec2(n);
   if (g.x < 0) uv.x = -.15; if (g.y < 0) uv.y = -.15; if (g.x == n.x) uv.x = 1.15; if (g.y == n.y) uv.y = 1.15;
+  uv0 = uv;
   vec3 q = R * vec3(vec2(2. * uv.x - 1., 1. - 2. * uv.y) * champ, -1.) + T * v;
   float w = -q.z;
   gl_Position = vec4(q.xy / champ * cadre.xy + w * cadre.zw, (w - 2. * v) * .99999, w);
@@ -1666,9 +1668,24 @@ float bruit(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); retu
     // masque (h-masques.bin) : rouge là où l'on voit une chute d'eau, vert la place des flammes, bleu la mer de nuages, au pixel près.
     // Tout se calcule à la vraie place dans le monde, avec l'heure de la page : la vitesse ne dépend pas de la caméra.
     // figA et figB : le loup et les tissus des premières images, avec le décor qu'ils cachent (boites : leur place dans l'image).
-    // sûr : 1 là où l'image montre vraiment cet endroit, 0 là où la maille est étirée (ce qu'un objet proche cachait)
-    const PEINT = TETE + `uniform sampler2D image, nette, masque, figA, figB; uniform vec4 boites[2]; uniform float force, heure, anime; uniform vec2 taille, champ;
-uniform mat3 axes; uniform vec3 oeil, chutes[8]; uniform vec3 gabarits[8]; in vec2 uv; out vec4 sortie;` + BRUIT + `
+    // La maille ne connaît les distances que par grosses cases : au bord d'un objet, le fond serait entraîné avec lui et se plierait.
+    // Chaque pixel relit donc sa vraie distance (fine) et corrige l'endroit qu'il va chercher, jusqu'à tomber juste ; sinon il laisse
+    // la place. sûr : 1 là où l'image montre vraiment cet endroit, 0 là où elle ne sait pas (ce qu'un objet proche cachait)
+    const PEINT = TETE + `uniform sampler2D image, nette, masque, figA, figB, fine; uniform vec4 boites[2]; uniform float force, heure, anime; uniform vec2 taille, champ, loin;
+uniform mat3 axes, R; uniform vec3 oeil, chutes[8], T, recul; uniform vec3 gabarits[8]; uniform int couche; in vec2 uv0; in float v0, seule; out vec4 sortie; vec2 uv;` + BRUIT + `
+// la distance à cet endroit, entre quatre points de la carte : douce sur une surface, franche et sans escalier au bord d'un objet
+float code(vec2 u) {
+  ivec2 n = textureSize(fine, 0) - 1; vec2 p = u * vec2(n + 1) - .5, f = fract(p); ivec2 i = ivec2(floor(p)), z = ivec2(0);
+  vec4 q = 255. * vec4(texelFetch(fine, clamp(i, z, n), 0).r, texelFetch(fine, clamp(i + ivec2(1, 0), z, n), 0).r, texelFetch(fine, clamp(i + ivec2(0, 1), z, n), 0).r, texelFetch(fine, clamp(i + 1, z, n), 0).r);
+  float m = mix(mix(q.x, q.y, f.x), mix(q.z, q.w, f.x), f.y), a = min(min(q.x, q.y), min(q.z, q.w)), b = max(max(q.x, q.y), max(q.z, q.w));
+  return b - a < 4. ? m : m * 2. > a + b ? b : a;
+}
+// combien de voisins sont à la même distance (un point tout seul, au bord d'un objet, n'est pas une surface), et de quel côté un objet est devant
+vec3 voisins(vec2 u, float e) {
+  vec2 k = 1.5 / vec2(textureSize(fine, 0)); vec4 q = vec4(textureLod(fine, u + vec2(k.x, 0.), 0.).r, textureLod(fine, u - vec2(k.x, 0.), 0.).r, textureLod(fine, u + vec2(0., k.y), 0.).r, textureLod(fine, u - vec2(0., k.y), 0.).r);
+  vec4 n = step(vec4(e + 5.), q * 255.); return vec3(dot(step(abs(q * 255. - e), vec4(3.)), vec4(1.)), n.x - n.y, n.z - n.w);
+}
+float proximite(float e) { return (e < 1. ? e : exp((e - 1.) / 254. * loin.x)) / loin.y; }
 vec3 lit(vec2 u) { vec3 c = textureLod(image, u, 0.).rgb; return force > 0. ? mix(c, textureLod(nette, u, 0.).rgb, force) : c; }
 vec4 tuile(sampler2D f, vec2 t, float rang) { return textureLod(f, vec2(t.x, (rang + clamp(t.y, .002, .998)) * .25), 0.); }
 vec2 ecran(vec3 sens, vec3 dir, float d) { vec3 s = sens * axes; return vec2(1., -1.) * (s.xy + dir.xy * s.z) / d * .5 / champ; }  // un mètre du monde, en part d'image
@@ -1687,7 +1704,9 @@ vec3 chute(vec3 c, float m, vec3 dir, vec3 monde) {
   vec4 voile = vec4(0.);
   for (int i = -3; i < 4; i++) { vec2 q = uv + bas * (float(i) + .35) * H * .05; float w = textureLod(masque, q, 0.).r * smoothstep(-.05, .02, u.y + float(i) * .05) + 1e-4; voile += vec4(lit(q), 1.) * w; }
   voile /= voile.a;
-  vec3 fond = mix(lit(uv - cote * (u.x + .62) * L), lit(uv + cote * (.62 - u.x) * L), clamp(u.x + .5, 0., 1.));
+  // le mur derrière l'eau, deviné d'après ses deux bords, sauf si un objet proche (lanterne, rocher) en cache un
+  vec2 g = uv - cote * (u.x + .62) * L, b = uv + cote * (.62 - u.x) * L, vus = 1.001 - smoothstep(2., 6., vec2(code(g), code(b)) - code(uv)); vus *= clamp(vec2(.5 - u.x, .5 + u.x), .001, 1.);
+  vec3 fond = (lit(g) * vus.x + lit(b) * vus.y) / (vus.x + vus.y);
   float z = y - 8. * heure, onde = bruit(vec2(z * .05, k)) * .8;
   float gros = bruit(vec2((x + onde) * .9 + k, z * .07)), moyen = bruit(vec2((x + onde) * 2.6 + k, z * .13)), fin = bruit(vec2(x * 6.5 + k, z * .22)) * smoothstep(.3, .1, pixel);
   float bord = abs(u.x) + .22 * bruit(vec2(z * .1, k + 3. * sign(u.x))) + .1 * bruit(vec2(z * .27, k + 9. * sign(u.x)));
@@ -1696,10 +1715,40 @@ vec3 chute(vec3 c, float m, vec3 dir, vec3 monde) {
   return mix(c, mix(fond, eau, a), m);
 }
 void main() {
-  if (!gl_FrontFacing) discard;
-  vec2 a = dFdx(uv), b = dFdy(uv), d = min(uv, 1. - uv);
-  float aire = abs(a.x * b.y - a.y * b.x) * taille.x * taille.y;
-  vec3 c = lit(uv), dir = vec3(vec2(2. * uv.x - 1., 1. - 2. * uv.y) * champ, -1.), monde = axes * dir;
+  vec2 a = dFdx(uv0), b = dFdy(uv0);
+  float plein = seule - fwidth(seule);  // 1 : autour d'ici, une seule distance, la première couche suffit
+  if (!gl_FrontFacing || (couche > 0 && plein > .999)) discard;
+  float aire = abs(a.x * b.y - a.y * b.x) * taille.x * taille.y, v = v0, e0 = v0 * loin.y < 1. ? v0 * loin.y : log(v0 * loin.y) / loin.x * 254. + 1., e = code(uv0), juste = 1.;
+  uv = uv0;
+  // en avançant, un objet proche grandit : grand, au carré, dit de combien. Bien au-delà, ce triangle relie un objet au fond, il n'existe pas
+  vec3 dir0 = vec3(vec2(2. * uv0.x - 1., 1. - 2. * uv0.y) * champ, -1.); float grand = min(-(R * dir0 + T * v0).z, 1.);
+  bool fidele = abs(e - e0) < 1.6, etire = aire < .2 * grand * grand;
+  if (!fidele || etire) {
+    // en changeant de distance, l'endroit visé glisse tout droit dans l'image : pente, par unité de 1/distance
+    vec3 s = dir0 + v0 * recul;
+    vec2 pente = (s.xy * recul.z / s.z - recul.xy) / champ * vec2(.5, -.5);
+    // on relit la distance là où elle nous envoie, et on vise entre les essais : juste du premier coup sur une surface inclinée
+    for (int i = 0; i < 4; i++) {
+      float x = v, y = proximite(code(uv0 + (x - v0) * pente)), z = proximite(code(uv0 + (y - v0) * pente)), q = z - 2. * y + x, w = x - (y - x) * (y - x) / q;
+      v = abs(z - y) < 1e-6 || abs(q) < 1e-7 || w < 0. || abs(w - y) > 2. * abs(y - x) ? z : w; uv = uv0 + (v - v0) * pente; e = code(uv);
+      vec2 g = (proximite(e) - v) * pente * taille; if (dot(g, g) < .1) break;
+    }
+    vec2 ecart = (proximite(code(uv)) - v) * pente * taille;
+    aire = 1.;
+    if (dot(ecart, ecart) > 1. || voisins(uv, e).x < 2. || (fidele && etire)) {
+      // aucune distance ne convient : un objet proche cachait cet endroit. On prend le fond visible le plus près, le long du glissement
+      if (couche > 0) discard;
+      juste = 0.; uv = uv0; e = code(uv0); vec2 pas = pente * taille; pas = pas / max(length(pas), 1e-9) * 2.5 / taille;
+      for (int i = 1; i < 13; i++) { vec2 g = pas * float(i); if (code(uv0 + g) < e - 5.) { uv = uv0 + g + pas * 2.; break; } if (code(uv0 - g) < e - 5.) { uv = uv0 - g - pas * 2.; break; } }
+    }
+  }
+  // collé à un objet plus proche, un point du fond en porte un peu la couleur : l'autre image passe d'abord
+  if (plein < .999 && voisins(uv, code(uv)).yz != vec2(0.)) aire = min(aire, .26);
+  vec2 d = min(uv, 1. - uv);
+  vec3 dir = vec3(vec2(2. * uv.x - 1., 1. - 2. * uv.y) * champ, -1.); float recule = -(R * dir + T * v).z;
+  // rien de sûr ici : le fond, étiré, derrière tout le reste
+  gl_FragDepth = juste > 0. ? .5 + .49999 * (1. - 2. * v / recule) : 1. - 1e-6;
+  vec3 c = lit(uv), monde = axes * dir;
   vec2 t = (uv - boites[0].xy) / boites[0].zw;
   if (boites[0].z > 0. && min(t, 1. - t) == clamp(min(t, 1. - t), 0., 1.)) c = mix(c, tuile(figA, t, 0.).rgb, tuile(figA, t, 2.).b);
   t = (uv - boites[1].xy) / boites[1].zw;
@@ -1718,7 +1767,7 @@ void main() {
     vec4 e = vec4(9.2, 12.8, 15.9, 26.4); if (abs(p.x) > 13.5) { p = oeil + monde * (-76.8 - oeil.y) / monde.y; e = vec4(14.3, 16.9, 13.4, 21.4); }
     if (s > 0. && s < 90. && abs(p.x) > e.x && abs(p.x) < e.y && p.z > e.z && p.z < e.w) c *= 1. + anime * smoothstep(90., 65., s) * .16 * (e.w - p.z) / (e.w - e.z) * sin(1.7 * heure + 1.1 * p.x + .6 * p.z);
   }
-  sortie = vec4(c, smoothstep(.25, .6, aire) * smoothstep(0., .012, min(d.x, d.y)));
+  sortie = vec4(c, juste * smoothstep(.25, .6, aire) * smoothstep(0., .012, min(d.x, d.y)));
 }`;
     // le loup et les tissus, sur leur propre maille, posés sur le décor. Quatre tuiles : le décor caché, la figure, puis ses masques
     // (rouge son contour, vert ce qui passe devant elle, bleu ses abords), puis sa distance et sa liberté de mouvement.
@@ -1840,7 +1889,7 @@ void main() {
       if (im) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format === gl.R8 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, im);
       return r;
     }
-    const rend = (r) => { if (casse) return; if (reserve.length < 9) reserve.push(r); else gl.deleteTexture(r.t); };
+    const rend = (r) => { if (casse) return; if (reserve.length < 12) reserve.push(r); else gl.deleteTexture(r.t); };
     function tailles(l, h) {
       if (l === tw && h === th) return;
       tw = l; th = h; c.width = l; c.height = h;
@@ -1878,12 +1927,12 @@ void main() {
         if (para && !tousP.every((p) => gl.getProgramParameter(p, para.COMPLETION_STATUS_KHR))) return null;
         if (!tousP.every(lien)) { casse = true; return false; }
         u = {
-          a: place(pMaille, ['carte', 'masque', 'image', 'nette', 'figA', 'figB', 'boites', 'R', 'T', 'axes', 'oeil', 'chutes', 'gabarits', 'champ', 'loin', 'cadre', 'force', 'taille', 'heure', 'anime']),
+          a: place(pMaille, ['couche', 'fine', 'recul', 'carte', 'masque', 'image', 'nette', 'figA', 'figB', 'boites', 'R', 'T', 'axes', 'oeil', 'chutes', 'gabarits', 'champ', 'loin', 'cadre', 'force', 'taille', 'heure', 'anime']),
           g: place(pFig, ['figure', 'R', 'T', 'pts', 'champ', 'loin', 'cadre', 'boite', 'pas', 'heure', 'anime', 'sorte']),
           m: place(pMele, ['ca', 'cb', 'za', 'zb', 'w', 't', 'cas']),
           f: place(pFeu, ['ma', 'mb', 'lieu', 'taille', 'champ', 'cadre', 'vue', 'va', 'vb', 'oeil', 'pa', 'pb', 'heure', 'cote']),
         };
-        gl.useProgram(pMaille); ['image', 'nette', 'carte', 'masque', 'figA', 'figB'].forEach((n, i) => gl.uniform1i(u.a[n], i));
+        gl.useProgram(pMaille); ['image', 'nette', 'carte', 'masque', 'figA', 'figB', 'fine'].forEach((n, i) => gl.uniform1i(u.a[n], i));
         gl.useProgram(pFig); gl.uniform1i(u.g.figure, 4);
         gl.useProgram(pMele); ['ca', 'cb', 'za', 'zb'].forEach((n, i) => gl.uniform1i(u.m[n], i));
         gl.useProgram(pFeu); gl.uniform1i(u.f.ma, 2); gl.uniform1i(u.f.mb, 3); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
@@ -1892,11 +1941,11 @@ void main() {
       },
       // une image du trajet, sa carte et son masque, puis le loup et les tissus s'il y en a (figs : { im, boite } ou null), envoyés à la
       // carte graphique : les originaux sont rendus aussitôt
-      image(im, carte, masque, figs) {
+      image(im, carte, masque, figs, fine) {
         const l = im.width, h = im.height, envoie = (x, format, filtre) => x && texture(x, x.width, x.height, format, filtre);
-        const q = { width: l, height: h, t: texture(im, l, h, gl.RGBA8, gl.LINEAR), carte: envoie(carte, gl.R8, gl.NEAREST), masque: envoie(masque, gl.RGBA8, gl.LINEAR), figs: (figs || []).map((f) => f && { t: envoie(f.im, gl.RGBA8, gl.LINEAR), boite: f.boite }) };
-        q.close = () => { for (const r of [q.t, q.carte, q.masque]) if (r) rend(r); for (const f of q.figs) if (f && !casse) gl.deleteTexture(f.t.t); q.close = () => {}; };
-        libere(im); libere(carte); libere(masque); if (figs) for (const f of figs) if (f) libere(f.im);
+        const q = { width: l, height: h, t: texture(im, l, h, gl.RGBA8, gl.LINEAR), carte: envoie(carte, gl.R8, gl.NEAREST), masque: envoie(masque, gl.RGBA8, gl.LINEAR), fine: envoie(fine, gl.R8, gl.NEAREST), figs: (figs || []).map((f) => f && { t: envoie(f.im, gl.RGBA8, gl.LINEAR), boite: f.boite }) };
+        q.close = () => { for (const r of [q.t, q.carte, q.masque, q.fine]) if (r) rend(r); for (const f of q.figs) if (f && !casse) gl.deleteTexture(f.t.t); q.close = () => {}; };
+        libere(im); libere(carte); libere(masque); libere(fine); if (figs) for (const f of figs) if (f) libere(f.im);
         return q;
       },
       // A et B : { q: l'image, k: sa place, p: d'où on la regarde, nette, force }. w : la part de B. t : le chemin parcouru de A
@@ -1914,11 +1963,11 @@ void main() {
           const V = camera(cam.m, s.p), S = camera(cam.m, s.k), d = S.P.map((x, i) => x - V.P[i]), figs = s.q.figs, vie = s.q.masque ? anime : 0;
           const R = [S.X, S.Y, S.Z].flatMap((a) => [pt(V.X, a), pt(V.Y, a), pt(V.Z, a)]), T = [pt(V.X, d), pt(V.Y, d), pt(V.Z, d)];
           gl.useProgram(pMaille); gl.enable(gl.DEPTH_TEST);
-          gl.uniformMatrix3fv(u.a.R, false, R); gl.uniform3f(u.a.T, ...T); gl.uniformMatrix3fv(u.a.axes, false, [...S.X, ...S.Y, ...S.Z]); gl.uniform3f(u.a.oeil, ...S.P);
+          gl.uniformMatrix3fv(u.a.R, false, R); gl.uniform3f(u.a.T, ...T); gl.uniformMatrix3fv(u.a.axes, false, [...S.X, ...S.Y, ...S.Z]); gl.uniform3f(u.a.oeil, ...S.P); gl.uniform3f(u.a.recul, pt(S.X, d), pt(S.Y, d), pt(S.Z, d));
           gl.uniform1f(u.a.anime, vie); gl.uniform1f(u.a.force, s.nette ? s.force : 0); gl.uniform4fv(u.a.boites, [0, 1].flatMap((i) => (figs[i] ? figs[i].boite : [0, 0, 0, 0])));
-          lie(0, s.q.t.t); lie(1, (s.nette || s.q).t.t); lie(2, s.q.carte.t); lie(3, (s.q.masque || s.q.t).t); for (const i of [0, 1]) lie(4 + i, (figs[i] ? figs[i].t : s.q.t).t);
+          lie(0, s.q.t.t); lie(1, (s.nette || s.q).t.t); lie(2, s.q.carte.t); lie(3, (s.q.masque || s.q.t).t); for (const i of [0, 1]) lie(4 + i, (figs[i] ? figs[i].t : s.q.t).t); lie(6, s.q.fine.t);
           gl.bindFramebuffer(gl.FRAMEBUFFER, cibles[j].f); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (s.q.carte.l + 2), s.q.carte.h + 1);
+          for (const i of [0, 1]) { gl.uniform1i(u.a.couche, i); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (s.q.carte.l + 2), s.q.carte.h / 2 + 1); }
           if (figs.some(Boolean)) {
             gl.useProgram(pFig); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
             gl.uniformMatrix3fv(u.g.R, false, R); gl.uniform3f(u.g.T, ...T); gl.uniform2f(u.g.champ, ...champ); gl.uniform2f(u.g.loin, ...loin); gl.uniform4f(u.g.cadre, ...place4); gl.uniform1f(u.g.heure, ici); gl.uniform1f(u.g.anime, vie);
@@ -1948,7 +1997,7 @@ void main() {
           }
           gl.disable(gl.BLEND);
         }
-        for (let j = 0; j < 6; j++) lie(j, null);
+        for (let j = 0; j < 7; j++) lie(j, null);
         return c;
       },
       // on est loin dans le château : la mémoire de la carte graphique est rendue
@@ -1965,7 +2014,7 @@ void main() {
     relief = null; reliefMort = true;
     for (const f of Object.values(FILMS)) {
       if (!f.etatRelief) continue;
-      f.etatRelief = 3; f.cam = f.cartes = f.masques = f.figs = null;
+      f.etatRelief = 3; f.cam = f.cartes = f.fines = f.masques = f.figs = null;
       for (const [k, im] of f.images) if (im.t) { libere(im); f.images.delete(k); }
       for (const q of f.file) { lacheCouches(q); if (!q.plate) { f.decode.delete(q.k); f.images.set(q.k, q.im); } }
       f.file.length = 0;
@@ -1988,9 +2037,9 @@ void main() {
       for (let k = 0, o = 4 + 4 * n; k < n; k++) { const t = d.getUint32(4 + 4 * k, true); tout.push(t ? new Blob([new Uint8Array(b, o, t)], { type }) : null); o += t; }
       return tout;
     };
-    Promise.all([lit('cameras.json', 'json'), lit('relief.bin', 'arrayBuffer'), lit('masques.bin', 'arrayBuffer'), lit('figures-0.bin', 'arrayBuffer')]).then(([cam, b, m, g]) => {
-      const cartes = range(b, cam.type), masques = range(m, 'image/avif'), debut = range(g, 'image/avif');
-      if ([cam.m, cartes, masques].some((x) => x.length !== FILM_N) || cam.boites.length !== FIGURES) throw new Error('relief');
+    Promise.all([lit('cameras.json', 'json'), lit('distances.bin', 'arrayBuffer'), lit('masques.bin', 'arrayBuffer'), lit('figures-0.bin', 'arrayBuffer')]).then(([cam, b, m, g]) => {
+      const distances = range(b, cam.type), cartes = distances.splice(0, FILM_N), masques = range(m, 'image/avif'), debut = range(g, 'image/avif');
+      if ([cam.m, cartes, distances, masques].some((x) => x.length !== FILM_N) || cam.boites.length !== FIGURES) throw new Error('relief');
       let suite = null;  // redemandée seulement si on en a besoin et qu'elle a manqué
       const figs = (k) => {
         if (k >= FIGURES) return Promise.resolve(null);
@@ -2002,7 +2051,7 @@ void main() {
         const oui = relief.pret();
         if (oui === null) { setTimeout(attend, 40); return; }
         if (!oui) { reliefPerdu(); return; }
-        f.cam = cam; f.cartes = cartes; f.masques = masques; f.figs = figs; f.etatRelief = 2; lachePleine(f);
+        f.cam = cam; f.cartes = cartes; f.fines = distances; f.masques = masques; f.figs = figs; f.etatRelief = 2; lachePleine(f);
         for (const [k, im] of f.images) versRelief(f, k, im, true);
         demande();
       };
@@ -2016,9 +2065,9 @@ void main() {
   // relief, et le reste jusque-là. Si une carte manque (réseau coupé), l'image attend un peu et redemande
   function versRelief(f, k, im, plate, essai = 0) {
     const rate = () => { if (!plate) { f.decode.delete(k); libere(im); } }, sert = () => film === f && f.utile && f.etatRelief === 2;
-    Promise.all([decode(f.cartes[k]), decode(f.masques[k]), f.figs(k)]).then(([carte, masque, figs]) => {
-      if (!sert()) { rate(); lacheCouches({ carte, masque, figs }); return; }
-      f.file.push({ k, im, carte, masque, figs, plate }); demande();
+    Promise.all([decode(f.cartes[k]), decode(f.masques[k]), f.figs(k), decode(f.fines[k])]).then(([carte, masque, figs, fine]) => {
+      if (!sert()) { rate(); lacheCouches({ carte, masque, figs, fine }); return; }
+      f.file.push({ k, im, carte, masque, figs, fine, plate }); demande();
     }, () => { if (sert() && essai < 6) setTimeout(() => { if (sert()) versRelief(f, k, im, plate, essai + 1); else rate(); }, 500 * 2 ** essai); else rate(); });
   }
   // une seule par image affichée (deux si l'écran est lent), la plus proche d'abord : un envoi prend quelques millisecondes
@@ -2031,7 +2080,7 @@ void main() {
       // rendue en attendant son tour : plus rien à envoyer
       if (!(plate ? f.images.get(k) === im : f.decode.delete(k)) || !im.width) { if (!plate) libere(im); lacheCouches(q); continue; }
       if (im.demandee) retard(f, im.demandee);
-      f.images.set(k, relief.image(im, q.carte, q.masque, q.figs));
+      f.images.set(k, relief.image(im, q.carte, q.masque, q.figs, q.fine));
     }
   }
   // dessine le décor vu de la place p, dans relief.toile. Donne la place montrée, ou -1 si c'est au fondu de s'en charger.
