@@ -23,7 +23,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"The Wolves Of The Trinity","alternateName":"TWOTT","url":"https://thewolvesofthetrinity.eu/","logo":"https://thewolvesofthetrinity.eu/apple-touch-icon.png","description":"Guilde du serveur Minecraft SAO Chronicles.","slogan":"Trois lames. Une meute. Un destin.","sameAs":["https://discord.gg/KfaDcDwTez","https://wiki.thewolvesofthetrinity.eu/"]}
 </script>
-<link rel="preload" as="image" href="img/arrivee-2/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="img/arrivee-5/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preload" as="image" href="img/arrivee-1/v-affiche.webp" media="not all and (min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -665,7 +665,7 @@ h1 {
   const etage = $('etage'), etageNum = $('etageNum'), etageNom = $('etageNom');
   const plan = $('plan'), planBouton = $('planBouton'), planListe = $('planListe'), planIci = $('planIci'), planIciCourt = $('planIciCourt');
   const entrer = $('entrer'), blocHall = $('blocHall');
-  const ctx = toile.getContext('2d', { alpha: false });
+  let ctx = toile.getContext('2d', { alpha: false });  // remplacé un instant par une toile cachée (voir repete)
   const mq = matchMedia('(prefers-reduced-motion: reduce)');
   let reduit = mq.matches;
 
@@ -727,8 +727,8 @@ h1 {
   let visible = true, actif = true, px = 0, py = 0, brumes = null, brumeVisible = 0, chPrep = -1, mesures = 0;
   const pointeur = { x: 0, y: 0, cx: 0, cy: 0 };
   const pretes = {}, voulues = {}, tailleExt = {}, ombres = {};
-  // une image qui vient d'arriver est dessinée une fois en tout petit, cachée sous le fond : la carte graphique la reçoit
-  // tout de suite, au lieu de bloquer une image du trajet la première fois qu'elle apparaît
+  // une image qui vient d'arriver est dessinée une fois sur une petite toile cachée (voir chauffe) : la carte graphique la
+  // reçoit tout de suite, au lieu de ralentir le trajet la première fois qu'elle apparaît
   const aChauffer = [];
   const libere = (im) => { if (im && im.close) im.close(); };
   // par image : les téléchargements en cours (pour pouvoir les abandonner) et le nombre d'échecs de suite
@@ -908,7 +908,7 @@ h1 {
     if (!pellicule) {
       const c = document.createElement('canvas'); c.width = c.height = 256;
       const g = c.getContext('2d'), img = g.createImageData(256, 256), r = alea(77);
-      for (let i = 0; i < img.data.length; i += 4) { const v = r() - r(); img.data[i] = img.data[i + 1] = img.data[i + 2] = v > 0 ? 255 : 0; img.data[i + 3] = Math.abs(v) * (v > 0 ? 9 : 14); }
+      for (let i = 0; i < img.data.length; i += 4) { const v = r() - r(); img.data[i] = img.data[i + 1] = img.data[i + 2] = v > 0 ? 255 : 0; img.data[i + 3] = Math.abs(v) * (v > 0 ? 6 : 14); }
       g.putImageData(img, 0, 0); pellicule = ctx.createPattern(c, 'repeat');
     }
     // il change douze fois par seconde, comme sur un film
@@ -1057,7 +1057,7 @@ h1 {
     ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
-  const vacille = (k) => (reduit ? 0.8 : 0.78 + 0.14 * Math.sin(temps * 6.1 + k) * Math.sin(temps * 2.3 + 1.1 + k) + 0.07 * Math.sin(temps * 15.7 + 2 * k));
+  const vacille = (k) => (reduit ? 0.8 : 0.79 + 0.09 * Math.sin(temps * 2.9 + k) * Math.sin(temps * 1.1 + 1.1 + k) + 0.04 * Math.sin(temps * 5.3 + 2 * k));
   const pulse = (k) => (reduit ? 0.8 : 0.7 + 0.3 * Math.sin(temps * 1.3 + k));
   // les calques de lumière d'une image (torches, feu, lueurs bleues), dans la même pose que l'image
   function lumieres(nom, I, fChaud, fBleu, alpha) {
@@ -1082,6 +1082,7 @@ h1 {
       v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
       v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
       v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      v.defaultPlaybackRate = v.playbackRate = 0.6;  // sans cela, ces feux brûlent deux fois plus vite que les autres du château
       v.src = D.src + (v.canPlayType('video/mp4; codecs="avc1.64001F"') ? '.mp4' : '.webm');
       document.body.appendChild(v);
       const m = new Image(); m.decoding = 'async'; m.src = D.masque;
@@ -1380,7 +1381,7 @@ h1 {
       // elle part d'un point du lit de braises, monte de plus en plus lentement, dérive un peu et s'éteint
       const x = s.x + s.l * hache(j, c, 5) + (hache(j, c, 6) - 0.5) * 36 * v + 2.5 * Math.sin(temps * 2.6 + j);
       const y = s.y - (55 + 70 * hache(j, c, 7)) * v * (1.6 - 0.6 * v);
-      const a = alpha * Math.sin(Math.PI * v) * (0.6 + 0.4 * Math.sin(temps * 11 + j * 2.3));
+      const a = alpha * Math.sin(Math.PI * v) * (0.75 + 0.25 * Math.sin(temps * 3.2 + j * 2.3));
       if (a < 0.01) continue;
       const r = 2.2 + 2.4 * hache(j, c, 8);
       ctx.globalAlpha = a;
@@ -1388,14 +1389,19 @@ h1 {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  function poussiere(dt, vitesse, force) {
-    if (reduit || force <= 0.01) return;
+  // elle flotte dans l'air du lieu : toujours la même montée lente, et la caméra du lieu (cam) la déplace avec le décor
+  let airLieu = '', airCam = null;
+  function poussiere(dt, lieu, cam, force) {
+    if (reduit || force <= 0.01) { airLieu = ''; return; }
+    const v = airLieu === lieu ? airCam : cam, k = cam.a / v.a;
+    airLieu = lieu; airCam = cam;
     ecran(); ctx.globalCompositeOperation = 'lighter';
     for (const g of grains) {
-      g.y -= g.v * vitesse * dt;
-      if (g.y < -0.05) nouveauGrain(g, false);
+      g.x = ((g.x * W - v.e) * k + cam.e) / W; g.y = ((g.y * H - v.f) * k + cam.f) / H - g.v * dt; g.ne = Math.min(1, (g.ne === undefined ? 1 : g.ne) + dt / 1.2);
+      // sorti de l'écran, il renaît n'importe où, en fondu
+      if (g.y < -0.05 || g.y > 1.05 || g.x < -0.05 || g.x > 1.05) { nouveauGrain(g, true); g.ne = 0; }
       const x = (g.x + Math.sin(g.ph + temps * 0.6) * g.amp) * W, y = g.y * H, r = g.t * unite * 3;
-      ctx.globalAlpha = force * g.a * (0.55 + 0.45 * Math.sin(temps * 1.7 + g.ph)) * 0.5;
+      ctx.globalAlpha = force * g.ne * g.a * (0.55 + 0.45 * Math.sin(temps * 1.7 + g.ph)) * 0.5;
       ctx.drawImage(grainImg, x - r, y - r, r * 2, r * 2);
     }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -1410,7 +1416,7 @@ h1 {
       if (e.vie > e.duree) nouvelleEtincelle(e, s, false);
       const k = e.vie, wx = (e.x + e.vx * k + Math.sin(e.ph + k * 2.6) * 0.004) * I.l, wy = (e.y + e.vy * k) * I.h;
       const [x, y] = versEcran(cam, wx, wy);
-      const a = Math.sin(Math.PI * k / e.duree) * (0.55 + 0.45 * Math.sin(temps * 11 + e.ph)) * force;
+      const a = Math.sin(Math.PI * k / e.duree) * (0.72 + 0.28 * Math.sin(temps * 3.2 + e.ph)) * force;
       if (a < 0.01) continue;
       const r = e.t * taille;
       ctx.globalAlpha = a; ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
@@ -1454,16 +1460,18 @@ h1 {
   // le dehors est un plan continu calculé d'avance en 3D : la terrasse, le survol, puis la grande porte. Le défilement le
   // fait avancer, image par image. Il existe en large et en hauteur (téléphone). Les images arrivent par paquets, du plus
   // grossier au plus fin : une sur 16, puis une sur 8, sur 4, sur 2, puis toutes (sauf sur téléphone, pour le forfait).
-  // Dès le premier paquet, tout le trajet est visible, et il devient de plus en plus fluide. En haut de la page, une courte vidéo en boucle fait vivre la scène.
+  // Dès le premier paquet, tout le trajet est visible, et il devient de plus en plus fluide. Le temps est figé dans
+  // ces images : c'est la page qui fait vivre la scène (voir creeRelief), à la même vitesse à l'accueil, en route et à l'arrêt.
+  // Le format téléphone, plus ancien, a une courte vidéo en boucle en haut de la page.
   // Sans les outils qu'il faut (vieux navigateur, fichier local), l'ancienne scène en images prend sa place
-  // Un nouveau rendu va dans un nouveau dossier (arrivee-3...) : jamais de mélange avec des images gardées en cache
+  // Un nouveau rendu va dans un nouveau dossier (arrivee-5...) : jamais de mélange avec des images gardées en cache
   const FILM_N = 240, FILM_PAS = [16, 8, 4, 2, 1];
   // l et h : la taille des images du défilement, 8,3 Mo chacune une fois décodée. garde : combien restent en mémoire, un peu
   // plus que ce que decodeFilm demande d'avance (loin) : sinon une image rendue serait redemandée aussitôt
   const FILMS = {
-    h: { cle: 'h', dossier: 'img/arrivee-2/', l: 1920, h: 1080, porte: 0.72, garde: 22, loin: 14, max: 5, pleines: true },
+    h: { cle: 'h', dossier: 'img/arrivee-5/', l: 1920, h: 1080, porte: 0.72, garde: 22, loin: 14, max: 5, pleines: true, relief: true },
     // le format téléphone garde pour l'instant son ancien calcul, sans images en pleine définition
-    v: { cle: 'v', dossier: 'img/arrivee-1/', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4 },
+    v: { cle: 'v', dossier: 'img/arrivee-1/', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4, boucle: true },
   };
   // un téléphone, debout ou couché : moins d'images à télécharger et à garder en mémoire
   const FILM_PETIT = { garde: 12, loin: 8, max: 4 };
@@ -1471,7 +1479,7 @@ h1 {
   let film = null, ancien = null, filmPossible = parBlob, secours = null;
   const eco = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || '')); };
 
-  // sous Safari, décoder une image bloque la page : c'est donc fait à part, par deux petits assistants. S'ils ne marchent
+  // sous Safari, décoder une image bloque la page : c'est donc fait à part, par deux ou trois petits assistants. S'ils ne marchent
   // pas, la page décode elle-même
   let aides = null, numDecode = 0;
   const attendus = new Map();
@@ -1485,11 +1493,13 @@ h1 {
       try {
         const code = 'onmessage=(e)=>{createImageBitmap(e.data[1]).then((i)=>postMessage([e.data[0],i],[i]),()=>postMessage([e.data[0],null]))}';
         const src = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < (navigator.hardwareConcurrency >= 8 ? 3 : 2); i++) {
           const w = new Worker(src);
+          w.charge = 0;
           w.onmessage = ({ data: [n, im] }) => {
             const q = attendus.get(n);
             attendus.delete(n);
+            if (q) w.charge -= q.blob.size;
             if (!q) libere(im);
             else if (im) q.ok(im);
             else createImageBitmap(q.blob).then(q.ok, q.ko);
@@ -1500,7 +1510,7 @@ h1 {
       } catch (e) { aides = []; }
     }
     if (!aides.length) return createImageBitmap(blob);
-    return new Promise((ok, ko) => { const n = ++numDecode; attendus.set(n, { blob, ok, ko }); aides[n % aides.length].postMessage([n, blob]); });
+    return new Promise((ok, ko) => { const n = ++numDecode; attendus.set(n, { blob, ok, ko }); const w = aides.reduce((m, x) => (x.charge < m.charge ? x : m)); w.charge += blob.size; w.postMessage([n, blob]); });
   }
   // le format des images du film (AVIF) est essayé sur une image minuscule, avant de télécharger quoi que ce soit
   let avif = null;
@@ -1510,14 +1520,14 @@ h1 {
     if (!filmPossible) return;
     const f = FILMS[W >= H ? 'h' : 'v'];
     if (film === f) { if (!f.affiche) chargeAffiche(f, 0); return; }
-    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, boucleRates: 0, montre: false, route: null, lat: 0, repos: 0, sens: 1, pleine: null, absentes: new Set() });
+    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, etatRelief: 0, reliefRates: 0, cam: null, cartes: null, masques: null, figs: null, file: [], boucleRates: 0, montre: false, route: null, lat: 0, repos: 0, sens: 1, pleine: null, absentes: new Set() });
     // téléphone tourné : l'ancien format reste à l'écran, recadré, jusqu'à ce que le nouveau puisse montrer le même endroit
     if (film && !f.affiche) { chargeAffiche(f, 0); return; }
     const avant = film;
     film = f; ancien = null;
     if (avant) {
       abandonne(avant); videBoucle(); lachePleine(avant);
-      if (Gs < 2 && avant.images.size) ancien = avant; else videFilm(avant);
+      if (Gs < 2 && avant.images.size) ancien = avant; else { videFilm(avant); rendRelief(); }
     }
     if (!f.affiche) chargeAffiche(f, 0);
     if (scene.classList.contains('pret')) { chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6))); }
@@ -1552,14 +1562,18 @@ h1 {
   }
   function videFilm(f) {
     for (const im of f.images.values()) libere(im);
-    f.images.clear(); lachePleine(f);
+    for (const q of f.file) { libere(q.im); lacheCouches(q); f.decode.delete(q.k); }
+    f.images.clear(); f.file.length = 0; lachePleine(f);
     if (f === film) videBoucle();
   }
+  const lacheCouches = (q) => { libere(q.carte); libere(q.masque); if (q.figs) for (const x of q.figs) if (x) libere(x.im); };
   function videBoucle() {
     const b = flammesEl.arrivee;
     if (b) { b.v.pause(); b.v.removeAttribute('src'); b.v.load(); b.v.remove(); delete flammesEl.arrivee; }
   }
-  function oublieAncien() { if (ancien) { const f = ancien; ancien = null; videFilm(f); } }
+  function oublieAncien() { if (ancien) { const f = ancien; ancien = null; videFilm(f); rendRelief(); } }
+  // le format affiché n'a pas de relief : la mémoire de la carte graphique est rendue
+  function rendRelief() { if (relief && film && !film.relief) relief.vide(); }
   function abandonne(f) { if (f.route) { const ac = f.route; f.route = null; ac.abort(); } }
   // appelé à chaque changement de chapitre : les paquets ne partent que si l'arrivée est proche, et les images décodées
   // (lourdes en mémoire) sont rendues dès qu'on est entré dans le château. L'image affichée a du retard sur le
@@ -1568,9 +1582,9 @@ h1 {
     if (!film || !scene.classList.contains('pret')) return;
     const f = film;
     f.utile = i <= 1 || Gs < 2; f.proche = i <= 2;
-    if (!f.utile) { f.boucleRates = 0; videFilm(f); oublieAncien(); }
+    if (!f.utile) { f.boucleRates = 0; videFilm(f); oublieAncien(); if (relief) relief.vide(); }
     if (!f.proche) { abandonne(f); return; }
-    if (i <= 1 && !reduit && !eco() && !flammesEl.arrivee) {
+    if (f.boucle && i <= 1 && !reduit && !eco() && !flammesEl.arrivee) {
       const v = document.createElement('video');
       v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
       v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
@@ -1586,7 +1600,7 @@ h1 {
     }
     testeAvif().then((oui) => {
       if (!oui) { if (filmPossible) sansFilm(); return; }
-      paquetSuivant(f); chargeFeux(f);
+      paquetSuivant(f); chargeFeux(f); chargeRelief(f);
     });
   }
   function chargeFeux(f) {
@@ -1614,7 +1628,7 @@ h1 {
         let o = 4 + 4 * nb;
         places.forEach((k, j) => { const t = d.getUint32(4 + 4 * j, true); f.blobs[k] = new Blob([new Uint8Array(b, o, t)], { type: 'image/avif' }); o += t; });
         f.paquets = n + 1; f.essais = 0; f.route = null;
-        demande(); paquetSuivant(f);
+        demande(); chargeRelief(f); paquetSuivant(f);
       })
       .catch(() => {
         if (f.route !== ac) return;  // abandonné exprès
@@ -1622,6 +1636,453 @@ h1 {
         setTimeout(() => paquetSuivant(f), Math.min(30000, 500 * 2 ** f.essais));
       });
   }
+  // ---------- le relief de l'arrivée ----------
+  // entre deux images du trajet, on ne fond pas l'une dans l'autre : on déplace vraiment le décor. Pour chaque image, une
+  // petite carte donne la distance de chaque point (h-relief.bin), et on connaît la place de la caméra (h-cameras.json).
+  // Chaque image devient une maille en relief, vue depuis la caméra du moment ; les deux images voisines se complètent là
+  // où l'une ne voit pas ce que cache un objet proche. Le mouvement est alors continu, quel que soit l'écran.
+  // Sans WebGL 2, ou si ces fichiers manquent, le fondu entre les images reste en place
+  function creeRelief(perdu) {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
+    if (!gl) return null;
+    const TETE = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;\n';
+    // la maille : un sommet par point de la carte, plus un tour qui déborde de l'image. La profondeur écrite est l'inverse
+    // de la distance : le plus proche passe devant. Le décor lui-même ne se déforme jamais : ce qui vit est posé par-dessus
+    const MAILLE = TETE + `uniform sampler2D carte; uniform mat3 R; uniform vec3 T; uniform vec2 champ, loin; uniform vec4 cadre; out vec2 uv;
+void main() {
+  ivec2 n = textureSize(carte, 0), g = ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1)) - 1;
+  float e = texelFetch(carte, clamp(g, ivec2(0), n - 1), 0).r * 255.;
+  float v = (e < 1. ? e : exp((e - 1.) / 254. * loin.x)) / loin.y;
+  uv = (vec2(g) + .5) / vec2(n);
+  if (g.x < 0) uv.x = -.15; if (g.y < 0) uv.y = -.15; if (g.x == n.x) uv.x = 1.15; if (g.y == n.y) uv.y = 1.15;
+  vec3 q = R * vec3(vec2(2. * uv.x - 1., 1. - 2. * uv.y) * champ, -1.) + T * v;
+  float w = -q.z;
+  gl_Position = vec4(q.xy / champ * cadre.xy + w * cadre.zw, (w - 2. * v) * .99999, w);
+}`;
+    const BRUIT = `
+float alea(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+float bruit(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); return mix(mix(alea(i), alea(i + vec2(1, 0)), f.x), mix(alea(i + vec2(0, 1)), alea(i + 1.), f.x), f.y) - .5; }`;
+    // masque (h-masques.bin) : rouge là où l'on voit une chute d'eau, vert la place des flammes, bleu la mer de nuages, au pixel près.
+    // Tout se calcule à la vraie place dans le monde, avec l'heure de la page : la vitesse ne dépend pas de la caméra.
+    // figA et figB : le loup et les tissus des premières images, avec le décor qu'ils cachent (boites : leur place dans l'image).
+    // sûr : 1 là où l'image montre vraiment cet endroit, 0 là où la maille est étirée (ce qu'un objet proche cachait)
+    const PEINT = TETE + `uniform sampler2D image, nette, masque, figA, figB; uniform vec4 boites[2]; uniform float force, heure, anime; uniform vec2 taille, champ;
+uniform mat3 axes; uniform vec3 oeil, chutes[8]; uniform vec3 gabarits[8]; in vec2 uv; out vec4 sortie;` + BRUIT + `
+vec3 lit(vec2 u) { vec3 c = textureLod(image, u, 0.).rgb; return force > 0. ? mix(c, textureLod(nette, u, 0.).rgb, force) : c; }
+vec4 tuile(sampler2D f, vec2 t, float rang) { return textureLod(f, vec2(t.x, (rang + clamp(t.y, .002, .998)) * .25), 0.); }
+vec2 ecran(vec3 sens, vec3 dir, float d) { vec3 s = sens * axes; return vec2(1., -1.) * (s.xy + dir.xy * s.z) / d * .5 / champ; }  // un mètre du monde, en part d'image
+// une chute d'eau : le décor deviné derrière, puis un voile où des filets tombent tous à la même vitesse
+vec3 chute(vec3 c, float m, vec3 dir, vec3 monde) {
+  int n = -1; float d = 1e9; vec2 u = vec2(0.);
+  for (int i = 0; i < 8; i++) {
+    float t = (chutes[i].y - .5 - oeil.y) / monde.y; vec3 p = oeil + monde * t; float h = clamp((chutes[i].z - p.z) / gabarits[i].y, 0., 1.);
+    t = (chutes[i].y - .5 - 2.2 * sqrt(h) - oeil.y) / monde.y; p = oeil + monde * t;
+    vec2 q = vec2((p.x - chutes[i].x) / gabarits[i].x, (chutes[i].z - p.z) / gabarits[i].y);
+    if (t > 0. && t < d && abs(q.x) < .72 && q.y > -.06 && q.y < 1.06) { n = i; d = t; u = q; }
+  }
+  if (n < 0) return c;
+  float L = gabarits[n].x, H = gabarits[n].y, y = u.y * H, x = u.x * L, k = float(n) * 7.3, pixel = d * 2. * champ.y / taille.y;
+  vec2 bas = ecran(vec3(0., 0., -1.), dir, d), cote = ecran(vec3(1., 0., 0.), dir, d);
+  vec4 voile = vec4(0.);
+  for (int i = -3; i < 4; i++) { vec2 q = uv + bas * (float(i) + .35) * H * .05; float w = textureLod(masque, q, 0.).r * smoothstep(-.05, .02, u.y + float(i) * .05) + 1e-4; voile += vec4(lit(q), 1.) * w; }
+  voile /= voile.a;
+  vec3 fond = mix(lit(uv - cote * (u.x + .62) * L), lit(uv + cote * (.62 - u.x) * L), clamp(u.x + .5, 0., 1.));
+  float z = y - 8. * heure, onde = bruit(vec2(z * .05, k)) * .8;
+  float gros = bruit(vec2((x + onde) * .9 + k, z * .07)), moyen = bruit(vec2((x + onde) * 2.6 + k, z * .13)), fin = bruit(vec2(x * 6.5 + k, z * .22)) * smoothstep(.3, .1, pixel);
+  float bord = abs(u.x) + .22 * bruit(vec2(z * .1, k + 3. * sign(u.x))) + .1 * bruit(vec2(z * .27, k + 9. * sign(u.x)));
+  float a = clamp(.74 + gros * .8 + moyen * .7 + fin * .6, 0., 1.) * (1. - smoothstep(.2, .47, bord)) * (1. - smoothstep(.45, .98, u.y)) * smoothstep(-1., 1., y - gabarits[n].z);  // z : l'eau sort plus bas, sous un rocher qui avance
+  vec3 eau = voile.rgb * (1.22 + moyen * .5 + fin * .7 + gros * .3) + .012;
+  return mix(c, mix(fond, eau, a), m);
+}
+void main() {
+  if (!gl_FrontFacing) discard;
+  vec2 a = dFdx(uv), b = dFdy(uv), d = min(uv, 1. - uv);
+  float aire = abs(a.x * b.y - a.y * b.x) * taille.x * taille.y;
+  vec3 c = lit(uv), dir = vec3(vec2(2. * uv.x - 1., 1. - 2. * uv.y) * champ, -1.), monde = axes * dir;
+  vec2 t = (uv - boites[0].xy) / boites[0].zw;
+  if (boites[0].z > 0. && min(t, 1. - t) == clamp(min(t, 1. - t), 0., 1.)) c = mix(c, tuile(figA, t, 0.).rgb, tuile(figA, t, 2.).b);
+  t = (uv - boites[1].xy) / boites[1].zw;
+  if (boites[1].z > 0. && min(t, 1. - t) == clamp(min(t, 1. - t), 0., 1.)) c = mix(c, tuile(figB, t, 0.).rgb, tuile(figB, t, 2.).b);
+  if (anime > 0.) {
+    vec3 m = textureLod(masque, uv, 0.).rgb * anime;
+    if (m.r > .01) c = chute(c, smoothstep(.0, 1., m.r), dir, monde);
+    if (m.b > .01) {  // la mer de nuages : des nappes claires et sombres y dérivent, à leur vraie place, à un mètre par seconde
+      vec2 p = oeil.xy + monde.xy * ((-64. - oeil.z) / monde.z), v = vec2(1., .5) * heure; float loin = length(p - oeil.xy);
+      // vues de biais, elles s'aplatissent : on les dessine plus longues que larges
+      float n = bruit((p - v) * vec2(.021, .0062) + 20.), o = bruit((p - v * 1.7) * vec2(.05, .015) + n * 1.3 + 40.) * smoothstep(620., 260., loin), q = bruit((p - v * 2.3) * vec2(.12, .038) + o + 60.) * smoothstep(300., 110., loin);
+      c *= 1. + m.b * (.34 * n + .24 * o + .11 * q);
+    }
+    // les bannières de la façade : leurs plis prennent la lumière
+    float s = (-73.8 - oeil.y) / monde.y; vec3 p = oeil + monde * s;
+    vec4 e = vec4(9.2, 12.8, 15.9, 26.4); if (abs(p.x) > 13.5) { p = oeil + monde * (-76.8 - oeil.y) / monde.y; e = vec4(14.3, 16.9, 13.4, 21.4); }
+    if (s > 0. && s < 90. && abs(p.x) > e.x && abs(p.x) < e.y && p.z > e.z && p.z < e.w) c *= 1. + anime * smoothstep(90., 65., s) * .16 * (e.w - p.z) / (e.w - e.z) * sin(1.7 * heure + 1.1 * p.x + .6 * p.z);
+  }
+  sortie = vec4(c, smoothstep(.25, .6, aire) * smoothstep(0., .012, min(d.x, d.y)));
+}`;
+    // le loup et les tissus, sur leur propre maille, posés sur le décor. Quatre tuiles : le décor caché, la figure, puis ses masques
+    // (rouge son contour, vert ce qui passe devant elle, bleu ses abords), puis sa distance et sa liberté de mouvement.
+    // pts : les points d'attache, vus de la caméra
+    const FIGURE = TETE + `uniform sampler2D figure; uniform mat3 R; uniform vec3 T, pts[11]; uniform vec2 champ, loin; uniform vec4 cadre, boite; uniform ivec2 pas; uniform float heure, anime; uniform int sorte;
+out vec2 uv, uo; out float lum;
+float saut(float a, float b, float x) { return smoothstep(a, b, x); }
+vec2 tourne(vec2 p, vec2 c, float a) { p -= c; return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)) - p; }
+// le loup hurle, reprend son souffle, puis recommence : 9 secondes
+vec2 loup(vec2 p) {
+  float c = mod(heure, 9.), cri = saut(.5, 1.3, c) * (1. - saut(4.2, 5.2, c)), leve = saut(.0, 1.2, c) * (1. - saut(4.6, 6.4, c));
+  float tr = cri * (sin(c * 22.) * .6 + sin(c * 34.6) * .4) * .006, souffle = sin(heure * 2.1) * (1. - .6 * cri);
+  vec2 N = pts[0].xy, G = pts[2].xy, A = normalize(pts[1].xy - N + vec2(-.12, .1)), B = vec2(-A.y, A.x), Q = pts[3].xy, D = vec2(0.);
+  vec2 g = p - G;
+  D += tourne(p, G, -(1. - cri) * .19 * saut(.02, .16, dot(g, A)) * saut(-.02, .05, dot(g, B)));
+  D += tourne(p + D, N, ((1. - leve) * .1 + tr + souffle * .006) * saut(-.12, .34, dot(p - N, A)));
+  D += tourne(p, Q, (.045 * sin(heure * 1.5) + .02 * sin(heure * 2.9 + 1.)) * saut(.0, .42, p.x - Q.x));
+  float haut = saut(-.55, .15, p.y - pts[4].y);
+  D.y += .007 * souffle * haut;
+  D += vec2(.0035, .002) * sin((p.x - pts[4].x) * 21. + (p.y - pts[4].y) * 13. + heure * 4.2) * haut;
+  return D;
+}
+void main() {
+  lum = 0.; uv = vec2(ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1))) / vec2(pas);
+  vec2 geo = textureLod(figure, vec2(uv.x, (3. + clamp(uv.y, .004, .996)) * .25), 0.).rg, e = (2. * (boite.xy + uv * boite.zw) - 1.) * vec2(1., -1.) * champ, dep = vec2(0.);
+  float v = exp(geo.r * loin.x) / loin.y, b = geo.g;
+  if (sorte == 1) { float d = -pts[4].z; dep = loup(e * d) / d; }
+  else if (e.y > .5 * (pts[6].y / -pts[6].z + pts[9].y / -pts[9].z)) {  // le drapeau
+    float d = -.5 * (pts[7].z + pts[8].z); vec2 p = e * d, U = pts[8].xy - pts[7].xy, V = pts[6].xy - pts[5].xy;
+    float a = dot(p - pts[7].xy, U) / dot(U, U), h = 4.2 * heure - 8.2 * a + 1.6 * dot(p - pts[7].xy, V) / dot(V, V);
+    dep = b * vec2(.03 * sin(h + .9), .062 * sin(h) + .018 * sin(2.3 * h + 1.)) / d;
+    lum = b * (.36 * cos(h) + .15 * cos(2.3 * h + 1.));
+  } else {  // la cape
+    float d = -.5 * (pts[9].z + pts[10].z); vec2 p = e * d, V = pts[10].xy - pts[9].xy;
+    float h = 2.9 * heure + 7. * (p.x - pts[9].x) + 4.2 * dot(p - pts[9].xy, V) / dot(V, V);
+    dep = b * vec2(.045 * sin(h), .022 * sin(h + 1.3)) / d;
+    lum = b * .3 * cos(h);
+  }
+  e += dep * anime; lum *= anime; uo = ((e / champ * vec2(1., -1.) + 1.) * .5 - boite.xy) / boite.zw;
+  vec3 q = R * vec3(e, -1.) + T * v; float w = -q.z;
+  gl_Position = vec4(q.xy / champ * cadre.xy + w * cadre.zw, 0., w);
+}`;
+    const POSE = TETE + `uniform sampler2D figure; in vec2 uv, uo; in float lum; out vec4 sortie;
+vec4 tuile(vec2 t, float rang) { return textureLod(figure, vec2(t.x, (rang + clamp(t.y, .002, .998)) * .25), 0.); }
+void main() { float a = tuile(uv, 2.).r * (1. - tuile(uo, 2.).g); sortie = vec4(tuile(uv, 1.).rgb * max(1. + lum, 0.) * a, a); }`;
+    const PLEIN = TETE + 'void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0., 1.); }';
+    // mêle les deux images : w, la part de la seconde. La plus proche des deux surfaces passe devant ; et là où une image ne
+    // sait pas, l'autre la complète dès le début du déplacement (t), même quand une seule des deux domine
+    const MELE = TETE + `uniform sampler2D ca, cb, za, zb; uniform float w, t; uniform int cas; out vec4 sortie;
+void main() {
+  ivec2 i = ivec2(gl_FragCoord.xy);
+  vec4 A = texelFetch(ca, i, 0);
+  if (cas == 0) { sortie = vec4(A.rgb, 1.); return; }
+  vec4 B = texelFetch(cb, i, 0);
+  if (cas == 1) { sortie = vec4(mix(A.rgb, B.rgb, w), 1.); return; }
+  float a = 1. - texelFetch(za, i, 0).r, b = 1. - texelFetch(zb, i, 0).r, m = max(a * A.a, b * B.a), s = .12 * m + 1e-4;
+  float ka = mix(A.a, A.a * exp(-max(m - a, 0.) / s), smoothstep(0., .3, w)), kb = mix(B.a, B.a * exp(-max(m - b, 0.) / s), smoothstep(0., .3, 1. - w));
+  // un point que la maille ne couvre pas (profondeur vide) ne compte jamais : il serait noir
+  float va = step(1e-7, a), vb = step(1e-7, b);
+  float wa = va * ((1. - w) * (ka + .002) + .06 * (1. - B.a) * A.a * smoothstep(0., .1, 1. - t) + 1e-5), wb = vb * (w * (kb + .002) + .06 * (1. - A.a) * B.a * smoothstep(0., .1, t) + 1e-5);
+  sortie = vec4((A.rgb * wa + B.rgb * wb) / max(wa + wb, 1e-9), 1.);
+}`;
+    // les flammes : un petit plan par feu, tourné vers la caméra, où un bruit monte. Son pied descend dans la vasque, et le masque de
+    // chacune des deux images dit ce qui passe devant. La lueur, elle, n'a pas de bord : elle baigne tout, tant que le feu se voit
+    const PLAN = TETE + `uniform sampler2D ma, mb; uniform vec4 lieu; uniform vec2 taille, champ; uniform vec4 cadre; uniform mat3 vue, va, vb; uniform vec3 oeil, pa, pb; uniform float cote; out vec2 p; out vec3 ua, ub; flat out float vis;
+vec3 dans(mat3 v, vec3 o, vec3 m) { vec3 q = (m - o) * v; return vec3(q.xy / champ * vec2(.5, -.5) - q.z * .5, -q.z); }
+float vu(vec3 m) { vec3 a = dans(va, pa, m), b = dans(vb, pb, m); return mix(textureLod(ma, a.xy / a.z, 0.).g, textureLod(mb, b.xy / b.z, 0.).g, cote); }
+void main() {
+  p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * vec2(5., 3.2) - vec2(2.5, 1.1);
+  vec3 D = vue[0] * taille.x * .5, H = vec3(0., 0., taille.y), m = lieu.xyz + D * p.x + H * p.y, q = (m - oeil) * vue; float w = -q.z;
+  ua = dans(va, pa, m); ub = dans(vb, pb, m);
+  vis = (vu(lieu.xyz + H * .2) + vu(lieu.xyz + H * .5) + vu(lieu.xyz + H * .8) + vu(lieu.xyz + H * .4 - D * .4) + vu(lieu.xyz + H * .4 + D * .4)) * .2;
+  gl_Position = w < .3 || vis < .02 ? vec4(2., 2., 2., 1.) : vec4(q.xy / champ * cadre.xy + w * cadre.zw, 0., w);
+}`;
+    const FEU = TETE + `uniform sampler2D ma, mb; uniform vec4 lieu; uniform float heure, cote; in vec2 p; in vec3 ua, ub; flat in float vis; out vec4 sortie;
+vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx) * 2. - 1.; }
+float g(vec3 i, vec3 f, vec3 o) { return dot(h3(i + o + 60.), f - o); }
+float perlin(vec3 x) {
+  vec3 i = floor(x), f = x - i, u = f * f * f * (f * (f * 6. - 15.) + 10.); vec2 o = vec2(0., 1.);
+  return mix(mix(mix(g(i, f, o.xxx), g(i, f, o.yxx), u.x), mix(g(i, f, o.xyx), g(i, f, o.yyx), u.x), u.y), mix(mix(g(i, f, o.xxy), g(i, f, o.yxy), u.x), mix(g(i, f, o.xyy), g(i, f, o.yyy), u.x), u.y), u.z);
+}
+float bruit(vec2 q, float z) { vec3 x = vec3(q, z); return perlin(x) + .5 * perlin(x * 2.03) + .25 * perlin(x * 4.1); }
+void main() {
+  float k = lieu.w, t = heure * .65, y = (p.y + .22) / 1.22, x = p.x, h = clamp(y, 0., 1.);
+  // le corps de la flamme, tordu par l'air qui monte, de plus en plus vers la pointe
+  float x2 = x + (bruit(vec2(x * .9, h * 1.5 - t * 1.9 - k * 3.3), k * 7. + t * .3) * .75 + .1 * sin(h * 5. - t * 6. + k * 2.)) * h * 1.15;
+  float l = mix(.34, .8, smoothstep(.1, .42, h)) * pow(max(1. - h, 0.), .72), f = 1. - abs(x2) / max(l, .02);
+  f += bruit(vec2(x * 2.6, h * 2.3 - t * 3.2 - k * 3.3), k * 7. + 5. + t * .5) * (.1 + 2.1 * smoothstep(.08, 1., h)) - h * h * .3;
+  f *= smoothstep(0., .1, y) * step(y, 1.);
+  float a = smoothstep(.02, .42, f), coeur = smoothstep(.3, 1.05, f + (1. - h) * .25);
+  if (a > 0.) a *= mix(textureLod(ma, ua.xy / ua.z, 0.).g, textureLod(mb, ub.xy / ub.z, 0.).g, cote);
+  vec3 c = mix(vec3(.86, .24, .03), vec3(1., .42, .07), smoothstep(.05, .5, f)); c = mix(c, vec3(1., .83, .46), coeur); c *= 1. - .25 * smoothstep(.6, 1., h);
+  // la lueur autour, qui respire avec elle
+  float r = length(vec2(x * .8, (p.y - .38) * 1.5)), v = 1. + .07 * sin(t * 3.7 + k * 2.) + .04 * sin(t * 6.1 + k * 5.);
+  float lueur = (.3 * exp(-r * r * 3.4) + .11 * exp(-r * 1.9)) * v * (1. - smoothstep(.9, 1.85, r)) * vis;
+  sortie = vec4(c * a + vec3(1., .47, .16) * lueur * (1. - a), a * mix(.5, 1., smoothstep(.1, .75, f)));  // le bord ajoute sa lumière : il n'assombrit jamais ce qu'il y a derrière
+}`;
+    const fait = (v, f) => {
+      const p = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+      gl.linkProgram(p);
+      return p;
+    };
+    // la carte graphique prépare ces programmes de son côté : on ne lui demande rien tant qu'elle n'a pas fini
+    const pMaille = fait(MAILLE, PEINT), pFig = fait(FIGURE, POSE), pMele = fait(PLEIN, MELE), pFeu = fait(PLAN, FEU), tousP = [pMaille, pFig, pMele, pFeu], para = gl.getExtension('KHR_parallel_shader_compile');
+    let u = null, casse = false, cibles = [], tw = 0, th = 0;
+    c.addEventListener('webglcontextlost', () => { if (!casse) { casse = true; perdu(); } });
+    const place = (p, noms) => Object.fromEntries(noms.map((n) => [n, gl.getUniformLocation(p, n)]));
+    const reglage = (filtre) => {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filtre); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filtre);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    };
+    const reserve = [];  // les textures rendues, prêtes à resservir : en créer une à chaque image coûterait cher
+    function texture(im, l, h, format, filtre) {
+      const j = reserve.findIndex((r) => r.l === l && r.h === h && r.format === format);
+      const r = j < 0 ? { t: gl.createTexture(), l, h, format } : reserve.splice(j, 1)[0];
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, r.t);
+      if (j < 0) { gl.texStorage2D(gl.TEXTURE_2D, 1, format, l, h); reglage(filtre); }
+      if (im) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format === gl.R8 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, im);
+      return r;
+    }
+    const rend = (r) => { if (casse) return; if (reserve.length < 9) reserve.push(r); else gl.deleteTexture(r.t); };
+    function tailles(l, h) {
+      if (l === tw && h === th) return;
+      tw = l; th = h; c.width = l; c.height = h;
+      for (const x of cibles) { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.c); gl.deleteTexture(x.z); }
+      cibles = [0, 1].map(() => {
+        const x = { f: gl.createFramebuffer(), c: gl.createTexture(), z: gl.createTexture() };
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, x.c); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, l, h); reglage(gl.NEAREST);
+        gl.bindTexture(gl.TEXTURE_2D, x.z); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, l, h); reglage(gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, x.f);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x.c, 0);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, x.z, 0);
+        return x;
+      });
+    }
+    // la caméra à la place p du trajet : entre deux images, elle avance et tourne régulièrement. Ses trois axes, puis sa place
+    function camera(M, p) {
+      const i = Math.min(M.length - 1, Math.floor(p)), a = M[i], b = M[Math.min(M.length - 1, i + 1)], t = p - i, m = a.map((x, j) => x + (b[j] - x) * t);
+      const Z = [m[2], m[6], m[10]], X = [m[0], m[4], m[8]], nz = Math.hypot(...Z);
+      for (let j = 0; j < 3; j++) Z[j] /= nz;
+      const s = X[0] * Z[0] + X[1] * Z[1] + X[2] * Z[2];
+      for (let j = 0; j < 3; j++) X[j] -= s * Z[j];
+      const nx = Math.hypot(...X);
+      for (let j = 0; j < 3; j++) X[j] /= nx;
+      return { X, Y: [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], Z, P: [m[3], m[7], m[11]] };
+    }
+    const lie = (n, t) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); };
+    const lien = (p) => gl.getProgramParameter(p, gl.LINK_STATUS);
+    return {
+      toile: c,
+      // prêt à dessiner ? null : pas encore, false : cette carte graphique n'en veut pas
+      pret() {
+        if (casse) return false;
+        if (u) return true;
+        if (para && !tousP.every((p) => gl.getProgramParameter(p, para.COMPLETION_STATUS_KHR))) return null;
+        if (!tousP.every(lien)) { casse = true; return false; }
+        u = {
+          a: place(pMaille, ['carte', 'masque', 'image', 'nette', 'figA', 'figB', 'boites', 'R', 'T', 'axes', 'oeil', 'chutes', 'gabarits', 'champ', 'loin', 'cadre', 'force', 'taille', 'heure', 'anime']),
+          g: place(pFig, ['figure', 'R', 'T', 'pts', 'champ', 'loin', 'cadre', 'boite', 'pas', 'heure', 'anime', 'sorte']),
+          m: place(pMele, ['ca', 'cb', 'za', 'zb', 'w', 't', 'cas']),
+          f: place(pFeu, ['ma', 'mb', 'lieu', 'taille', 'champ', 'cadre', 'vue', 'va', 'vb', 'oeil', 'pa', 'pb', 'heure', 'cote']),
+        };
+        gl.useProgram(pMaille); ['image', 'nette', 'carte', 'masque', 'figA', 'figB'].forEach((n, i) => gl.uniform1i(u.a[n], i));
+        gl.useProgram(pFig); gl.uniform1i(u.g.figure, 4);
+        gl.useProgram(pMele); ['ca', 'cb', 'za', 'zb'].forEach((n, i) => gl.uniform1i(u.m[n], i));
+        gl.useProgram(pFeu); gl.uniform1i(u.f.ma, 2); gl.uniform1i(u.f.mb, 3); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+        gl.bindVertexArray(gl.createVertexArray()); gl.depthFunc(gl.LEQUAL); gl.clearColor(0, 0, 0, 0);
+        return true;
+      },
+      // une image du trajet, sa carte et son masque, puis le loup et les tissus s'il y en a (figs : { im, boite } ou null), envoyés à la
+      // carte graphique : les originaux sont rendus aussitôt
+      image(im, carte, masque, figs) {
+        const l = im.width, h = im.height, envoie = (x, format, filtre) => x && texture(x, x.width, x.height, format, filtre);
+        const q = { width: l, height: h, t: texture(im, l, h, gl.RGBA8, gl.LINEAR), carte: envoie(carte, gl.R8, gl.NEAREST), masque: envoie(masque, gl.RGBA8, gl.LINEAR), figs: (figs || []).map((f) => f && { t: envoie(f.im, gl.RGBA8, gl.LINEAR), boite: f.boite }) };
+        q.close = () => { for (const r of [q.t, q.carte, q.masque]) if (r) rend(r); for (const f of q.figs) if (f && !casse) gl.deleteTexture(f.t.t); q.close = () => {}; };
+        libere(im); libere(carte); libere(masque); if (figs) for (const f of figs) if (f) libere(f.im);
+        return q;
+      },
+      // A et B : { q: l'image, k: sa place, p: d'où on la regarde, nette, force }. w : la part de B. t : le chemin parcouru de A
+      // vers B, ou null pour un simple fondu. cadre : le rectangle de l'image dans la toile, en pixels. heure : celle de la scène
+      // vivante, en secondes ; anime : sa force, de 0 à 1
+      dessine(cam, A, B, w, t, l, h, cadre, heure, anime) {
+        tailles(l, h);
+        const [X, Y, L, HH] = cadre, champ = [cam.th * cam.asp, cam.th], place4 = [L / l, HH / h, (2 * X + L) / l - 1, 1 - (2 * Y + HH) / h], loin = [Math.log(cam.zf / cam.zn), cam.zf], ici = heure % 3600;
+        const pt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        gl.viewport(0, 0, l, h); gl.useProgram(pMaille); gl.enable(gl.DEPTH_TEST);
+        gl.uniform2f(u.a.champ, ...champ); gl.uniform2f(u.a.loin, ...loin); gl.uniform2f(u.a.taille, L, HH); gl.uniform4f(u.a.cadre, ...place4); gl.uniform1f(u.a.heure, ici);
+        gl.uniform3fv(u.a.chutes, cam.chutes.flatMap((c) => c.slice(0, 3))); gl.uniform3fv(u.a.gabarits, cam.chutes.flatMap((c) => c.slice(3)));
+        const vues = [A, B].map((s, j) => {
+          if (!s) return null;
+          const V = camera(cam.m, s.p), S = camera(cam.m, s.k), d = S.P.map((x, i) => x - V.P[i]), figs = s.q.figs, vie = s.q.masque ? anime : 0;
+          const R = [S.X, S.Y, S.Z].flatMap((a) => [pt(V.X, a), pt(V.Y, a), pt(V.Z, a)]), T = [pt(V.X, d), pt(V.Y, d), pt(V.Z, d)];
+          gl.useProgram(pMaille); gl.enable(gl.DEPTH_TEST);
+          gl.uniformMatrix3fv(u.a.R, false, R); gl.uniform3f(u.a.T, ...T); gl.uniformMatrix3fv(u.a.axes, false, [...S.X, ...S.Y, ...S.Z]); gl.uniform3f(u.a.oeil, ...S.P);
+          gl.uniform1f(u.a.anime, vie); gl.uniform1f(u.a.force, s.nette ? s.force : 0); gl.uniform4fv(u.a.boites, [0, 1].flatMap((i) => (figs[i] ? figs[i].boite : [0, 0, 0, 0])));
+          lie(0, s.q.t.t); lie(1, (s.nette || s.q).t.t); lie(2, s.q.carte.t); lie(3, (s.q.masque || s.q.t).t); for (const i of [0, 1]) lie(4 + i, (figs[i] ? figs[i].t : s.q.t).t);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, cibles[j].f); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (s.q.carte.l + 2), s.q.carte.h + 1);
+          if (figs.some(Boolean)) {
+            gl.useProgram(pFig); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+            gl.uniformMatrix3fv(u.g.R, false, R); gl.uniform3f(u.g.T, ...T); gl.uniform2f(u.g.champ, ...champ); gl.uniform2f(u.g.loin, ...loin); gl.uniform4f(u.g.cadre, ...place4); gl.uniform1f(u.g.heure, ici); gl.uniform1f(u.g.anime, vie);
+            gl.uniform3fv(u.g.pts, cam.reperes.flatMap((q) => { const e = q.map((x, i) => x - S.P[i]); return [pt(S.X, e), pt(S.Y, e), pt(S.Z, e)]; }));
+            figs.forEach((f, i) => {
+              if (!f) return;
+              const nx = Math.ceil(f.boite[2] * 480), ny = Math.ceil(f.boite[3] * 270);
+              lie(4, f.t.t); gl.uniform4f(u.g.boite, ...f.boite); gl.uniform2i(u.g.pas, nx, ny); gl.uniform1i(u.g.sorte, i); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (nx + 1), ny);
+            });
+            gl.disable(gl.BLEND);
+          }
+          return S;
+        });
+        gl.disable(gl.DEPTH_TEST); gl.useProgram(pMele); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.uniform1i(u.m.cas, !B ? 0 : t === null ? 1 : 2); gl.uniform1f(u.m.w, w); gl.uniform1f(u.m.t, t || 0);
+        lie(0, cibles[0].c); lie(1, cibles[1].c); lie(2, cibles[0].z); lie(3, cibles[1].z);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        // les flammes, par-dessus, les plus lointaines d'abord
+        const V = camera(cam.m, B ? A.p + (B.p - A.p) * w : A.p), loinDe = (f) => Math.hypot(f[0] - V.P[0], f[1] - V.P[1], f[2] - V.P[2]), [Va, Vb] = [vues[0], vues[1] || vues[0]];
+        if (A.q.masque) {
+          gl.useProgram(pFeu); gl.enable(gl.BLEND); lie(2, A.q.masque.t); lie(3, (B && B.q.masque ? B : A).q.masque.t);
+          gl.uniform2f(u.f.champ, ...champ); gl.uniform4f(u.f.cadre, ...place4); gl.uniform1f(u.f.heure, ici); gl.uniform1f(u.f.cote, B ? w : 0);
+          gl.uniformMatrix3fv(u.f.vue, false, [...V.X, ...V.Y, ...V.Z]); gl.uniform3f(u.f.oeil, ...V.P);
+          gl.uniformMatrix3fv(u.f.va, false, [...Va.X, ...Va.Y, ...Va.Z]); gl.uniform3f(u.f.pa, ...Va.P); gl.uniformMatrix3fv(u.f.vb, false, [...Vb.X, ...Vb.Y, ...Vb.Z]); gl.uniform3f(u.f.pb, ...Vb.P);
+          for (const [i, f] of cam.flammes.map((f, i) => [i, f]).sort((x, y) => loinDe(y[1]) - loinDe(x[1]))) {
+            gl.uniform4f(u.f.lieu, f[0], f[1], f[2], i + 1); gl.uniform2f(u.f.taille, f[3], f[4]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
+          gl.disable(gl.BLEND);
+        }
+        for (let j = 0; j < 6; j++) lie(j, null);
+        return c;
+      },
+      // on est loin dans le château : la mémoire de la carte graphique est rendue
+      vide() {
+        if (!casse) for (const r of reserve) gl.deleteTexture(r.t);
+        reserve.length = 0;
+        if (!casse && tw) { for (const x of cibles) { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.c); gl.deleteTexture(x.z); } cibles = []; tw = th = 0; c.width = c.height = 1; }
+      },
+    };
+  }
+  let relief = null, reliefMort = false;
+  // plus de carte graphique pour le relief (pilote relancé, téléphone à court de mémoire) : on revient au fondu
+  function reliefPerdu() {
+    relief = null; reliefMort = true;
+    for (const f of Object.values(FILMS)) {
+      if (!f.etatRelief) continue;
+      f.etatRelief = 3; f.cam = f.cartes = f.masques = f.figs = null;
+      for (const [k, im] of f.images) if (im.t) { libere(im); f.images.delete(k); }
+      for (const q of f.file) { lacheCouches(q); if (!q.plate) { f.decode.delete(q.k); f.images.set(q.k, q.im); } }
+      f.file.length = 0;
+      if (f.pleine && f.pleine.im && f.pleine.im.t) lachePleine(f);
+    }
+    if (ancien && !ancien.images.size) ancien = null;
+    demande();
+  }
+  // les distances, les masques et les caméras. En les attendant, les images s'affichent déjà, en fondu ; elles prennent du relief ensuite.
+  // Le loup et les tissus, visibles sur les FIGURES premières images seulement, arrivent en deux fois : celles de l'accueil d'abord
+  const FIGURES = 24;
+  function chargeRelief(f) {
+    if (!f.relief || !f.paquets || f.etatRelief || reliefMort || reduit || eco()) return;  // les premières images d'abord
+    relief = relief || creeRelief(reliefPerdu);
+    if (!relief) { reliefMort = true; return; }
+    f.etatRelief = 1;
+    const lit = (nom, sorte) => fetch(`${f.dossier}${f.cle}-${nom}`).then((x) => (x.ok ? x[sorte]() : Promise.reject(new Error(x.status))));
+    const range = (b, type) => {
+      const d = new DataView(b), n = d.getUint32(0, true), tout = [];
+      for (let k = 0, o = 4 + 4 * n; k < n; k++) { const t = d.getUint32(4 + 4 * k, true); tout.push(t ? new Blob([new Uint8Array(b, o, t)], { type }) : null); o += t; }
+      return tout;
+    };
+    Promise.all([lit('cameras.json', 'json'), lit('relief.bin', 'arrayBuffer'), lit('masques.bin', 'arrayBuffer'), lit('figures-0.bin', 'arrayBuffer')]).then(([cam, b, m, g]) => {
+      const cartes = range(b, cam.type), masques = range(m, 'image/avif'), debut = range(g, 'image/avif');
+      if ([cam.m, cartes, masques].some((x) => x.length !== FILM_N) || cam.boites.length !== FIGURES) throw new Error('relief');
+      let suite = null;  // redemandée seulement si on en a besoin et qu'elle a manqué
+      const figs = (k) => {
+        if (k >= FIGURES) return Promise.resolve(null);
+        const i = 2 * k, ici = i < debut.length ? Promise.resolve(debut) : suite || (suite = lit('figures-1.bin', 'arrayBuffer').then((x) => debut.concat(range(x, 'image/avif'))).catch((e) => { suite = null; throw e; }));
+        return ici.then((t) => Promise.all([0, 1].map((j) => t[i + j] && decode(t[i + j]).then((im) => ({ im, boite: cam.boites[k][j] })))));
+      };
+      const attend = () => {
+        if (!relief) return;
+        const oui = relief.pret();
+        if (oui === null) { setTimeout(attend, 40); return; }
+        if (!oui) { reliefPerdu(); return; }
+        f.cam = cam; f.cartes = cartes; f.masques = masques; f.figs = figs; f.etatRelief = 2; lachePleine(f);
+        for (const [k, im] of f.images) versRelief(f, k, im, true);
+        demande();
+      };
+      attend();
+    }).catch(() => {
+      f.etatRelief = 0;
+      if (++f.reliefRates < 6) setTimeout(() => { if (film === f && f.proche) chargeRelief(f); }, 1000 * 2 ** f.reliefRates);
+    });
+  }
+  // une image décodée attend ses cartes, puis son tour pour partir vers la carte graphique. plate : elle est déjà montrée, sans
+  // relief, et le reste jusque-là. Si une carte manque (réseau coupé), l'image attend un peu et redemande
+  function versRelief(f, k, im, plate, essai = 0) {
+    const rate = () => { if (!plate) { f.decode.delete(k); libere(im); } }, sert = () => film === f && f.utile && f.etatRelief === 2;
+    Promise.all([decode(f.cartes[k]), decode(f.masques[k]), f.figs(k)]).then(([carte, masque, figs]) => {
+      if (!sert()) { rate(); lacheCouches({ carte, masque, figs }); return; }
+      f.file.push({ k, im, carte, masque, figs, plate }); demande();
+    }, () => { if (sert() && essai < 6) setTimeout(() => { if (sert()) versRelief(f, k, im, plate, essai + 1); else rate(); }, 500 * 2 ** essai); else rate(); });
+  }
+  // une seule par image affichée (deux si l'écran est lent), la plus proche d'abord : un envoi prend quelques millisecondes
+  // le temps qu'il faut à une image pour être prête à servir, de la demande à la carte graphique
+  const retard = (f, t0) => { f.lat = mix(f.lat || 0.03, Math.min(0.5, (performance.now() - t0) / 1000), 0.15); };
+  function poseFile(f, p, dt) {
+    for (let n = dt > 0.012 ? 2 : 1; n > 0 && f.file.length && relief; n--) {
+      f.file.sort((x, y) => Math.abs(y.k - p) - Math.abs(x.k - p));
+      const q = f.file.pop(), { k, im, plate } = q;
+      // rendue en attendant son tour : plus rien à envoyer
+      if (!(plate ? f.images.get(k) === im : f.decode.delete(k)) || !im.width) { if (!plate) libere(im); lacheCouches(q); continue; }
+      if (im.demandee) retard(f, im.demandee);
+      f.images.set(k, relief.image(im, q.carte, q.masque, q.figs));
+    }
+  }
+  // dessine le décor vu de la place p, dans relief.toile. Donne la place montrée, ou -1 si c'est au fondu de s'en charger.
+  // Une image ne se déplace jamais de plus d'une place : au-delà, on verrait trop de ce qu'elle ne montre pas, et le décor se
+  // déchirerait. Si les deux images voisines sont plus éloignées que cela (paquets en route, défilement très rapide), chacune
+  // fait donc un petit bout du chemin, et un fondu passe de l'une à l'autre
+  let finesse = 1, lenteur = 0.012, mesurees = 0, avantBaisse = 0, cadence = false, ecartMontre = 0, placeMontree = -1;
+  // la part de l'image b dans le mélange : selon la place t entre les deux en route, selon l'image où on se pose à l'arrêt
+  function part(f, a, b, t, bord) {
+    if (b === a || b === Infinity) return 0;
+    return a < 0 ? 1 : mix(lisse(bord, 1 - bord, t), (f.pose - a) / (b - a), lisse(0, 1, f.repos));
+  }
+  // l'heure de la scène vivante. Elle part de zéro quand le relief se montre : l'affiche est justement l'image de cette heure-là
+  let vieDepuis = -1;
+  function heureVie() { if (vieDepuis < 0) vieDepuis = temps; return temps - vieDepuis; }
+  function deplace(f, p, a, b, aPl, X, Y, l, h) {
+    if (!relief || !f.cam || ancien) return -1;
+    const enRelief = (k) => { const q = f.images.get(k); return q && q.carte ? q : null; };
+    const qa = enRelief(a), qb = b === a ? null : enRelief(b);
+    // à l'arrêt, on glisse jusqu'à l'image où on se pose : elle se montre alors telle quelle
+    const pose = lisse(0, 1, f.repos), q = mix(p, f.pose, pose), e = b - a, loin = e > 2;
+    let w = part(f, a, b, (p - a) / e, loin ? 0.35 : 0.2), pa = a + borne(q - a, -1, 1), pb = b - borne(b - q, -1, 1), x = null;
+    if (!(w < 0.5 ? qa : qb)) return -1;
+    if (!qa || !qb) w = w < 0.5 ? 0 : 1;
+    else {
+      if (loin) { pa = a + (q - a) * 2 / e; pb = b - (b - q) * 2 / e; } else x = (q - a) / e;
+    }
+    // l'image nette de l'arrêt remplace l'image légère du même endroit
+    const source = (g, k, vue) => {
+      const s = { q: g, k, p: vue, nette: null, force: 0 }, pl = f.pleine;
+      if (aPl > 0 && pl && pl.k === k && pl.im.t) { s.nette = pl.im; s.force = aPl; }
+      return s;
+    };
+    const seule = !qa || !qb || (x === null ? w < 0.001 || w > 0.999 : x < 0.001 || x > 0.999), second = seule && w >= 0.5;
+    const A = second ? source(qb, b, pb) : source(qa, a, pa), B = seule ? null : source(qb, b, pb);
+    // un appareil qui n'arrive pas à suivre calcule le relief en plus petit. Si ça n'accélère rien, c'est que l'écran a cette
+    // cadence (batterie, 30 images par seconde) : on revient à la pleine finesse. À l'arrêt, l'image reste assez nette
+    if (!cadence) {
+      lenteur = mix(lenteur, dtImage, 0.04);
+      if (++mesurees >= 60 && lenteur > 0.026) {
+        if (avantBaisse && lenteur < 0.045 && lenteur > avantBaisse * 0.9) { cadence = true; finesse = 1; }
+        else if (finesse > 0.5) { finesse = Math.max(0.5, finesse * 0.75); avantBaisse = lenteur; }
+        mesurees = 0;
+      }
+    }
+    ecartMontre = B ? e : 0; placeMontree = B ? mix(pa, pb, w) : A.p;
+    const g = f.repos >= 1 ? Math.max(0.75, finesse) : finesse, z = (toile.width / W) * g;
+    relief.dessine(f.cam, A, B, w, x, Math.round(toile.width * g), Math.round(toile.height * g), [X * z, Y * z, l * z, h * z], heureVie(), 1);
+    return placeMontree;
+  }
+
   // décode d'avance les images autour de l'endroit où on est, surtout devant, et rend les plus lointaines
   function decodeFilm(f, p, sens, dt) {
     const veut = [], k0 = Math.floor(p), d = sens < 0 ? -1 : 1, { garde, loin } = reglages(f);
@@ -1629,7 +2090,7 @@ h1 {
     // plus on défile vite, ou plus l'appareil est lent à décoder, plus on saute d'images : mieux vaut une image sur 4 à
     // l'heure que toutes en retard
     const vite = Math.abs(p - (f.avant === undefined ? p : f.avant)) / Math.max(dt, 0.001) / 60; f.avant = p;
-    f.repos = reduit ? 1 : borne(f.repos + (vite < 0.02 ? dt / 0.5 : -dt / 0.12), 0, 1);
+    f.repos = reduit ? 1 : borne(f.repos + (vite < 0.02 || Gs === G ? dt / 0.5 : -dt / 0.12), 0, 1);
     const besoin = Math.max(vite / 1.4, vite * 60 * f.lat / 5), e = besoin > 4 ? 8 : besoin > 2 ? 4 : besoin > 1 ? 2 : 1;
     const base = Math.floor(p / e) * e, pas = FILM_PAS[Math.max(0, f.paquets - 1)] || 16;
     const zone = new Set([base, base + e]);  // tout ce qui sert ici, déjà en mémoire ou non
@@ -1642,10 +2103,11 @@ h1 {
       f.decode.add(k);
       const t0 = performance.now();
       decode(f.blobs[k]).then((im) => {
-        f.decode.delete(k);
-        f.lat = mix(f.lat || 0.03, Math.min(0.5, (performance.now() - t0) / 1000), 0.15);
-        if (film !== f || !f.utile) { libere(im); return; }
-        f.images.set(k, im); f.ratees = 0; demande();
+        if (f.etatRelief === 2) im.demandee = t0; else retard(f, t0);
+        if (film !== f || !f.utile) { f.decode.delete(k); libere(im); return; }
+        f.ratees = 0;
+        if (f.etatRelief === 2) { versRelief(f, k, im); return; }  // elle reste « en décodage » jusqu'à la carte graphique
+        f.decode.delete(k); f.images.set(k, im); demande();
       }, () => { f.decode.delete(k); if (++f.ratees > 3 && !f.images.size && film === f) sansFilm(); });
     }
     if (f.images.size > garde) {
@@ -1664,12 +2126,12 @@ h1 {
     fetch(`${f.dossier}${f.cle}/${String(q.k).padStart(4, '0')}.avif`, { signal: q.ac.signal })
       .then((x) => { if (x.status === 404) f.absentes.add(q.k); return x.ok ? x.blob() : Promise.reject(new Error(x.status)); })
       .then(decode)
-      .then((im) => { if (f.pleine !== q) { libere(im); return; } q.im = im; demande(); })
+      .then((im) => { if (f.pleine !== q) { libere(im); return; } q.im = f.etatRelief === 2 ? relief.image(im, null) : im; demande(); })
       .catch(() => {});  // absente, abandonnée ou réseau coupé : l'image légère reste là, sans nouvel essai avant un autre arrêt
   }
-  // pose(x) : l'image légère la plus proche de la place x. Donne la force de la pleine définition, de 0 à 1
-  function suitPleine(f, p, pose, large) {
-    const but = borne(G, 0, 1) * (FILM_N - 1), k = pose(but), calme = !trajet && Math.abs(p - but) < 0.3, ici = performance.now();
+  // k : l'image légère où on se pose. Donne la force de la pleine définition, de 0 à 1
+  function suitPleine(f, p, k, large) {
+    const but = borne(G, 0, 1) * (FILM_N - 1), calme = !trajet && Math.abs(p - but) < 0.3, ici = performance.now();
     let q = f.pleine;
     // un paquet vient d'apporter une image plus proche : elle lui laisse la place, même déjà montrée. Sinon les lueurs,
     // posées au bon endroit, flotteraient à côté de leurs torches
@@ -1677,22 +2139,20 @@ h1 {
       if (q.t0 && !reduit) { q.part = ici; q.p = p; } else { lachePleine(f); q = null; }
     }
     if (!q) {
-      // en haut de la page, la vidéo couvre déjà tout : rien à demander, sauf si elle ne peut pas tourner. Rien non plus tant
-      // qu'un paquet en route peut apporter une image bien plus proche
-      const v = flammesEl.arrivee;
-      if (!f.pleines || f !== FILMS[W >= H ? 'h' : 'v'] || !calme || !large || !f.images.has(k) || (f.route && Math.abs(k - but) > 1) || f.absentes.has(k) || eco() || (k === 0 && v && !reduit && !v.refus && !v.v.error)) return 0;
+      // rien à demander tant qu'un paquet en route peut apporter une image bien plus proche
+      if (!f.pleines || f !== FILMS[W >= H ? 'h' : 'v'] || !calme || !large || !f.images.has(k) || (f.route && Math.abs(k - but) > 1) || f.absentes.has(k) || eco()) return 0;
       const n = f.pleine = { k, but, p, im: null, ac: new AbortController(), t0: 0, part: 0, a: 0, minuteur: 0 };
       n.minuteur = setTimeout(() => chargePleine(f, n), 120);
       return 0;
     }
     if (!q.im) return 0;
     if (q.part) {
-      const reste = 1 - (ici - q.part) / 120 - Math.abs(p - q.p) / 1.5;
+      const reste = 1 - (ici - q.part) / 300 - Math.abs(p - q.p) / 4;
       if (reste <= 0) { lachePleine(f); return 0; }
       return q.a * reste;
     }
     // l'image légère se pose sur la même place pendant ce temps : inutile d'attendre qu'elle ait fini
-    if (!q.t0) { if (pose(p) !== q.k || f.repos < 0.2) return 0; q.t0 = ici; }
+    if (!q.t0) { if (Math.abs(f.pose - q.k) > 0.5 || f.repos < 0.2) return 0; q.t0 = ici; }
     return (q.a = reduit ? 1 : lisse(0, 200, ici - q.t0));
   }
   const flammeches = Array.from({ length: 34 }, () => ({ vie: 9, duree: 0 }));
@@ -1701,39 +2161,52 @@ h1 {
     if (!f.affiche) return;
     if (p > 1) f.montre = true;
     if (Math.abs(G - Gs) > 1e-4) f.sens = G < Gs ? -1 : 1;  // à l'arrêt, on garde d'avance le côté où on allait
-    decodeFilm(f, p, f.sens, dt);
+    decodeFilm(f, p, f.sens, dt); poseFile(f, p, dt);
     ecran(); ctx.globalCompositeOperation = 'source-over';
     // l'image couvre l'écran, avec une petite marge pour suivre la souris
     const s = Math.max(W / f.l, H / f.h) * 1.03, l = f.l * s, h = f.h * s, X = (W - l) / 2 + px * W * 0.006, Y = (H - h) / 2 + py * H * 0.006;
-    // entre deux images, on fond l'une dans l'autre
+    // les images qui encadrent la place p
     let a = -1, b = Infinity;
     for (const k of f.images.keys()) { if (k <= p && k > a) a = k; if (k >= p && k < b) b = k; }
     // l'affiche est l'image 0 : elle dépanne au début du trajet, ou tant qu'aucun paquet n'est arrivé. Plus loin, elle
     // montrerait la terrasse au lieu de la porte : mieux vaut un instant de noir
     if (a < 0 && b > 1 && (p < 8 || !f.paquets)) a = 0;
     if (ancien && (p < 8 || f.images.size)) oublieAncien();
-    const aPl = ancien ? 0 : suitPleine(f, p, (x) => (a < 0 || x - a >= b - x ? b : a), l * dpr > f.l * 1.08), pl = f.pleine;
-    const A = a >= 0 ? f.images.get(a) || f.affiche : null, B = b < Infinity ? f.images.get(b) : null;
-    ctx.globalAlpha = 1;
-    if (ancien) {
-      const o = ancien, k = [...o.images.keys()].reduce((m, x) => (Math.abs(x - p) < Math.abs(m - p) ? x : m)), z = Math.max(W / o.l, H / o.h) * 1.03;
-      ctx.drawImage(o.images.get(k), (W - o.l * z) / 2, (H - o.h * z) / 2, o.l * z, o.h * z);
-    } else if (A || B) ctx.drawImage(A || B, X, Y, l, h);
-    // deux images éloignées ne se mélangent qu'au milieu du chemin : pas de château dédoublé. À l'arrêt, on se pose sur
-    // la plus proche : l'image reste nette
-    if (A && B && b > a) { const t = (p - a) / (b - a); ctx.globalAlpha = mix(b - a <= 2 ? (f.pleines ? lisse(0.22, 0.78, t) : t) : lisse(0.35, 0.65, t), t < 0.5 ? 0 : 1, lisse(0, 1, f.repos)); ctx.drawImage(B, X, Y, l, h); }
-    if (aPl > 0) { ctx.globalAlpha = aPl; ctx.drawImage(pl.im, X, Y, l, h); }
-    // en haut de la page, la scène vivante ; elle s'efface dès les premiers pixels de défilement
+    // l'image où on se pose à l'arrêt : la plus proche de l'arrivée, pas de la place du moment. À égalité, toujours la même :
+    // une arrivée pile au milieu de deux images ne saute pas de l'une à l'autre. Si elle change, on y glisse
+    const but = borne(G, 0, 1) * (FILM_N - 1), k = b < Infinity && (a < 0 || but - a > b - but + 0.1) ? b : a, la = k < 0 ? p : k;
+    f.pose = f.pose === undefined || !f.repos || reduit || Math.abs(la - f.pose) < 0.01 ? la : mix(f.pose, la, 1 - Math.exp(-dt / 0.08));
+    if (k >= 0) f.pose = borne(f.pose, a < 0 ? b : a, b < Infinity ? b : a);
+    const aPl = ancien ? 0 : suitPleine(f, p, k, l * dpr > f.l * 1.08), pl = f.pleine;
+    // en haut de la page, la vidéo du format téléphone ; elle s'efface dès les premiers pixels de défilement
     const v = flammesEl.arrivee, aV = 1 - lisse(0, 0.014, u);
+    let vive = 0;
     if (v && !reduit && aV > 0.003) {
       v.vu = true;
-      if (v.v.readyState >= 2 && !v.refus) {
-        if (!v.t0) v.t0 = performance.now();
-        ctx.globalAlpha = aV * Math.min(1, (performance.now() - v.t0) / 600);
-        ctx.drawImage(v.v, X, Y, l, h);
-      }
+      if (v.v.readyState >= 2 && !v.refus) { if (!v.t0) v.t0 = performance.now(); vive = Math.min(1, (performance.now() - v.t0) / 600); }
     }
-    if (!reduit && !ancien) feuxVivants(f, p, dt, X, Y, l, h);
+    // la place montrée : celle du défilement, ou celle de l'image la plus proche quand on est posé
+    const pm = deplace(f, p, a, b, aPl, X, Y, l, h);
+    ctx.globalAlpha = 1;
+    if (pm >= 0) ctx.drawImage(relief.toile, 0, 0, W, H);
+    else {
+      // sans relief, on fond une image dans l'autre. Celles qui sont déjà dans la carte graphique ne se dessinent pas ici
+      const plate = (k) => { const im = f.images.get(k); return im && !im.t && (k || !f.relief) ? im : k === 0 || !im ? f.affiche : null; };
+      const A = a >= 0 ? plate(a) : null, B = b < Infinity && !f.images.get(b).t ? f.images.get(b) : null;
+      if (ancien) {
+        const o = ancien, k = [...o.images.keys()].reduce((m, x) => (Math.abs(x - p) < Math.abs(m - p) ? x : m)), z = Math.max(W / o.l, H / o.h) * 1.03;
+        const q = o.images.get(k), r = [(W - o.l * z) / 2, (H - o.h * z) / 2, o.l * z, o.h * z];
+        if (!q.t) ctx.drawImage(q, ...r);
+        else if (relief && o.cam && q.carte) ctx.drawImage(relief.dessine(o.cam, { q, k, p: k, nette: null, force: 0 }, null, 0, 0, toile.width, toile.height, r.map((x) => (x * toile.width) / W), heureVie(), 1), 0, 0, W, H);
+      } else if (A || B) ctx.drawImage(A || B, X, Y, l, h);
+      // deux images éloignées ne se mélangent qu'au milieu du chemin : pas de château dédoublé. À l'arrêt, on se pose sur
+      // la plus proche : l'image reste nette
+      if (A && B && b > a) { const t = (p - a) / (b - a); ctx.globalAlpha = b - a > 2 ? part(f, a, b, t, 0.35) : f.pleines && b - a > 1 ? part(f, a, b, t, 0.22) : mix(t, part(f, a, b, t, 0), lisse(0, 1, f.repos)); ctx.drawImage(B, X, Y, l, h); }
+      if (aPl > 0 && !pl.im.t && (pl.k || !f.relief)) { ctx.globalAlpha = aPl; ctx.drawImage(pl.im, X, Y, l, h); }
+      if (vive) { ctx.globalAlpha = aV * vive; ctx.drawImage(v.v, X, Y, l, h); }
+    }
+    if (pm < 0 && f.relief && !ancien && k > 0) flammesFixes(f, mix(p, f.pose, lisse(0, 1, f.repos)), X, Y, l, h);
+    if (!reduit && !ancien) feuxVivants(f, pm >= 0 ? pm : mix(p, f.pose, lisse(0, 1, f.repos)), dt, X, Y, l, h);
     // la brume qui passe devant
     if (brumes && !reduit) {
       const nappe = (tex, y, hb, lb, vit, al) => {
@@ -1750,32 +2223,68 @@ h1 {
     const fe = borne((u - IRIS) / (1 - IRIS), 0, 1);
     iris(F.x, F.y, 1 - fe * fe, f.pleines);
   }
-  // les torches et les lanternes : leur place à l'écran, relevée une image sur 4 avec la scène, sert à poser par-dessus
-  // des lueurs qui vacillent et des braises qui montent
+  // la place des feux à l'écran, vus de la place p, et la part visible de chacun. Format large : leur place dans le monde et la
+  // caméra. Format téléphone, plus ancien : leur place à l'écran, relevée une image sur 4
+  function placeFeux(f, p, X, Y, l, h) {
+    const vus = [], { lieux, cam } = f.feux;
+    if (lieux) {
+      const k = Math.min(cam.m.length - 2, Math.floor(p)), t = p - k, a = cam.m[k], b = cam.m[k + 1], m = a.map((x, i) => x + (b[i] - x) * t);
+      lieux.forEach(([n, x, y, z, r], i) => {
+        const q = [x - m[3], y - m[7], z - m[11]], axe = (j) => m[j] * q[0] + m[j + 4] * q[1] + m[j + 8] * q[2], d = -axe(2) * 2 * cam.th;
+        if (d > 0.4) vus.push([n, X + (0.5 + axe(0) / d / cam.asp) * l, Y + (0.5 - axe(1) / d) * h, r / d * h, mix(+f.feux.vus[i][k], +f.feux.vus[i][k + 1], t) / 9]);
+      });
+      return vus;
+    }
+    const i = Math.min(f.feux.length - 1, Math.floor(p / 4)), t = p / 4 - i, ici = new Map(f.feux[i].map((q) => [q[0], q])), apres = new Map((f.feux[i + 1] || f.feux[i]).map((q) => [q[0], q]));
+    for (const n of new Set([...ici.keys(), ...apres.keys()])) {
+      const a = ici.get(n), b = apres.get(n), q = a || b, w = b || a;
+      vus.push([n, X + mix(q[1], w[1], t) * l, Y + mix(q[2], w[2], t) * h, mix(q[3], w[3], t) * h, mix(a ? 1 : 0, b ? 1 : 0, t)]);
+    }
+    return vus;
+  }
+  // les images n'ont pas de flammes : c'est le relief qui les dessine. Sans lui, une flamme toute prête se pose sur chaque
+  // torche. Par feu : la hauteur de la flamme, puis la place de son pied sous le centre du feu, en part de la taille du feu
+  const TORCHES = { 0: [1.23, 0.16], 1: [1.41, 0.11], 2: [1.23, 0.16], 3: [1.41, 0.11], 29: [1.13, 0.54], 30: [1.13, 0.54] };
+  let flammeFixe = null;
+  function flammesFixes(f, p, X, Y, l, h) {
+    if (!flammeFixe) { flammeFixe = new Image(); flammeFixe.onload = demande; flammeFixe.src = `${f.dossier}flamme.webp`; }
+    if (!f.feux || !flammeFixe.naturalWidth) return;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+    for (const [k, x, y, r, vu] of placeFeux(f, p, X, Y, l, h)) {
+      const q = TORCHES[k];
+      ctx.globalAlpha = vu;
+      if (q && vu > 0.01) { const c = r * q[0] * 1.6; ctx.drawImage(flammeFixe, x - c / 2, y + r * q[1] - c * 0.8125, c, c); }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // les torches et les lanternes : par-dessus, des lueurs qui respirent et des braises qui montent. Une lueur ne s'allume et ne
+  // s'éteint jamais d'un coup, même en défilant vite : elle met au moins 0,4 s, comptées sur l'horloge et non sur le trajet
+  const lueurs = new Map();
   function feuxVivants(f, p, dt, X, Y, l, h) {
-    if (!f.feux || !f.feux.length) return;
-    const i = Math.min(f.feux.length - 1, Math.floor(p / 4)), t = p / 4 - i, ici = f.feux[i], apres = new Map((f.feux[i + 1] || ici).map((q) => [q[0], q]));
-    const vus = [];
-    for (const q of ici) { const w = apres.get(q[0]); if (w) vus.push([q[0], X + mix(q[1], w[1], t) * l, Y + mix(q[2], w[2], t) * h, mix(q[3], w[3], t) * h]); }
+    if (!f.feux) return;
+    const vus = placeFeux(f, p, X, Y, l, h);
     ctx.globalCompositeOperation = 'lighter';
-    for (const [k, x, y, r] of vus) {
-      const R = borne(r * 5, 5, H * 0.3);
-      ctx.globalAlpha = 0.34 * borne(vacille(k * 1.7), 0, 1);
+    for (const q of vus) {
+      const [k, x, y, r, vu] = q, avant = lueurs.has(k) ? lueurs.get(k) : vu, a = avant + borne(vu - avant, -dt / 0.4, dt / 0.4), R = borne(r * 5, 5, H * 0.3);
+      lueurs.set(k, a); q[4] = a;
+      if (a < 0.01) continue;
+      // un feu vacille, une fenêtre ou une lanterne respire à peine
+      ctx.globalAlpha = 0.34 * a * (TORCHES[k] ? 0.79 + 0.08 * Math.sin(temps * 2.9 + k * 1.7) * Math.sin(temps * 1.1 + 1.1 + k) + 0.04 * Math.sin(temps * 5.3 + 2 * k) : 0.79 + 0.05 * Math.sin(temps * 0.8 + k * 2.1));
       ctx.drawImage(lueurFeu, x - R, y - R, R * 2, R * 2);
     }
-    const sources = vus.filter((q) => q[3] > 3);
+    const sources = vus.filter((q) => q[3] > 3 && q[4] > 0.3);
     for (const e of flammeches) {
       e.vie += dt;
       if (e.vie > e.duree) {
         if (!sources.length) continue;
-        e.k = sources[Math.floor(Math.random() * sources.length)][0]; e.vie = 0; e.duree = mix(1.2, 3.4, Math.random());
+        e.k = sources[Math.floor(Math.random() * sources.length)][0]; e.vie = 0; e.duree = mix(2, 4.4, Math.random());
         e.x = (Math.random() - 0.5) * 0.6; e.v = mix(2.2, 5.5, Math.random()); e.ph = Math.random() * 6.283; e.t = mix(0.6, 1.5, Math.random());
       }
-      const q = sources.find((w) => w[0] === e.k);
+      const q = vus.find((w) => w[0] === e.k);
       if (!q) continue;
       const a = e.vie / e.duree, r = Math.min(q[3], H * 0.07);
       const x = q[1] + r * (e.x - 1.6 * a * a + 0.35 * Math.sin(e.ph + e.vie * 3)), y = q[2] - r * e.v * a, c = e.t * unite * borne(r / 22, 0.8, 2.6);
-      ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, a * 1.02)) * (0.6 + 0.4 * Math.sin(temps * 9 + e.ph));
+      ctx.globalAlpha = q[4] * Math.sin(Math.PI * Math.min(1, a * 1.02)) * (0.75 + 0.25 * Math.sin(temps * 3 + e.ph));
       if (ctx.globalAlpha > 0.02) ctx.drawImage(braiseImg, x - c * 2, y - c * 2, c * 4, c * 4);
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -1817,7 +2326,7 @@ h1 {
     if (brumes) bande(brumes.a, D.brumeLoin, L.chY + L.chH * 0.5, H * 0.75, W * 1.4, 7, 0.55);
     couche('chateau', { x: L.chX, y: L.chY, l: L.chW, h: L.chH }, D.chateau, 1);
     if (pretes.halo) {
-      const f = reduit ? 0.7 : 0.66 + 0.16 * Math.sin(temps * 6.1) * Math.sin(temps * 2.3 + 1.1) + 0.08 * Math.sin(temps * 15.7);
+      const f = reduit ? 0.7 : 0.66 + 0.1 * Math.sin(temps * 2.9) * Math.sin(temps * 1.1 + 1.1) + 0.04 * Math.sin(temps * 5.3);
       ctx.globalCompositeOperation = 'lighter';
       couche('halo', { x: L.chX, y: L.chY, l: L.chW, h: L.chH }, D.chateau, 0.9 * f);
       ctx.globalCompositeOperation = 'source-over';
@@ -1833,7 +2342,7 @@ h1 {
         if (b.vie > b.duree || b.d - z < 0.5) { nouvelle(b, false); continue; }
         const bu = b.u + Math.sin(b.ph + temps * 0.9) * b.amp, bv = b.v - b.vie * b.vit;
         const [bx, by, bk] = pose(L.chX + bu * L.chW, L.chY + bv * L.chH, b.d);
-        const a = Math.sin(Math.PI * b.vie / b.duree) * (0.55 + 0.45 * Math.sin(temps * 9 + b.ph)) * lisse(0.5, 1.2, b.d - z);
+        const a = Math.sin(Math.PI * b.vie / b.duree) * (0.72 + 0.28 * Math.sin(temps * 3 + b.ph)) * lisse(0.5, 1.2, b.d - z);
         if (a <= 0.01) continue;
         const s = b.t * bk * unite * 4;
         ctx.globalAlpha = a;
@@ -1956,7 +2465,7 @@ h1 {
     // pendant que la vue ouverte prend le relais, une bouffée de lumière masque le passage
     if (aO > 0 && aO < 1) {
       const [lx, ly] = versEcran(cam, ALIGNE.x + PORTE_P.x * ALIGNE.k, ALIGNE.y + 930 * ALIGNE.k);
-      lumiere(0.34 * Math.sin(Math.PI * aO), lx, ly, 0.55);
+      lumiere(0.1 * Math.sin(Math.PI * aO), lx, ly, 0.55);
     }
     const [dx, dy] = versEcran(cam, PORTE_L.x, PORTE_L.y);
     // on entre : la lumière monte, et le hall apparaît dedans ; à la fin, on dessine exactement le début du hall
@@ -1977,8 +2486,8 @@ h1 {
       const [hx, hy] = versEcran(ch, IMAGES.hall.l * 0.5, IMAGES.hall.h * 0.45);
       fx = mix(fx, hx, aH); fy = mix(fy, hy, aH);
     }
-    lumiere(0.55 * lisse(0.8, 0.93, u) * (1 - 0.6 * lisse(0.93, 1, u)), fx, fy);
-    poussiere(dt, 1, mix(0.5 * lisse(0.6, 0.8, u), 0.75, aH));
+    lumiere(0.26 * lisse(0.72, 1, u), fx, fy);
+    poussiere(dt, 'porte', cam, mix(0.5 * lisse(0.6, 0.8, u), 0.75, aH));
     // l'iris s'ouvre vite, puis de plus en plus doucement, pendant que la caméra avance déjà. Il se rouvre là où il
     // s'est refermé dehors (sur la porte du château), puis glisse vers la porte en s'ouvrant : la tache claire ne saute pas
     const fo = borne(u / 0.13, 0, 1), ki = lisse(0, 0.13, u);
@@ -2012,11 +2521,21 @@ h1 {
     ctx.font = `600 ${fs.toFixed(1)}px Cinzel, Georgia, serif`;
     a *= etiquettesLibres(cam, fs);
     if (a <= 0.01) return;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = fs * 0.8 * dpr;
-    ctx.fillStyle = '#eef2f7'; ctx.globalAlpha = a;
-    for (const [x, y, t] of BANNIERES) { const [sx, sy] = versEcran(cam, x, y); ctx.fillText(t, sx, sy); }
-    ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.globalAlpha = 1;
+    ctx.globalAlpha = a;
+    for (const [x, y, t] of BANNIERES) { const [sx, sy] = versEcran(cam, x, y), n = nomPeint(t), k = fs / n.fs; ctx.drawImage(n.c, sx - n.c.width / 2 * k, sy - n.haut * k, n.c.width * k, n.c.height * k); }
+    ctx.globalAlpha = 1;
+  }
+  // un nom de bannière, peint une fois avec son ombre : posé comme une image, il glisse avec elle au lieu de sauter d'un pixel
+  // à l'autre comme le fait un texte. Repeint si l'écran change de finesse, ou quand la police arrive
+  const noms = {};
+  function nomPeint(t) {
+    const fs = 21 * dpr, police = `600 ${fs}px Cinzel, Georgia, serif`, cle = police + document.fonts.check(police);
+    if (noms[t] && noms[t].cle === cle) return noms[t];
+    const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = police;
+    c.width = Math.ceil(g.measureText(t).width + fs * 3.2); c.height = Math.ceil(fs * 4.4);
+    g.font = police; g.textAlign = 'center'; g.textBaseline = 'top'; g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = fs * 0.8; g.fillStyle = '#eef2f7';
+    g.fillText(t, c.width / 2, fs * 1.6);
+    return (noms[t] = { c, fs, haut: fs * 1.6, cle });
   }
   function salle(nom, u, dt, derniere) {
     const S = SALLES[nom], I = IMAGES[nom], p = pretes[nom];
@@ -2031,11 +2550,11 @@ h1 {
       if (S.feu) etincellesSalle(cam, I, S.feu, dt, braiseImg, 1);
       if (S.motes) etincellesSalle(cam, I, S.motes, dt, bleuImg, 0.7);
     }
-    poussiere(dt, 1, 0.75);
+    poussiere(dt, nom, cam, 0.75);
     if (nom === 'hall') {
       etiquettes(cam, lisse(0.1, 0.22, u) * (1 - lisse(0.72, 0.84, u)));
       const [fx, fy] = versEcran(cam, I.l * 0.5, I.h * 0.45);
-      lumiere(0.22 * (1 - lisse(0, 0.07, u)), fx, fy);
+      lumiere(0.26 * (1 - lisse(0, 0.3, u)), fx, fy);
     } else noir(1 - lisse(0, 0.12, u));
     if (!derniere) noir(lisse(0.86, 1, u));
   }
@@ -2060,7 +2579,7 @@ h1 {
       ctx.drawImage(p.im, 0, 0, I.l, I.h);
       lumieres('escalierL', I, 0.5, 0, apparition('escalierL'));
     }
-    poussiere(dt, 3, 0.8);
+    poussiere(dt, 'descente' + n, cam, 0.8);
     noir(0.04 * n);
     noir(1 - lisse(0, 0.15, u));
     noir(lisse(0.85, 1, u));
@@ -2106,11 +2625,10 @@ h1 {
     if (film && film.utile && chPrep > 1 && Gs >= 2) gereFilm(chPrep);
     if (film && film.pleine && c.scene !== 'exterieur') lachePleine(film);
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    if (aChauffer.length) { const p = pretes[aChauffer.shift()]; if (p) ctx.drawImage(p.im, 0, 0, 2, 2); }  // une par image affichée
     ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
     if (c.scene === 'exterieur') exterieur(u, dt);
     else if (c.scene === 'porte') {
-      if (film && film.utile) { decodeFilm(film, FILM_N - 1, -1, dt); if (film.images.size) oublieAncien(); }  // prêt si on remonte dehors
+      if (film && film.utile) { decodeFilm(film, FILM_N - 1, -1, dt); if (G <= Gs) poseFile(film, FILM_N - 1, dt); if (film.images.size) oublieAncien(); }  // prêt si on remonte dehors
       porte(u, dt);
     }
     else if (c.scene === 'descente') descente(c.etage, u, dt);
@@ -2119,6 +2637,51 @@ h1 {
     surimpressions(i, u);
   }
 
+  // la première fois qu'un effet apparaît (l'iris, la lumière de la porte, ses battants...), la carte graphique prépare le
+  // programme qui le dessine : jusqu'à 0,17 s d'arrêt, en plein trajet. On répète donc ces moments en cachette, un par un,
+  // sur une toile à part, pendant qu'on est posé. Le navigateur s'en souvient ensuite d'une visite à l'autre
+  const REPETITION = [
+    repeteTextes, () => iris(F.x, F.y, 0.9, true), () => iris(F.x, F.y, 0.4, true), () => iris(F.x, F.y, 0.6),
+    ...[0.03, 0.2, 0.3, 0.4, 0.45, 0.55, 0.61, 0.67, 0.8, 0.92].map((u) => () => porte(u, 0)),
+  ];
+  let repetee = 0, repeteA = 0, coulisse = null, chauffoir = null;
+  // les blocs de texte aussi (leur ombre, leurs lettres) : des copies passent une seconde à l'écran, trop pâles pour être vues
+  function repeteTextes() {
+    const c = document.createElement('div');
+    c.setAttribute('aria-hidden', 'true'); c.inert = true;
+    c.style.cssText = 'position:absolute;left:0;top:0;opacity:.006;pointer-events:none;will-change:opacity';
+    const blocs = [...document.querySelectorAll('.recit .bloc')].slice(0, 2).concat(document.querySelector('.recit .citation') || []);
+    for (const b of blocs) { const x = b.cloneNode(true); x.removeAttribute('id'); for (const e of x.querySelectorAll('[id]')) e.removeAttribute('id'); c.append(x); }
+    scene.append(c);
+    setTimeout(() => c.remove(), 1000);
+  }
+  function hors(l, h) {
+    const c = document.createElement('canvas'); c.width = l; c.height = h;
+    const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high';
+    return g;
+  }
+  // un dessin sur une toile cachée ne part vraiment que si on s'en sert : on en pose un point, invisible, dans un coin
+  function envoie(g) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.004; ctx.drawImage(g.canvas, 0, 0, 1, 1, 0, 0, 1, 1); ctx.globalAlpha = 1; }
+  function chauffe(ts) {
+    if (aChauffer.length) {
+      const p = pretes[aChauffer.shift()];
+      if (!p) return;
+      chauffoir = chauffoir || hors(300, 300);
+      chauffoir.drawImage(p.im, 0, 0, 300, 300, 0, 0, 300, 300); envoie(chauffoir);
+      return;
+    }
+    if (repetee >= REPETITION.length || trajet || Gs !== G || Gs >= I_PORTE || reduit || ts - repeteA < 160) return;
+    if (!besoins(chapitres[I_PORTE]).every((n) => pretes[n])) return;
+    repeteA = ts;
+    const vrai = ctx, c = toile;
+    if (!coulisse || coulisse.canvas.width !== c.width || coulisse.canvas.height !== c.height) coulisse = hors(c.width, c.height);
+    ctx = coulisse;
+    try { ecran(); REPETITION[repetee](); } finally { ctx = vrai; repetee++; for (const f of Object.values(flammesEl)) f.vu = false; }
+    envoie(coulisse);
+    if (repetee >= REPETITION.length) { coulisse.canvas.width = coulisse.canvas.height = 1; coulisse = null; }
+  }
+
+  let dtImage = 0;
   // l'animation tourne tant que la scène est à l'écran ; sans animation (réglage du système), on ne redessine qu'au défilement
   function boucle(ts) {
     raf = 0;
@@ -2134,9 +2697,11 @@ h1 {
     pointeur.y += (pointeur.cy - pointeur.y) * lp;
     if (brumes && brumeVisible < 1) brumeVisible = reduit ? 1 : Math.min(1, brumeVisible + dt / 1.6);
     if (noirSaut > 0) noirSaut = reduit ? 0 : Math.max(0, noirSaut - dt / 0.5);
+    dtImage = dt;
     dessine(dt);
     const encore = tourne() && (!reduit || Gs !== G || trajet);
     lectureFlammes(encore);
+    chauffe(ts);
     if (encore) raf = requestAnimationFrame(boucle);
     else tPrec = 0;
   }
@@ -2291,6 +2856,9 @@ h1 {
       if (der && der.cle !== 'haut' && a.y - der.y < (der.suite || a.suite ? 16 : innerHeight * 0.3)) res[res.length - 1] = a;
       else if (!der || a.y > der.y) res.push(a);
     }
+    // dehors, chaque arrêt tombe pile sur une image du trajet : elle s'affiche telle quelle, parfaitement nette
+    const { a: d0, b: d1 } = chapitres[0];
+    if (film) for (const a of res) if (a.y > d0 && a.y < d1) a.y = d0 + Math.round((a.y - d0) / (d1 - d0) * (FILM_N - 1)) / (FILM_N - 1) * (d1 - d0);
     return res;
   }
   // l'arrêt le plus proche d'une position
@@ -2339,9 +2907,11 @@ h1 {
     // la page a bougé sans nous (barre de défilement, recherche dans la page) : on rend la main
     if (Math.abs(scrollY - trajet.pose) > 3) { trajet = null; return; }
     const fini = (ts - trajet.t0) / 1000 >= trajet.fin;
-    scrollTo(0, fini ? trajet.but : position(trajet, ts));
+    const y = fini ? trajet.but : position(trajet, ts);
+    scrollTo(0, y);
     trajet.pose = scrollY;
-    G = gDe(scrollY);
+    // la page défile au pixel près : la caméra, elle, garde la place exacte, sinon sa vitesse tremblerait
+    G = gDe(Math.abs(scrollY - y) < 1 ? y : scrollY);
     prepare(Math.floor(borne(G, 0, N - 1e-6)));
     if (fini) trajet = null;
   }
@@ -3604,6 +4174,7 @@ h1 {
     aller: (g) => scrollTo(0, positionDe(g)),
     arrets: () => arrets.map((a) => Math.round(a.y)),
     film: () => (film ? { cle: film.cle, paquets: film.paquets, images: film.images.size, decode: film.decode.size, boucle: flammesEl.arrivee ? !flammesEl.arrivee.v.paused : null, mo: Math.round([...film.images.values(), film.pleine && film.pleine.im].reduce((m, im) => m + (im ? im.width * im.height * 4 : 0), 0) / 1e6), pleine: film.pleine ? { k: film.pleine.k, la: !!film.pleine.im, a: +film.pleine.a.toFixed(3), part: !!film.pleine.part } : null } : null),
+    relief: () => ({ etat: film && film.etatRelief, file: film && film.file && film.file.length, finesse, lenteur: +lenteur.toFixed(4), repetee, ecart: ecartMontre, place: placeMontree }),
     trajet: () => (trajet ? { but: Math.round(trajet.but), fin: trajet.fin } : null),
     pas: (sens) => pas(sens),
     suiviPorte: (u) => { const { cam, Z } = cameraPorte(u); const k = ALIGNE.k; return { Z, s: cam.s, porte: versEcran(cam, ALIGNE.x + PORTE_P.x * k, ALIGNE.y + PORTE_P.y * k), fuite: versEcran(cam, ALIGNE.x + FUITE_P.x * k, ALIGNE.y + FUITE_P.y * k) }; },
