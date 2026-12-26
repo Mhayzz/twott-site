@@ -2924,7 +2924,8 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
   }
   function suit() {
     if (!aJour()) return;
-    G = gDe(scrollY);
+    const pose = tactile.matches && !trajet && surArret();  // au doigt, à quelques pixels d'un arrêt, la caméra reste pile dessus
+    G = gDe(pose ? pose.y : scrollY);
     if (Math.abs(G - Gs) > 1.5 && !reduit && !trajet) { noirSaut = 1; Gs = G; }
     prepare(Math.floor(borne(G, 0, N - 1e-6)));
     demande();
@@ -3098,6 +3099,10 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     }
     return 12;
   }
+  // un téléphone ne pose pas toujours la page au pixel demandé (l'iPhone la décale parfois de plusieurs pixels). Ce n'est pas le
+  // visiteur : au doigt, tout passe par nos gestes. On ne rend la main que pour un vrai saut, ou si la vue est agrandie
+  const vueAgrandie = () => !!window.visualViewport && visualViewport.scale > 1.01;
+  const jeu = (px, part) => (tactile.matches && !vueAgrandie() ? innerHeight * part : px);
   function avanceTrajet(ts) {
     if (!trajet) return;
     // rien n'a été dessiné depuis un moment (onglet caché) : on reprend là où on en était. Une image un peu longue à venir
@@ -3113,13 +3118,13 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
       trajet.t0 += reste * (1 - trajet.rythme); trajet.attendu = (trajet.attendu || 0) + reste * (1 - trajet.rythme);
     }
     // la page a bougé sans nous (barre de défilement, recherche dans la page) : on rend la main
-    if (Math.abs(scrollY - trajet.pose) > 3) { trajet = null; return; }
+    if (Math.abs(scrollY - trajet.pose) > jeu(3, 0.25)) { trajet = null; return; }
     const fini = (ts - trajet.t0) / 1000 >= trajet.fin;
     const y = fini ? trajet.but : position(trajet, ts);
     scrollTo(0, y);
     trajet.pose = scrollY;
     // la page défile au pixel près : la caméra, elle, garde la place exacte, sinon sa vitesse tremblerait
-    G = gDe(Math.abs(scrollY - y) < 1 ? y : scrollY);
+    G = gDe(Math.abs(scrollY - y) < jeu(1, 0.25) ? y : scrollY);
     prepare(Math.floor(borne(G, 0, N - 1e-6)));
     if (fini) trajet = null;
   }
@@ -3181,7 +3186,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     if (e.touches.length !== 1) { doigt = null; return; }  // à deux doigts, on zoome : on laisse faire
     if (e.cancelable) e.preventDefault();
     const t = e.touches[0], dx = doigt.x - t.clientX, dy = doigt.y - t.clientY;
-    if (!doigt.fait && Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { doigt.fait = true; pas(dy > 0 ? 1 : -1); }
+    if (!doigt.fait && Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { doigt.fait = true; pas(dy > 0 ? 1 : -1); suisDoigt(); }
   }, { passive: false });
   const finDoigt = () => { doigt = null; };
   addEventListener('touchend', finDoigt, { passive: true });
@@ -3239,15 +3244,16 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
 
   // ---------- la visite automatique ----------
   // la page va seule d'arrêt en arrêt, chaque fois comme un cran de molette vers le bas, et laisse le temps de lire :
-  // 4 s pour un bloc court, un peu moins de 5 s pour les plus longs. Le moindre geste du visiteur (molette, doigt,
-  // touche, clic) la met en pause, et le geste fait ce qu'il fait d'habitude. Le bouton à côté du plan la met en pause
-  // ou la reprend. Elle s'arrête au dernier arrêt, ou si le visiteur remonte tout en haut
+  // 4 s pour un bloc court, un peu moins de 5 s pour les plus longs. Le moindre geste du visiteur (molette, touche, clic)
+  // la met en pause, et le geste fait ce qu'il fait d'habitude. Au doigt, non : un effleurement ne coupe rien, et un
+  // glissement change de bloc sans arrêter la visite. Le bouton à côté du plan la met en pause ou la reprend. Elle
+  // s'arrête au dernier arrêt, ou si le visiteur remonte tout en haut
   const visiteBouton = $('visite');
   const PAUSE_COURTE = 4000, PAUSE_LONGUE = 4800, REPRISE = 1000;  // en ms ; REPRISE : l'attente quand on reprend sur un arrêt
   // hors visite : null. Sinon, la phase : 'trajet' (on suit le trajet jusqu'à son arrêt), 'lecture' (le compte à rebours
   // sur l'arrêt, jusqu'à echeance ; reste : ce qui restait quand l'onglet a été caché) ou 'pause'
   let visite = null;
-  const surArret = () => arrets.find((x) => Math.abs(x.y - scrollY) < 2);
+  const surArret = () => { const a = proche(scrollY); return Math.abs(a.y - scrollY) < jeu(2, 0.05) ? a : undefined; };
   const dernier = (a) => a === arrets[arrets.length - 1];
   // tout en bas de la page, la visite est au bout, même si l'arrêt du bas est un peu plus loin : sur un téléphone, la
   // barre d'adresse qui se cache agrandit la fenêtre (innerHeight) sans changer la scène (svh), et les arrêts ne sont
@@ -3310,6 +3316,13 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
       if (document.hidden || performance.now() < visite.echeance) visite.guet = requestAnimationFrame(attend);
       else { visite.guet = 0; etape(); }
     });
+  }
+  // un glissement du doigt pendant la visite : elle suit ce trajet-là, laisse lire, puis continue
+  function suisDoigt() {
+    if (!visite || visite.phase === 'pause') return;
+    coupe();
+    visite.phase = 'trajet';
+    guette();
   }
   function pauseVisite() {
     if (!visite || visite.phase === 'pause') return;
@@ -3388,17 +3401,20 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
   const MODIF = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn', 'OS'];
   const surCommande = (e) => e.target instanceof Node && (visiteBouton.contains(e.target) || $('son').contains(e.target) || $('sonReglage').contains(e.target));
   const TOUCHES_VOLUME = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Escape'];
+  // au doigt, seul un vrai choix met en pause : un lien, un bouton, le plan, ou deux doigts pour agrandir la vue
+  const effleure = (e) => tactile.matches && /^(touchstart|pointerdown|click)$/.test(e.type) && e.pointerType !== 'mouse' && !vueAgrandie()
+    && !(e.touches && e.touches.length > 1) && !(e.target instanceof Element && (plan.contains(e.target) || e.target.closest('a, button, input')));
   const geste = (e) => {
-    if (!visite || visite.phase === 'pause' || !e.isTrusted) return;
+    if (!visite || visite.phase === 'pause' || !e.isTrusted || effleure(e)) return;
     const surBouton = surCommande(e);
     if (e.type === 'keydown' ? MODIF.includes(e.key) || (surBouton && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar' || ($('sonReglage').contains(e.target) && TOUCHES_VOLUME.includes(e.key)))) : surBouton && e.type !== 'wheel') return;
     pauseVisite();
   };
   for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']) addEventListener(t, geste, { capture: true, passive: true });
-  // un doigt posé sur le bouton qui glisse fait défiler la page comme ailleurs : c'est aussi un geste
+  // un doigt posé sur le bouton qui glisse fait défiler la page comme ailleurs : c'est aussi un geste (pas sur un téléphone)
   let doigtBouton = null;
   addEventListener('touchstart', (e) => { doigtBouton = e.isTrusted && surCommande(e) ? e.touches[0].clientY : null; }, { capture: true, passive: true });
-  addEventListener('touchmove', (e) => { if (doigtBouton !== null && e.isTrusted && Math.abs(e.touches[0].clientY - doigtBouton) > 24) { doigtBouton = null; pauseVisite(); } }, { capture: true, passive: true });
+  addEventListener('touchmove', (e) => { if (doigtBouton !== null && !tactile.matches && e.isTrusted && Math.abs(e.touches[0].clientY - doigtBouton) > 24) { doigtBouton = null; pauseVisite(); } }, { capture: true, passive: true });
   // la page a bougé sans la visite pendant une lecture (barre de défilement, recherche dans la page) : pause aussi.
   // Revenue tout en haut, ou arrivée au dernier arrêt (par la visite ou par le visiteur), la visite est finie. En pause,
   // un trajet lancé par le visiteur est suivi jusqu'à son arrivée (sa dernière image ne fait pas toujours défiler)
@@ -3407,7 +3423,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     if (trajet) { if (visite.phase === 'pause' && !visite.guet) guette(); return; }
     const a = surArret();
     if (scrollY < 2 || (a && dernier(a)) || auBout()) finVisite();
-    else if (!a && visite.phase === 'lecture') pauseVisite();
+    else if (!a && visite.phase === 'lecture' && Math.abs(proche(scrollY).y - scrollY) > jeu(0, 0.25)) pauseVisite();
   }, { passive: true });
   // onglet caché : le compte à rebours s'arrête (les images aussi), et repart à son retour avec le temps qui restait
   document.addEventListener('visibilitychange', () => {
