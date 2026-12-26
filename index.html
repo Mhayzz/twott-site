@@ -24,7 +24,7 @@
 {"@context":"https://schema.org","@type":"Organization","name":"The Wolves Of The Trinity","alternateName":"TWOTT","url":"https://thewolvesofthetrinity.eu/","logo":"https://thewolvesofthetrinity.eu/apple-touch-icon.png","description":"Guilde du serveur Minecraft SAO Chronicles.","slogan":"Trois lames. Une meute. Un destin.","sameAs":["https://discord.gg/KfaDcDwTez","https://wiki.thewolvesofthetrinity.eu/"]}
 </script>
 <link rel="preload" as="image" href="img/arrivee-6/h-affiche.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
-<link rel="preload" as="image" href="img/arrivee-1/v-affiche.webp" media="not all and (min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="img/arrivee-7/v-affiche.webp" media="not all and (min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Grenze+Gotisch:wght@600&display=swap">
@@ -143,7 +143,7 @@ h1 {
 .enseigne3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* le voile sombre du haut passe derrière le relief, et s'en va avec lui */
 .voile-titre { position: absolute; left: 0; right: 0; top: 0; height: 52%; opacity: 0; background: radial-gradient(ellipse 60% 100% at 50% 0%, rgba(4, 5, 8, .55), rgba(4, 5, 8, 0)); }
-@media (orientation: portrait) { .voile-titre { height: 46%; background: radial-gradient(ellipse 95% 62% at 50% 34%, rgba(4, 5, 8, .84), rgba(4, 5, 8, .66) 55%, rgba(4, 5, 8, 0)); } }
+@media (orientation: portrait) { .voile-titre { height: 46%; background: radial-gradient(ellipse 95% 62% at 50% 34%, rgba(4, 5, 8, .5), rgba(4, 5, 8, .36) 55%, rgba(4, 5, 8, 0)); } }
 .en-relief .accueil::before { content: none; }
 .en-relief .accueil h1, .en-relief .accueil .sous-titre, .relief-attendu .accueil > * { opacity: 0; animation: none; }
 .en-relief .accueil .sous-titre { letter-spacing: .12em; }
@@ -1481,16 +1481,15 @@ h1 {
   // grossier au plus fin : une sur 16, puis une sur 8, sur 4, sur 2, puis toutes (sauf sur téléphone, pour le forfait).
   // Dès le premier paquet, tout le trajet est visible, et il devient de plus en plus fluide. Le temps est figé dans
   // ces images : c'est la page qui fait vivre la scène (voir creeRelief), à la même vitesse à l'accueil, en route et à l'arrêt.
-  // Le format téléphone, plus ancien, a une courte vidéo en boucle en haut de la page.
   // Sans les outils qu'il faut (vieux navigateur, fichier local), l'ancienne scène en images prend sa place
-  // Un nouveau rendu va dans un nouveau dossier (arrivee-6...) : jamais de mélange avec des images gardées en cache
+  // Un nouveau rendu va dans un nouveau dossier (arrivee-8...) : jamais de mélange avec des images gardées en cache
   const FILM_N = 240, FILM_PAS = [16, 8, 4, 2, 1];
   // l et h : la taille des images du défilement, 8,3 Mo chacune une fois décodée. garde : combien restent en mémoire, un peu
   // plus que ce que decodeFilm demande d'avance (loin) : sinon une image rendue serait redemandée aussitôt
   const FILMS = {
     h: { cle: 'h', dossier: 'img/arrivee-6/', l: 1920, h: 1080, porte: 0.72, garde: 22, loin: 14, max: 5, pleines: true, relief: true },
-    // le format téléphone garde pour l'instant son ancien calcul, sans images en pleine définition
-    v: { cle: 'v', dossier: 'img/arrivee-1/', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4, boucle: true },
+    // tenu debout : le même trajet, avec son propre cadrage. Une image sur deux seulement est calculée
+    v: { cle: 'v', dossier: 'img/arrivee-7/', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4, pleines: true, relief: true },
   };
   // un téléphone, debout ou couché : moins d'images à télécharger et à garder en mémoire
   const FILM_PETIT = { garde: 12, loin: 8, max: 4 };
@@ -1539,13 +1538,13 @@ h1 {
     if (!filmPossible) return;
     const f = FILMS[W >= H ? 'h' : 'v'];
     if (film === f) { if (!f.affiche) chargeAffiche(f, 0); return; }
-    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, etatRelief: 0, reliefRates: 0, cam: null, cartes: null, masques: null, figs: null, file: [], boucleRates: 0, montre: false, route: null, lat: 0, repos: 0, sens: 1, pleine: null, absentes: new Set() });
+    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, etatRelief: 0, reliefRates: 0, cam: null, cartes: null, masques: null, figs: null, file: [], montre: false, route: null, lat: 0, repos: 0, sens: 1, pleine: null, absentes: new Set() });
     // téléphone tourné : l'ancien format reste à l'écran, recadré, jusqu'à ce que le nouveau puisse montrer le même endroit
     if (film && !f.affiche) { chargeAffiche(f, 0); return; }
     const avant = film;
     film = f; ancien = null;
     if (avant) {
-      abandonne(avant); videBoucle(); lachePleine(avant);
+      abandonne(avant); lachePleine(avant);
       if (Gs < 2 && avant.images.size) ancien = avant; else { videFilm(avant); rendRelief(); }
     }
     if (!f.affiche) chargeAffiche(f, 0);
@@ -1583,13 +1582,8 @@ h1 {
     for (const im of f.images.values()) libere(im);
     for (const q of f.file) { libere(q.im); lacheCouches(q); f.decode.delete(q.k); }
     f.images.clear(); f.file.length = 0; lachePleine(f);
-    if (f === film) videBoucle();
   }
   const lacheCouches = (q) => { libere(q.carte); libere(q.masque); libere(q.fine); if (q.figs) for (const x of q.figs) if (x) libere(x.im); };
-  function videBoucle() {
-    const b = flammesEl.arrivee;
-    if (b) { b.v.pause(); b.v.removeAttribute('src'); b.v.load(); b.v.remove(); delete flammesEl.arrivee; }
-  }
   function oublieAncien() { if (ancien) { const f = ancien; ancien = null; videFilm(f); rendRelief(); } }
   // le format affiché n'a pas de relief : la mémoire de la carte graphique est rendue
   function rendRelief() { if (relief && film && !film.relief) relief.vide(); }
@@ -1601,22 +1595,8 @@ h1 {
     if (!film || !scene.classList.contains('pret')) return;
     const f = film;
     f.utile = i <= 1 || Gs < 2; f.proche = i <= 2;
-    if (!f.utile) { f.boucleRates = 0; videFilm(f); oublieAncien(); if (relief) relief.vide(); }
+    if (!f.utile) { videFilm(f); oublieAncien(); if (relief) relief.vide(); }
     if (!f.proche) { abandonne(f); return; }
-    if (f.boucle && i <= 1 && !reduit && !eco() && !flammesEl.arrivee) {
-      const v = document.createElement('video');
-      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
-      v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
-      v.src = `${f.dossier}${f.cle}-boucle.mp4`;
-      document.body.appendChild(v);
-      const b = flammesEl.arrivee = { v, vu: false, t0: 0, refus: false };
-      // réseau coupé pendant le chargement : on la redemande, quelques fois seulement
-      v.addEventListener('error', () => {
-        if (flammesEl.arrivee !== b || ++f.boucleRates > 5) return;
-        setTimeout(() => { if (flammesEl.arrivee === b) { videBoucle(); gereFilm(chPrep); } }, 1000 * 2 ** f.boucleRates);
-      });
-    }
     testeAvif().then((oui) => {
       if (!oui) { if (filmPossible) sansFilm(); return; }
       paquetSuivant(f); chargeFeux(f); chargeRelief(f);
@@ -1993,7 +1973,7 @@ void main() {
             gl.uniform3fv(u.g.pts, cam.reperes.flatMap((q) => { const e = q.map((x, i) => x - S.P[i]); return [pt(S.X, e), pt(S.Y, e), pt(S.Z, e)]; }));
             figs.forEach((f, i) => {
               if (!f) return;
-              const nx = Math.ceil(f.boite[2] * 480), ny = Math.ceil(f.boite[3] * 270);
+              const nx = Math.ceil(f.boite[2] * s.q.carte.l), ny = Math.ceil(f.boite[3] * s.q.carte.h / 2);
               lie(4, f.t.t); gl.uniform4f(u.g.boite, ...f.boite); gl.uniform2i(u.g.pas, nx, ny); gl.uniform1i(u.g.sorte, i); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (nx + 1), ny);
             });
             gl.disable(gl.BLEND);
@@ -2246,13 +2226,6 @@ void main() {
     f.pose = f.pose === undefined || !f.repos || reduit || Math.abs(la - f.pose) < 0.01 ? la : mix(f.pose, la, 1 - Math.exp(-dt / 0.08));
     if (k >= 0) f.pose = borne(f.pose, a < 0 ? b : a, b < Infinity ? b : a);
     const aPl = ancien ? 0 : suitPleine(f, p, k, l * dpr > f.l * 1.08), pl = f.pleine;
-    // en haut de la page, la vidéo du format téléphone ; elle s'efface dès les premiers pixels de défilement
-    const v = flammesEl.arrivee, aV = 1 - lisse(0, 0.014, u);
-    let vive = 0;
-    if (v && !reduit && aV > 0.003) {
-      v.vu = true;
-      if (v.v.readyState >= 2 && !v.refus) { if (!v.t0) v.t0 = performance.now(); vive = Math.min(1, (performance.now() - v.t0) / 600); }
-    }
     // la place montrée : celle du défilement, ou celle de l'image la plus proche quand on est posé
     const pm = deplace(f, p, a, b, aPl, X, Y, l, h);
     ctx.globalAlpha = 1;
@@ -2271,7 +2244,6 @@ void main() {
       // la plus proche : l'image reste nette
       if (A && B && b > a) { const t = (p - a) / (b - a); ctx.globalAlpha = b - a > 2 ? part(f, a, b, t, 0.35) : f.pleines && b - a > 1 ? part(f, a, b, t, 0.22) : mix(t, part(f, a, b, t, 0), lisse(0, 1, f.repos)); ctx.drawImage(B, X, Y, l, h); }
       if (aPl > 0 && !pl.im.t && (pl.k || !f.relief)) { ctx.globalAlpha = aPl; ctx.drawImage(pl.im, X, Y, l, h); }
-      if (vive) { ctx.globalAlpha = aV * vive; ctx.drawImage(v.v, X, Y, l, h); }
     }
     if (pm < 0 && f.relief && !ancien && k > 0) flammesFixes(f, mix(p, f.pose, lisse(0, 1, f.repos)), X, Y, l, h);
     if (!reduit && !ancien) feuxVivants(f, pm >= 0 ? pm : mix(p, f.pose, lisse(0, 1, f.repos)), dt, X, Y, l, h);
@@ -2291,23 +2263,14 @@ void main() {
     const fe = borne((u - IRIS) / (1 - IRIS), 0, 1);
     iris(F.x, F.y, 1 - fe * fe, f.pleines);
   }
-  // la place des feux à l'écran, vus de la place p, et la part visible de chacun. Format large : leur place dans le monde et la
-  // caméra. Format téléphone, plus ancien : leur place à l'écran, relevée une image sur 4
+  // la place des feux à l'écran, vus de la place p, et la part visible de chacun : leur place dans le monde et la caméra
   function placeFeux(f, p, X, Y, l, h) {
     const vus = [], { lieux, cam } = f.feux;
-    if (lieux) {
-      const k = Math.min(cam.m.length - 2, Math.floor(p)), t = p - k, a = cam.m[k], b = cam.m[k + 1], m = a.map((x, i) => x + (b[i] - x) * t);
-      lieux.forEach(([n, x, y, z, r], i) => {
-        const q = [x - m[3], y - m[7], z - m[11]], axe = (j) => m[j] * q[0] + m[j + 4] * q[1] + m[j + 8] * q[2], d = -axe(2) * 2 * cam.th;
-        if (d > 0.4) vus.push([n, X + (0.5 + axe(0) / d / cam.asp) * l, Y + (0.5 - axe(1) / d) * h, r / d * h, mix(+f.feux.vus[i][k], +f.feux.vus[i][k + 1], t) / 9]);
-      });
-      return vus;
-    }
-    const i = Math.min(f.feux.length - 1, Math.floor(p / 4)), t = p / 4 - i, ici = new Map(f.feux[i].map((q) => [q[0], q])), apres = new Map((f.feux[i + 1] || f.feux[i]).map((q) => [q[0], q]));
-    for (const n of new Set([...ici.keys(), ...apres.keys()])) {
-      const a = ici.get(n), b = apres.get(n), q = a || b, w = b || a;
-      vus.push([n, X + mix(q[1], w[1], t) * l, Y + mix(q[2], w[2], t) * h, mix(q[3], w[3], t) * h, mix(a ? 1 : 0, b ? 1 : 0, t)]);
-    }
+    const k = Math.min(cam.m.length - 2, Math.floor(p)), t = p - k, a = cam.m[k], b = cam.m[k + 1], m = a.map((x, i) => x + (b[i] - x) * t);
+    lieux.forEach(([n, x, y, z, r], i) => {
+      const q = [x - m[3], y - m[7], z - m[11]], axe = (j) => m[j] * q[0] + m[j + 4] * q[1] + m[j + 8] * q[2], d = -axe(2) * 2 * cam.th;
+      if (d > 0.4) vus.push([n, X + (0.5 + axe(0) / d / cam.asp) * l, Y + (0.5 - axe(1) / d) * h, r / d * h, mix(+f.feux.vus[i][k], +f.feux.vus[i][k + 1], t) / 9]);
+    });
     return vus;
   }
   // les images n'ont pas de flammes : c'est le relief qui les dessine. Sans lui, une flamme toute prête se pose sur chaque
@@ -4383,7 +4346,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     etat: () => ({ G: +G.toFixed(3), Gs: +Gs.toFixed(3), images: Object.fromEntries(Object.entries(pretes).map(([n, p]) => [n, p.l])) }),
     aller: (g) => scrollTo(0, positionDe(g)),
     arrets: () => arrets.map((a) => Math.round(a.y)),
-    film: () => (film ? { cle: film.cle, paquets: film.paquets, images: film.images.size, decode: film.decode.size, boucle: flammesEl.arrivee ? !flammesEl.arrivee.v.paused : null, mo: Math.round([...film.images.values(), film.pleine && film.pleine.im].reduce((m, im) => m + (im ? im.width * im.height * 4 : 0), 0) / 1e6), pleine: film.pleine ? { k: film.pleine.k, la: !!film.pleine.im, a: +film.pleine.a.toFixed(3), part: !!film.pleine.part } : null } : null),
+    film: () => (film ? { cle: film.cle, paquets: film.paquets, images: film.images.size, decode: film.decode.size, mo: Math.round([...film.images.values(), film.pleine && film.pleine.im].reduce((m, im) => m + (im ? im.width * im.height * 4 : 0), 0) / 1e6), pleine: film.pleine ? { k: film.pleine.k, la: !!film.pleine.im, a: +film.pleine.a.toFixed(3), part: !!film.pleine.part } : null } : null),
     relief: () => ({ etat: film && film.etatRelief, file: film && film.file && film.file.length, finesse, lenteur: +lenteur.toFixed(4), repetee, ecart: ecartMontre, place: placeMontree }),
     trajet: () => (trajet ? { but: Math.round(trajet.but), fin: trajet.fin } : null),
     pas: (sens) => pas(sens),
