@@ -1491,9 +1491,13 @@ h1 {
     // tenu debout : le même trajet, avec son propre cadrage. Une image sur deux seulement est calculée
     v: { cle: 'v', dossier: 'img/arrivee-7/', l: 900, h: 1600, porte: 0.665, garde: 18, loin: 9, max: 4, pleines: true, relief: true },
   };
-  // un téléphone, debout ou couché : moins d'images à télécharger et à garder en mémoire
-  const FILM_PETIT = { garde: 12, loin: 8, max: 4 };
-  const reglages = (f) => (matchMedia('(pointer: coarse)').matches && Math.min(W, H) < 600 && f.pleines ? FILM_PETIT : f);
+  // un téléphone ou une tablette : une image sur quatre seulement, le relief fait le chemin entre deux. Elles sont décodées bien
+  // à l'avance, pendant qu'on lit : décoder en plein trajet figerait l'image. derriere et loin sont en places du trajet.
+  // Là où la caméra va lentement (le départ, avec le loup, et les abords des arrêts), un appoint en donne une sur deux
+  const tactile = matchMedia('(pointer: coarse)');
+  const FILM_PETIT = { garde: 22, loin: 56, derriere: 8, max: 3 };
+  const APPOINT = [2, 6, 10, 14, 18, 22, 26, 50, 54, 58, 62, 66, 70, 106, 110, 114, 118, 122, 126];
+  const reglages = (f) => (tactile.matches && f.pleines ? FILM_PETIT : f);
   let film = null, ancien = null, filmPossible = parBlob, secours = null;
   const eco = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || '')); };
 
@@ -1511,7 +1515,7 @@ h1 {
       try {
         const code = 'onmessage=(e)=>{createImageBitmap(e.data[1]).then((i)=>postMessage([e.data[0],i],[i]),()=>postMessage([e.data[0],null]))}';
         const src = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-        for (let i = 0; i < (navigator.hardwareConcurrency >= 8 ? 3 : 2); i++) {
+        for (let i = 0; i < (navigator.hardwareConcurrency >= 8 && !tactile.matches ? 3 : 2); i++) {
           const w = new Worker(src);
           w.charge = 0;
           w.onmessage = ({ data: [n, im] }) => {
@@ -1538,7 +1542,7 @@ h1 {
     if (!filmPossible) return;
     const f = FILMS[W >= H ? 'h' : 'v'];
     if (film === f) { if (!f.affiche) chargeAffiche(f, 0); return; }
-    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, etatRelief: 0, reliefRates: 0, cam: null, cartes: null, masques: null, figs: null, file: [], montre: false, route: null, lat: 0, repos: 0, sens: 1, pleine: null, absentes: new Set() });
+    if (!f.blobs) Object.assign(f, { blobs: [], paquets: 0, images: new Map(), decode: new Set(), affiche: null, demande: false, feux: null, feuxRoute: false, feuxRates: 0, ratees: 0, essais: 0, appoint: false, appointRates: 0, etatRelief: 0, reliefRates: 0, cam: null, cartes: null, masques: null, figs: null, file: [], montre: false, route: null, lat: 0, repos: 0, sens: 1, pleine: null, absentes: new Set() });
     // téléphone tourné : l'ancien format reste à l'écran, recadré, jusqu'à ce que le nouveau puisse montrer le même endroit
     if (film && !f.affiche) { chargeAffiche(f, 0); return; }
     const avant = film;
@@ -1612,7 +1616,19 @@ h1 {
   }
   // un paquet : le nombre d'images, la taille de chacune, puis les images à la suite
   // arrivé directement dans le château, sans être passé dehors : un seul paquet, au cas où on remonte
+  function chargeAppoint(f) {
+    if (f.appoint || !tactile.matches || !f.pleines || f !== film || !f.utile || eco()) return;
+    f.appoint = true;
+    fetch(`${f.dossier}${f.cle}-appoint.bin`, { priority: 'low' }).then((x) => (x.ok ? x.arrayBuffer() : Promise.reject(new Error(x.status)))).then((b) => {
+      const d = new DataView(b);
+      if (d.getUint32(0, true) !== APPOINT.length) throw new Error('appoint');
+      let o = 4 + 4 * APPOINT.length;
+      APPOINT.forEach((k, j) => { const t = d.getUint32(4 + 4 * j, true); f.blobs[k] = f.blobs[k] || new Blob([new Uint8Array(b, o, t)], { type: 'image/avif' }); o += t; });
+      demande();
+    }).catch(() => { f.appoint = false; if (++f.appointRates < 5) setTimeout(() => chargeAppoint(f), 1000 * 2 ** f.appointRates); });
+  }
   function paquetSuivant(f) {
+    if (f.paquets >= reglages(f).max) chargeAppoint(f);
     if (f.route || f !== film || !f.proche || f.paquets >= (!f.utile && !f.montre ? 1 : eco() ? 3 : reglages(f).max)) return;
     const n = f.paquets, pas = FILM_PAS[n], places = [], ac = new AbortController();
     for (let k = 0; k < FILM_N; k += pas) if (!n || k % FILM_PAS[n - 1]) places.push(k);
@@ -2073,7 +2089,7 @@ void main() {
   // le temps qu'il faut à une image pour être prête à servir, de la demande à la carte graphique
   const retard = (f, t0) => { f.lat = mix(f.lat || 0.03, Math.min(0.5, (performance.now() - t0) / 1000), 0.15); };
   function poseFile(f, p, dt) {
-    for (let n = dt > 0.012 ? 2 : 1; n > 0 && f.file.length && relief; n--) {
+    for (let n = dt > 0.012 && !tactile.matches ? 2 : 1; n > 0 && f.file.length && relief; n--) {
       f.file.sort((x, y) => Math.abs(y.k - p) - Math.abs(x.k - p));
       const q = f.file.pop(), { k, im, plate } = q;
       // rendue en attendant son tour : plus rien à envoyer
@@ -2085,7 +2101,8 @@ void main() {
   // dessine le décor vu de la place p, dans relief.toile. Donne la place montrée, ou -1 si c'est au fondu de s'en charger.
   // Une image ne se déplace jamais de plus d'une place : au-delà, on verrait trop de ce qu'elle ne montre pas, et le décor se
   // déchirerait. Si les deux images voisines sont plus éloignées que cela (paquets en route, défilement très rapide), chacune
-  // fait donc un petit bout du chemin, et un fondu passe de l'une à l'autre
+  // fait donc un petit bout du chemin, et un fondu passe de l'une à l'autre. Sur un téléphone, où une image sur quatre est
+  // chargée, chacune fait tout le chemin : le petit écran cache les restes, et le mouvement reste continu
   let finesse = 1, lenteur = 0.012, mesurees = 0, avantBaisse = 0, cadence = false, ecartMontre = 0, placeMontree = -1;
   // la part de l'image b dans le mélange : selon la place t entre les deux en route, selon l'image où on se pose à l'arrêt
   function part(f, a, b, t, bord) {
@@ -2100,8 +2117,8 @@ void main() {
     const enRelief = (k) => { const q = f.images.get(k); return q && q.carte ? q : null; };
     const qa = enRelief(a), qb = b === a ? null : enRelief(b);
     // à l'arrêt, on glisse jusqu'à l'image où on se pose : elle se montre alors telle quelle
-    const pose = lisse(0, 1, f.repos), q = mix(p, f.pose, pose), e = b - a, loin = e > 2;
-    let w = part(f, a, b, (p - a) / e, loin ? 0.35 : 0.2), pa = a + borne(q - a, -1, 1), pb = b - borne(b - q, -1, 1), x = null;
+    const pose = lisse(0, 1, f.repos), q = mix(p, f.pose, pose), e = b - a, petit = tactile.matches, m = petit ? 4 : 1, loin = e > (petit ? 4 : 2);
+    let w = part(f, a, b, (p - a) / e, loin ? 0.35 : 0.2), pa = a + borne(q - a, -m, m), pb = b - borne(b - q, -m, m), x = null;
     if (!(w < 0.5 ? qa : qb)) return -1;
     if (!qa || !qb) w = w < 0.5 ? 0 : 1;
     else {
@@ -2119,8 +2136,8 @@ void main() {
     // cadence (batterie, 30 images par seconde) : on revient à la pleine finesse. À l'arrêt, l'image reste assez nette
     if (!cadence) {
       lenteur = mix(lenteur, dtImage, 0.04);
-      if (++mesurees >= 60 && lenteur > 0.026) {
-        if (avantBaisse && lenteur < 0.045 && lenteur > avantBaisse * 0.9) { cadence = true; finesse = 1; }
+      if (++mesurees >= (petit ? 24 : 60) && lenteur > 0.026) {
+        if (avantBaisse && lenteur < (petit ? 0.037 : 0.045) && lenteur > avantBaisse * 0.9) { cadence = true; finesse = 1; }
         else if (finesse > 0.5) { finesse = Math.max(0.5, finesse * 0.75); avantBaisse = lenteur; }
         mesurees = 0;
       }
@@ -2133,7 +2150,7 @@ void main() {
 
   // décode d'avance les images autour de l'endroit où on est, surtout devant, et rend les plus lointaines
   function decodeFilm(f, p, sens, dt) {
-    const veut = [], k0 = Math.floor(p), d = sens < 0 ? -1 : 1, { garde, loin } = reglages(f);
+    const veut = [], k0 = Math.floor(p), d = sens < 0 ? -1 : 1, { garde, loin, derriere } = reglages(f);
     const ajoute = (k) => { if (k >= 0 && k < FILM_N && f.blobs[k]) { zone.add(k); if (!f.images.has(k) && !f.decode.has(k)) veut.push(k); } };
     // plus on défile vite, ou plus l'appareil est lent à décoder, plus on saute d'images : mieux vaut une image sur 4 à
     // l'heure que toutes en retard
@@ -2143,10 +2160,10 @@ void main() {
     const base = Math.floor(p / e) * e, pas = FILM_PAS[Math.max(0, f.paquets - 1)] || 16;
     const zone = new Set([base, base + e]);  // tout ce qui sert ici, déjà en mémoire ou non
     if (e === 1) { ajoute(k0); ajoute(k0 + 1); }
-    for (let k = base + (d > 0 ? e : 0), n = 0; n < Math.max(loin, (pas * 4) / e); k += d * e, n++) ajoute(k);
-    for (let k = k0 - d, n = 0; n < Math.max(loin / 3, pas * 2); k -= d, n++) ajoute(k);
+    for (let k = base + (d > 0 ? e : 0), n = 0; n < (derriere ? loin / e : Math.max(loin, (pas * 4) / e)); k += d * e, n++) { if (derriere && zone.size >= garde - 4) break; ajoute(k); }
+    for (let k = k0 - d, n = 0; n < (derriere || Math.max(loin / 3, pas * 2)); k -= d, n++) ajoute(k);
     for (const k of veut) {
-      if (f.decode.size >= 5) break;
+      if (f.decode.size >= (derriere ? 2 : 5)) break;
       if (f.decode.has(k)) continue;
       f.decode.add(k);
       const t0 = performance.now();
@@ -2225,7 +2242,7 @@ void main() {
     const but = borne(G, 0, 1) * (FILM_N - 1), k = b < Infinity && (a < 0 || but - a > b - but + 0.1) ? b : a, la = k < 0 ? p : k;
     f.pose = f.pose === undefined || !f.repos || reduit || Math.abs(la - f.pose) < 0.01 ? la : mix(f.pose, la, 1 - Math.exp(-dt / 0.08));
     if (k >= 0) f.pose = borne(f.pose, a < 0 ? b : a, b < Infinity ? b : a);
-    const aPl = ancien ? 0 : suitPleine(f, p, k, l * dpr > f.l * 1.08), pl = f.pleine;
+    const aPl = ancien ? 0 : suitPleine(f, p, k, l * dpr > f.l * (tactile.matches ? 1.25 : 1.08)), pl = f.pleine;
     // la place montrée : celle du défilement, ou celle de l'image la plus proche quand on est posé
     const pm = deplace(f, p, a, b, aPl, X, Y, l, h);
     ctx.globalAlpha = 1;
@@ -2855,7 +2872,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
   // l'animation tourne tant que la scène est à l'écran ; sans animation (réglage du système), on ne redessine qu'au défilement
   function boucle(ts) {
     raf = 0;
-    const dt = tPrec ? Math.min(0.05, (ts - tPrec) / 1000) : 1 / 60;
+    const dt = tPrec ? Math.min(0.1, (ts - tPrec) / 1000) : 1 / 60;
     tPrec = ts;
     avanceTrajet(ts);
     if (!reduit) temps += dt;
@@ -3072,11 +3089,29 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     if (!(k > 0.2 && k < 5)) { va(but, cle); return; }
     tr.depart = scrollY + k * (tr.depart - tr.pose); tr.D *= k; tr.v *= k; tr.v0 *= k; tr.but = but; tr.cle = cle; tr.pose = scrollY;
   }
+  // combien de places du trajet sont prêtes devant la caméra, dans le sens où elle va
+  function prevu(f, sens) {
+    const p = borne(G, 0, 1) * (FILM_N - 1), pas = FILM_PAS[reglages(f).max - 1], enRelief = f.relief && !reliefMort && !eco();
+    for (let k = sens < 0 ? Math.floor(p / pas) * pas : Math.ceil(p / pas) * pas; k >= 0 && k < FILM_N && Math.abs(k - p) < 12; k += sens < 0 ? -pas : pas) {
+      const im = f.images.get(k);
+      if (!im || (enRelief && !im.carte)) return Math.abs(k - p);
+    }
+    return 12;
+  }
   function avanceTrajet(ts) {
     if (!trajet) return;
-    // rien n'a été dessiné depuis un moment (onglet caché) : on reprend là où on en était
-    if (trajet.tPrec && ts - trajet.tPrec > 100) trajet.t0 += ts - trajet.tPrec - 16;
+    // rien n'a été dessiné depuis un moment (onglet caché) : on reprend là où on en était. Une image un peu longue à venir
+    // n'arrête pas la caméra, elle avance d'un dixième de seconde
+    const ecart = trajet.tPrec ? ts - trajet.tPrec : 0, reste = ecart > 1000 ? 16 : Math.min(ecart, 100);
+    trajet.t0 += ecart - reste;
     trajet.tPrec = ts;
+    // sur un téléphone, si les images qui viennent ne sont pas prêtes, la caméra ralentit en douceur au lieu de se figer. Pas plus
+    // de cinq secondes de retard en tout : sans réseau, on avance quand même
+    if (tactile.matches && film && film.utile && G < 1 && !reduit) {
+      const but = trajet.attendu > 5000 ? 1 : mix(0.12, 1, lisse(3, 11, prevu(film, trajet.signe)));
+      trajet.rythme = trajet.rythme === undefined ? but : mix(trajet.rythme, but, 1 - Math.exp(-reste / 250));
+      trajet.t0 += reste * (1 - trajet.rythme); trajet.attendu = (trajet.attendu || 0) + reste * (1 - trajet.rythme);
+    }
     // la page a bougé sans nous (barre de défilement, recherche dans la page) : on rend la main
     if (Math.abs(scrollY - trajet.pose) > 3) { trajet = null; return; }
     const fini = (ts - trajet.t0) / 1000 >= trajet.fin;
