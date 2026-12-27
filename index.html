@@ -157,11 +157,20 @@ h1 {
 @media (max-height: 520px) and (orientation: landscape) { .en-relief .accueil .bouton, .relief-attendu .accueil .bouton { font-size: .9rem; } }
 
 .vide { min-height: calc(var(--h) * 1vh); min-height: calc(var(--h) * 1svh); }
+.vide.plus { display: none; }
+.descente .vide.plus { display: block; }
+.descente .etape:has(.final) { align-items: flex-end; padding-bottom: 7vh; }  /* sous le loup qui hurle */
+.descente .vide { min-height: calc(var(--d, var(--h)) * 1vh); min-height: calc(var(--d, var(--h)) * 1svh); }
 .etape { min-height: 120vh; min-height: 120svh; display: flex; align-items: center; padding: 0 max(16px, 7vw); }
 .etape.droite { justify-content: flex-end; }
 .etape.centre { justify-content: center; text-align: center; }
 .etape.court { min-height: 100vh; min-height: 100svh; }
 .bloc { max-width: 31rem; padding: 1.25rem 1.5rem 1.35rem; background: rgba(8, 10, 15, .82); border: 1px solid var(--bord); border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+/* un bloc de droite s'efface en passant sous les liens du haut : les deux textes ne se mêlent pas */
+@supports (animation-timeline: view()) {
+  .descente .etape.droite .bloc { animation: sous-les-liens linear both; animation-timeline: view(); animation-range: exit -8% exit 26%; }
+}
+@keyframes sous-les-liens { from { opacity: 1; } to { opacity: 0; } }
 /* un bloc de texte qui reçoit le focus par le script (Entrer, fin de la visite) n'a pas de cadre */
 .bloc:focus, .citation:focus, .final:focus { outline: none; }
 /* le bloc du hall s'arrête avant la bannière de gauche : à l'arrêt, elle commence à 39,6 % de la largeur de l'écran, et
@@ -205,7 +214,7 @@ h1 {
 .plan-bouton {
   display: inline-flex; align-items: center; gap: .7rem; min-height: 44px; padding: 0 14px;
   font-family: var(--police-capitales); font-size: .76rem; font-weight: 600; letter-spacing: .12em; color: var(--argent-vif);
-  background: rgba(8, 10, 15, .84); border: 1px solid var(--bord); border-radius: 3px; cursor: pointer;
+  background: rgba(8, 10, 15, .97); border: 1px solid var(--bord); border-radius: 3px; cursor: pointer;
 }
 .plan-bouton:hover { border-color: rgba(230, 236, 245, .6); }
 .plan-bouton .ici { font-weight: 500; letter-spacing: .06em; color: var(--texte-doux); }
@@ -491,17 +500,17 @@ h1 {
       </div>
 
       <div class="chapitre" id="ch-porte" data-scene="porte">
-        <div class="vide" style="--h:100"></div>
+        <div class="vide" style="--h:100; --d:60"></div>
         <div class="etape centre">
-          <p class="citation">«&nbsp;Là où l'aventurier solitaire trébuche, la meute avance.&nbsp;»</p>
+          <p class="citation" data-place="262">«&nbsp;Là où l'aventurier solitaire trébuche, la meute avance.&nbsp;»</p>
         </div>
-        <div class="vide" style="--h:120"></div>
+        <div class="vide" style="--h:120; --d:83"></div>
       </div>
 
       <div class="chapitre" id="ch-hall" data-scene="hall">
-        <div class="vide" style="--h:70"></div>
+        <div class="vide" style="--h:70; --d:142"></div>
         <div class="etape">
-          <div class="bloc" id="blocHall">
+          <div class="bloc" id="blocHall" data-place="337">
             <p class="lieu">Le hall</p>
             <h2 class="titre">Notre philosophie</h2>
             <ul class="liste trio">
@@ -511,15 +520,15 @@ h1 {
             </ul>
           </div>
         </div>
-        <div class="vide" style="--h:120"></div>
+        <div class="vide" style="--h:120; --d:272"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="1"><div class="vide" style="--h:300"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="1"><div class="vide" style="--h:300; --d:230"></div></div>
 
       <div class="chapitre" id="ch-conseil" data-scene="conseil">
-        <div class="vide" style="--h:90"></div>
+        <div class="vide" style="--h:90; --d:293"></div>
         <div class="etape">
-          <div class="bloc">
+          <div class="bloc" data-place="536">
             <p class="lieu">Étage -1 · La salle du conseil</p>
             <h2 class="titre">Nos objectifs</h2>
             <ul class="liste">
@@ -533,15 +542,15 @@ h1 {
             <a class="bouton" href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">Ouvrir la carte</a>
           </div>
         </div>
-        <div class="vide" style="--h:100"></div>
+        <div class="vide" style="--h:100; --d:368"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="2"><div class="vide" style="--h:300"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="2"><div class="vide" style="--h:300; --d:313"></div></div>
 
       <div class="chapitre" id="ch-forge" data-scene="forge">
-        <div class="vide" style="--h:90"></div>
+        <div class="vide" style="--h:90; --d:294"></div>
         <div class="etape">
-          <div class="bloc">
+          <div class="bloc" data-place="774">
             <p class="lieu">Étage -2 · La forge</p>
             <h2 class="titre">Nos activités</h2>
             <ul class="liste">
@@ -553,8 +562,9 @@ h1 {
             </ul>
           </div>
         </div>
+        <div class="vide plus" style="--d:65"></div>
         <div class="etape droite court">
-          <div class="bloc">
+          <div class="bloc" data-place="812">
             <h2>Les outils de la meute</h2>
             <p>Le wiki de la guilde&nbsp;: recettes, équipement et calculateur de craft.</p>
             <p>Le skin de guilde&nbsp;: le bot prend ton skin Minecraft, garde ta tête et t'habille avec la tenue de la guilde. Tu peux le forger ici ou sur le Discord.</p>
@@ -564,15 +574,15 @@ h1 {
             </div>
           </div>
         </div>
-        <div class="vide" style="--h:70"></div>
+        <div class="vide" style="--h:70; --d:185"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="3"><div class="vide" style="--h:300"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="3"><div class="vide" style="--h:300; --d:396"></div></div>
 
       <div class="chapitre" id="ch-anciens" data-scene="anciens">
-        <div class="vide" style="--h:90"></div>
+        <div class="vide" style="--h:90; --d:321"></div>
         <div class="etape">
-          <div class="bloc">
+          <div class="bloc" data-place="1032">
             <p class="lieu">Étage -3 · La salle des anciens</p>
             <h2 class="titre">Notre organisation</h2>
             <p>Pas de hiérarchie écrasante, pas de chefs perchés. Juste une structure claire&nbsp;: les anciens forment les nouveaux, les référents métiers gèrent l'économie, et le commandement reste à l'écoute.</p>
@@ -580,15 +590,15 @@ h1 {
             <p class="detail">Sur le Discord, le bot compte le temps passé en vocal et affiche le top 10 des plus présents.</p>
           </div>
         </div>
-        <div class="vide" style="--h:100"></div>
+        <div class="vide" style="--h:100; --d:414"></div>
       </div>
 
-      <div class="chapitre" data-scene="descente" data-etage="4"><div class="vide" style="--h:300"></div></div>
+      <div class="chapitre" data-scene="descente" data-etage="4"><div class="vide" style="--h:300; --d:396"></div></div>
 
       <div class="chapitre" id="ch-taniere" data-scene="taniere">
-        <div class="vide" style="--h:90"></div>
+        <div class="vide" style="--h:90; --d:330"></div>
         <div class="etape">
-          <div class="bloc">
+          <div class="bloc" data-place="1306">
             <p class="lieu">Étage -4 · La tanière</p>
             <h2 class="titre">Ce qu'on attend</h2>
             <ul class="liste">
@@ -599,8 +609,9 @@ h1 {
             <p class="detail">Que tu sois combattant, farmeur, crafteur ou explorateur, ta place est reconnue.</p>
           </div>
         </div>
+        <div class="vide plus" style="--d:73"></div>
         <div class="etape droite">
-          <div class="bloc" id="blocRejoindre">
+          <div class="bloc" id="blocRejoindre" data-place="1348">
             <h2 class="titre">Rejoindre la guilde</h2>
             <p>Pour entrer dans la guilde&nbsp;: rejoins le Discord, accepte le règlement, puis postule dans le salon des tickets. Le staff lit ta candidature et, si c'est bon, tu passes Recrue.</p>
             <p class="detail">Le serveur&nbsp;: play.saochronicles.fr</p>
@@ -608,8 +619,9 @@ h1 {
             <a class="bouton principal" href="https://discord.gg/KfaDcDwTez" target="_blank" rel="noopener">Rejoindre le Discord</a>
           </div>
         </div>
+        <div class="vide plus" style="--d:405"></div>
         <div class="etape centre court">
-          <div class="final">
+          <div class="final" data-place="1460">
             <p>Les meutes les plus dangereuses ne sont jamais les plus bruyantes.</p>
             <p class="hurle">Hurle avec nous.</p>
           </div>
@@ -733,6 +745,7 @@ h1 {
   };
   const BANNIERES = [[1175, 893, 'La Lame'], [1345, 926, 'Le Pacte'], [1515, 893, "L'Instinct"]];
   const ETAGES = { 1: ['Étage -1', 'La salle du conseil'], 2: ['Étage -2', 'La forge'], 3: ['Étage -3', 'La salle des anciens'], 4: ['Étage -4', 'La tanière'] };
+  const NOMS_ETAGES = [[1, 414], [2, 648], [3, 902], [4, 1168]];  // la place du trajet où chaque nom commence à paraître
   const EXT = new Set(['ciel', 'chateau', 'halo', 'cadreG', 'cadreD', 'loup', 'epeiste']);
 
   const chapitres = [...document.querySelectorAll('.chapitre')].map((el) => ({ el, scene: el.dataset.scene, etage: +el.dataset.etage || 0, a: 0, b: 1 }));
@@ -838,6 +851,7 @@ h1 {
 
   // les images dont un chapitre a besoin
   function besoins(c) {
+    if (DES.actif && c.scene !== 'exterieur') return [];
     switch (c.scene) {
       case 'exterieur': return filmPossible ? [] : [...EXT];
       case 'porte': return ['porteLarge', 'porteLargeChaud', 'porteProche', 'porteProcheChaud', 'porteOuverte', 'porteOuverteChaud', 'battantG', 'battantD', 'hall'];
@@ -1598,8 +1612,8 @@ h1 {
   function gereFilm(i) {
     if (!film || !scene.classList.contains('pret')) return;
     const f = film;
-    f.utile = i <= 1 || Gs < 2; f.proche = i <= 2;
-    if (!f.utile) { videFilm(f); oublieAncien(); if (relief) relief.vide(); }
+    f.utile = DES.actif ? Math.min(G, Gs) < 1.5 : i <= 1 || Gs < 2; f.proche = i <= 2;
+    if (!f.utile) { videFilm(f); oublieAncien(); if (relief && !DES.actif) relief.vide(); }
     if (!f.proche) { abandonne(f); return; }
     testeAvif().then((oui) => {
       if (!oui) { if (filmPossible) sansFilm(); return; }
@@ -1680,6 +1694,43 @@ void main() {
     const BRUIT = `
 float alea(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float bruit(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); return mix(mix(alea(i), alea(i + vec2(1, 0)), f.x), mix(alea(i + vec2(0, 1)), alea(i + 1.), f.x), f.y) - .5; }`;
+    // la grande porte : ses deux battants tournent pendant qu'on avance. Leur forme exacte (18 blocs, dans le repère de leurs gonds, en
+    // mètres) et leur angle du moment. gonds : cosinus, sinus, place de l'axe. Rend la distance du battant touché par ce regard à
+    // travers l'ouverture (1e9 : aucun), son numéro et le point touché, dans le repère du battant
+    const PORTE = [];
+    for (const a of [-1, 1]) {
+      const x = a * 5.5 + 0.5, bloc = (x0, x1, y0, y1, z0, z1) => PORTE.push([x0 - x, y0, z0, x1 - x, y1, z1].map((v) => v / 2)), g = a < 0 ? -5 : 1, d = a < 0 ? 0 : 6;
+      [17, 16, 14, 13, 11].forEach((z, i) => { const k = a * (i + 1); bloc(k, k + 1, -1, 0, 0, z + 1); });
+      bloc(g, d, -2, -1, 4, 5); bloc(g, d, -2, -1, 10, 11);
+      if (a > 0) { bloc(0, 1, -1, 0, 0, 18); bloc(0, 1, -2, -1, 0, 16); }
+    }
+    const BATTANTS = `
+uniform vec3 blocA[${PORTE.length}], blocB[${PORTE.length}];
+bool ouverture(vec3 p) { float k = floor(p.x * 2.); k = abs(k); return k < 5.5 && p.z > -.02 && p.z < (k < 1.5 ? 9. : k < 2.5 ? 8.5 : k < 3.5 ? 7.5 : k < 4.5 ? 7. : 6.); }
+float battant(vec3 o, vec3 m, vec4 gonds[2], float large, out int n, out vec3 lieu) {
+  float mieux = 1e9; n = -1; lieu = vec3(0.);
+  if (o.y > -64.6 || m.y <= 0. || !ouverture(o + m * ((-64.5 - o.y) / m.y))) return mieux;
+  large *= (-64.5 - o.y) / m.y;  // de combien grossir les blocs, en mètres
+  for (int j = 0; j < 2; j++) {
+    vec4 g = gonds[j]; vec2 q = o.xy - g.zw; vec3 a = vec3(g.x * q.x + g.y * q.y, g.x * q.y - g.y * q.x, o.z), d = vec3(g.x * m.x + g.y * m.y, g.x * m.y - g.y * m.x, m.z); d += vec3(equal(d, vec3(0.))) * 1e-7;
+    for (int i = j * ${PORTE.filter((b) => b[0] >= 0).length}; i < (j > 0 ? ${PORTE.length} : ${PORTE.filter((b) => b[0] >= 0).length}); i++) {
+      vec3 u = (blocA[i] - large - a) / d, v = (blocB[i] + large - a) / d, x = min(u, v), y = max(u, v); float t = max(max(x.x, x.y), x.z);
+      if (t > 0. && t <= min(min(y.x, y.y), y.z) && t < mieux) { mieux = t; n = j; lieu = a + d * t; }
+    }
+  }
+  return n < 0 || ouverture(o + m * min(mieux, (-63. - o.y) / m.y)) ? mieux : 1e9;
+}`;
+    // chaque image garde la couleur des battants à son angle à elle : on la relit au même endroit du bois, là où l'image le montrait
+    const SEUIL = TETE + `uniform mat3 vue; uniform vec3 oeil; uniform vec2 champ; uniform vec4 cadre;
+void main() { vec3 q = (vec3(gl_VertexID > 1 ? 3.1 : -2.6, -64.5, (gl_VertexID & 1) > 0 ? 9.1 : -.1) - oeil) * vue; gl_Position = vec4(q.xy / champ * cadre.xy - q.z * cadre.zw, 0., -q.z); }`;
+    const BOIS = TETE + `uniform sampler2D image, nette; uniform mat3 vue, vk; uniform vec3 oeil, ok; uniform vec2 champ, toile; uniform vec4 cadre, gp[2], gk[2]; uniform float force; out vec4 sortie;` + BATTANTS + `
+void main() {
+  int n, a; vec3 l, b, m = vue * vec3((2. * gl_FragCoord.xy / toile - 1. - cadre.zw) / cadre.xy * champ, -1.); float t = battant(oeil, m, gp, 0., n, l);
+  if (t > 1e8) discard;
+  vec4 g = gk[n]; vec3 d = vec3(g.x * l.x - g.y * l.y + g.z, g.y * l.x + g.x * l.y + g.w, l.z) - ok, q = d * vk; vec2 uv = q.xy / champ / -q.z * vec2(.5, -.5) + .5;
+  float s = battant(ok, d, gk, 0., a, b); vec3 c = textureLod(image, uv, 0.).rgb; if (force > 0.) c = mix(c, textureLod(nette, uv, 0.).rgb, force);
+  sortie = vec4(c, a == n && s > 1. - .04 / length(d) ? 1. : 0.); gl_FragDepth = .5 + .49999 * (1. - 2. / t);
+}`;
     // masque (h-masques.bin) : rouge là où l'on voit une chute d'eau, vert la place des flammes, bleu la mer de nuages, au pixel près.
     // Tout se calcule à la vraie place dans le monde, avec l'heure de la page : la vitesse ne dépend pas de la caméra.
     // figA et figB : le loup et les tissus des premières images, avec le décor qu'ils cachent (boites : leur place dans l'image).
@@ -1687,7 +1738,7 @@ float bruit(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); retu
     // Chaque pixel relit donc sa vraie distance (fine) et corrige l'endroit qu'il va chercher, jusqu'à tomber juste ; sinon il laisse
     // la place. sûr : 1 là où l'image montre vraiment cet endroit, 0 là où elle ne sait pas (ce qu'un objet proche cachait)
     const PEINT = TETE + `uniform sampler2D image, nette, masque, figA, figB, fine; uniform vec4 boites[2]; uniform float force, heure, anime; uniform vec2 taille, champ, loin;
-uniform mat3 axes, R; uniform vec3 oeil, chutes[8], T, recul; uniform vec3 gabarits[8]; uniform int couche; in vec2 uv0; in float v0, seule; out vec4 sortie; vec2 uv;` + BRUIT + `
+uniform mat3 axes, R; uniform vec3 oeil, chutes[8], T, recul; uniform vec3 gabarits[8], laveA[16], laveB[16]; uniform int couche, laves; in vec2 uv0; in float v0, seule; out vec4 sortie; vec2 uv; uniform vec4 gonds[2]; uniform int porte;` + BRUIT + BATTANTS + `
 // la distance à cet endroit, entre quatre points de la carte : douce sur une surface, franche et sans escalier au bord d'un objet
 float code(vec2 u) {
   ivec2 n = textureSize(fine, 0) - 1; vec2 p = u * vec2(n + 1) - .5, f = fract(p); ivec2 i = ivec2(floor(p)), z = ivec2(0);
@@ -1729,6 +1780,32 @@ vec3 chute(vec3 c, float m, vec3 dir, vec3 monde) {
   vec3 eau = voile.rgb * (1.22 + moyen * .5 + fin * .7 + gros * .3) + .012;
   return mix(c, mix(fond, eau, a), m);
 }
+// la lave : la place exacte du point sur sa nappe, puis des croûtes sombres et des veines claires, en gros pixels, qui coulent toujours
+// à la même vitesse. Sa couleur moyenne vient de l'image : elle garde la brume et la lumière de la salle
+float coulee(vec2 q, float t) {
+  q.y += t; float o = bruit(q * .9 + 7.);
+  return .5 + .95 * bruit(q * vec2(1.7, 1.15) + o * 1.6 + 3.) + .55 * bruit(q * vec2(3.6, 2.6) + o * 2.2 - t * .22 + 31.) + .28 * bruit(q * 7.5 + t * .3 + 57.);
+}
+vec3 lave(vec3 c, float m, vec3 dir, vec3 monde, float v) {
+  float mieux = .14, d = 1. / v; int n = -1; vec3 p = vec3(0.);
+  for (int i = 0; i < laves; i++) {
+    vec3 a = (laveA[i] - .004 - oeil) / monde, b = (laveB[i] + .004 - oeil) / monde, x = min(a, b), y = max(a, b);
+    float t = max(max(x.x, x.y), x.z), f = min(min(y.x, y.y), y.z), e = abs(t * v - 1.);
+    if (t <= f && t > 0. && e < mieux) { mieux = e; n = i; d = t; p = oeil + monde * t; }
+  }
+  if (n < 0) return c;
+  vec3 taille3 = laveB[n] - laveA[n]; bool tombe = taille3.z > .1, travers = !tombe && taille3.x > taille3.y;
+  vec2 q = tombe ? vec2(p.x + p.y, p.z) : travers ? vec2(p.y, -abs(p.x)) : p.xy;
+  float pixel = d * 2. * champ.y / taille.y, net = smoothstep(.055, .018, pixel);
+  q = mix(q, (floor(q * 16.) + .5) / 16., net);
+  float f = coulee(tombe ? q * vec2(1.5, .55) : q, heure * (tombe ? .8 : .3)); f = mix(.52, f, mix(.55, 1., net)) + (tombe ? .04 : 0.);
+  vec3 sens = tombe ? vec3(0., 0., 1.) : travers ? vec3(1., 0., 0.) : vec3(0., 1., 0.); vec4 s = vec4(0.);
+  vec2 long_ = ecran(sens, dir, d), large = ecran(tombe ? vec3(1., 0., 0.) : sens.yxz, dir, d);
+  for (int i = -3; i < 4; i++) for (int j = -1; j < 2; j++) { vec2 g = uv + long_ * (float(i) + .3 * float(j)) * .42 + large * float(j) * .22; float w = textureLod(masque, g, 0.).r + 1e-4; s += vec4(lit(g), 1.) * w; }
+  s /= s.a;
+  vec3 k = mix(vec3(.42, .27, .26), vec3(.86, .66, .58), smoothstep(.2, .42, f)); k = mix(k, vec3(1.1, 1.08, 1.), smoothstep(.4, .62, f)); k = mix(k, vec3(1.24, 1.55, 2.1), smoothstep(.62, .9, f));
+  return mix(c, s.rgb * k, m);
+}
 void main() {
   vec2 a = dFdx(uv0), b = dFdy(uv0);
   float plein = seule - fwidth(seule);  // 1 : autour d'ici, une seule distance, la première couche suffit
@@ -1761,6 +1838,11 @@ void main() {
   if (plein < .999 && voisins(uv, code(uv)).yz != vec2(0.)) aire = min(aire, .26);
   vec2 d = min(uv, 1. - uv);
   vec3 dir = vec3(vec2(2. * uv.x - 1., 1. - 2. * uv.y) * champ, -1.); float recule = -(R * dir + T * v).z;
+  // la porte tourne : ses battants ne sont pas du décor, ils sont peints à part, à leur angle du moment
+  // (avec leur bord adouci, large d'un point et demi : resté dans le décor, il y laisserait un liseré)
+  if (porte > 0) {
+    int n; vec3 l; if (battant(oeil, axes * dir, gonds, 3. * champ.y / taille.y, n, l) < 1e8) { if (couche > 0) discard; juste = 0.; }
+  }
   // rien de sûr ici : le fond, étiré, derrière tout le reste
   gl_FragDepth = juste > 0. ? .5 + .49999 * (1. - 2. * v / recule) : 1. - 1e-6;
   vec3 c = lit(uv), monde = axes * dir;
@@ -1770,8 +1852,9 @@ void main() {
   if (boites[1].z > 0. && min(t, 1. - t) == clamp(min(t, 1. - t), 0., 1.)) c = mix(c, tuile(figB, t, 0.).rgb, tuile(figB, t, 2.).b);
   if (anime > 0.) {
     vec3 m = textureLod(masque, uv, 0.).rgb * anime;
-    if (m.r > .01) c = chute(c, smoothstep(.0, 1., m.r), dir, monde);
-    if (m.b > .01) {  // la mer de nuages : des nappes claires et sombres y dérivent, à leur vraie place, à un mètre par seconde
+    if (m.r > .01) c = laves > 0 ? lave(c, smoothstep(.1, .9, m.r), dir, monde, v) : chute(c, smoothstep(.0, 1., m.r), dir, monde);
+    if (laves > 0 && m.b > .01) c *= 1. + m.b * (.11 * sin((oeil.z + monde.z / max(v, .004)) * 11. - 2.4 * heure) + .05 * sin(1.3 * heure));  // les hologrammes : une onde de lumière y monte
+    else if (m.b > .01) {  // la mer de nuages : des nappes claires et sombres y dérivent, à leur vraie place, à un mètre par seconde
       vec2 p = oeil.xy + monde.xy * ((-64. - oeil.z) / monde.z), v = vec2(1., .5) * heure; float loin = length(p - oeil.xy);
       // vues de biais, elles s'aplatissent : on les dessine plus longues que larges
       float n = bruit((p - v) * vec2(.021, .0062) + 20.), o = bruit((p - v * 1.7) * vec2(.05, .015) + n * 1.3 + 40.) * smoothstep(620., 260., loin), q = bruit((p - v * 2.3) * vec2(.12, .038) + o + 60.) * smoothstep(300., 110., loin);
@@ -1780,7 +1863,7 @@ void main() {
     // les bannières de la façade : leurs plis prennent la lumière
     float s = (-73.8 - oeil.y) / monde.y; vec3 p = oeil + monde * s;
     vec4 e = vec4(9.2, 12.8, 15.9, 26.4); if (abs(p.x) > 13.5) { p = oeil + monde * (-76.8 - oeil.y) / monde.y; e = vec4(14.3, 16.9, 13.4, 21.4); }
-    if (s > 0. && s < 90. && abs(p.x) > e.x && abs(p.x) < e.y && p.z > e.z && p.z < e.w) c *= 1. + anime * smoothstep(90., 65., s) * .16 * (e.w - p.z) / (e.w - e.z) * sin(1.7 * heure + 1.1 * p.x + .6 * p.z);
+    if (oeil.y < -74. && s > 0. && s < 90. && abs(p.x) > e.x && abs(p.x) < e.y && p.z > e.z && p.z < e.w) c *= 1. + anime * smoothstep(90., 65., s) * .16 * (e.w - p.z) / (e.w - e.z) * sin(1.7 * heure + 1.1 * p.x + .6 * p.z);
   }
   sortie = vec4(c, juste * smoothstep(.25, .6, aire) * smoothstep(0., .012, min(d.x, d.y)));
 }`;
@@ -1828,10 +1911,52 @@ void main() {
     const POSE = TETE + `uniform sampler2D figure; in vec2 uv, uo; in float lum; out vec4 sortie;
 vec4 tuile(vec2 t, float rang) { return textureLod(figure, vec2(t.x, (rang + clamp(t.y, .002, .998)) * .25), 0.); }
 void main() { float a = tuile(uv, 2.).r * (1. - tuile(uo, 2.).g); sortie = vec4(tuile(uv, 1.).rgb * max(1. + lum, 0.) * a, a); }`;
+    // un hologramme : de la lumière pure, calculée à part, posée sur le décor qu'on voit au travers. Chacun garde sa vraie distance, et ce
+    // qui passe devant lui le cache. boite : sa place dans l'image ; bornes : sa distance la plus loin et la plus proche (1 / mètres)
+    const LUMIERE = TETE + `uniform sampler2D distance_; uniform mat3 R; uniform vec3 T; uniform vec2 champ, bornes; uniform vec4 cadre, boite; out vec2 uv; out float v;
+void main() {
+  ivec2 n = textureSize(distance_, 0), i = ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1)); uv = vec2(i) / vec2(n - 1);
+  v = mix(bornes.x, bornes.y, texelFetch(distance_, i, 0).r);
+  vec3 q = R * vec3((2. * (boite.xy + uv * boite.zw) - 1.) * vec2(1., -1.) * champ, -1.) + T * v; float w = -q.z;
+  gl_Position = vec4(q.xy / champ * cadre.xy + w * cadre.zw, max(w - 2.6 * v, -w) * .99999, w);  // ses anneaux sont déjà découpés dans la couche : seul ce qui est nettement devant la cache
+}`;
+    const ECLAIRE = TETE + `uniform sampler2D lueur, nette; uniform mat3 axes; uniform vec3 oeil; uniform vec2 champ; uniform vec4 boite; uniform float force, heure, anime; uniform int hors; uniform mat3 vj; uniform vec3 pj; in vec2 uv; in float v; out vec4 sortie;
+void main() {
+  vec3 c = textureLod(lueur, uv, 0.).rgb; if (force > 0.) c = mix(c, textureLod(nette, uv, 0.).rgb, force);
+  vec3 monde = axes * vec3((2. * (boite.xy + uv * boite.zw) - 1.) * vec2(1., -1.) * champ, -1.);
+  if (hors > 0) {  // au bord de l'image, elle s'efface en douceur (1) pendant que l'autre, qui voit plus loin, prend le relais (2)
+    vec3 q = hors > 1 ? (oeil + monde / v - pj) * vj : (monde * axes); vec2 b = 1. - abs(q.xy / champ) / max(-q.z, 1e-4);
+    float dedans = q.z < 0. ? smoothstep(0., .02, min(b.x, b.y)) : 0.; c *= hors > 1 ? 1. - dedans : dedans;
+  }
+  c *= 1. + anime * (.11 * sin((oeil.z + monde.z / v) * 11. - 2.4 * heure) + .05 * sin(1.3 * heure));  // une onde de lumière y monte
+  sortie = vec4(min(c, 1.), 0.);
+}`;
     const PLEIN = TETE + 'void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0., 1.); }';
+    // la brume et les reflets changent un peu d'une image à l'autre. En petit (une case pour huit points) : l'écart de teinte entre
+    // les deux images, là où elles voient toutes deux la même surface
+    const ECART = TETE + `uniform sampler2D ca, cb, za, zb; out vec4 sortie;
+void main() {
+  ivec2 o = ivec2(gl_FragCoord.xy) * 8, n = textureSize(ca, 0) - 1; vec4 s = vec4(0.);
+  float z = 1. - min(texelFetch(za, min(o + 4, n), 0).r, texelFetch(zb, min(o + 4, n), 0).r);
+  for (int k = 0; k < 16; k++) {
+    ivec2 i = min(o + ivec2(k & 3, k >> 2) * 2 + 1, n); vec4 A = texelFetch(ca, i, 0), B = texelFetch(cb, i, 0); float a = 1. - texelFetch(za, i, 0).r, b = 1. - texelFetch(zb, i, 0).r;
+    if (min(A.a, B.a) > .9 && abs(a - b) < .04 * a && abs(a - z) < .08 * z) s += vec4((B.rgb - A.rgb) * .5 + .5, 1.);
+  }
+  sortie = s / 16.;
+}`;
     // mêle les deux images : w, la part de la seconde. La plus proche des deux surfaces passe devant ; et là où une image ne
     // sait pas, l'autre la complète dès le début du déplacement (t), même quand une seule des deux domine
-    const MELE = TETE + `uniform sampler2D ca, cb, za, zb; uniform float w, t; uniform int cas; out vec4 sortie;
+    const MELE = TETE + `uniform sampler2D ca, cb, za, zb, ec; uniform float w, t; uniform int cas; out vec4 sortie;
+// l'écart de teinte ici, d'après les endroits voisins à la même distance que les deux images voient
+vec3 accord(float z) {
+  vec2 n = vec2(textureSize(ca, 0)), u = gl_FragCoord.xy; vec4 s = vec4(0.);
+  for (int k = 0; k < 24; k++) {
+    float x = float(k) + .5, r = n.y * (.004 + .15 * x * x / 576.); vec2 q = u + r * vec2(cos(x * 2.39996), sin(x * 2.39996)); if (q != clamp(q, vec2(0.), n)) continue;
+    vec4 e = textureLod(ec, q / vec2(textureSize(ec, 0) * 8), 0.); float d = 1. - min(texelFetch(za, ivec2(q), 0).r, texelFetch(zb, ivec2(q), 0).r), g = (d - z) / (.12 * z);
+    s += e * (exp(-g * g) + .003) / (.0006 + r * r / (n.y * n.y));
+  }
+  return s.a > 1e-3 ? clamp((s.rgb / s.a - .5) * 2., -.3, .3) : vec3(0.);
+}
 void main() {
   ivec2 i = ivec2(gl_FragCoord.xy);
   vec4 A = texelFetch(ca, i, 0);
@@ -1843,13 +1968,28 @@ void main() {
   // un point que la maille ne couvre pas (profondeur vide) ne compte jamais : il serait noir
   float va = step(1e-7, a), vb = step(1e-7, b);
   float wa = va * ((1. - w) * (ka + .002) + .06 * (1. - B.a) * A.a * smoothstep(0., .1, 1. - t) + 1e-5), wb = vb * (w * (kb + .002) + .06 * (1. - A.a) * B.a * smoothstep(0., .1, t) + 1e-5);
-  sortie = vec4((A.rgb * wa + B.rgb * wb) / max(wa + wb, 1e-9), 1.);
+  float p = wa / max(wa + wb, 1e-9), k = p + w - 1.; vec3 c = mix(B.rgb, A.rgb, p);
+  if (cas == 3 && abs(k) > .02) c += k * accord(p > .5 ? a : b);  // vu d'une seule image : sa teinte rejoint celle du mélange, autour
+  sortie = vec4(c, 1.);
 }`;
     // les flammes : un petit plan par feu, tourné vers la caméra, où un bruit monte. Son pied descend dans la vasque, et le masque de
     // chacune des deux images dit ce qui passe devant. La lueur, elle, n'a pas de bord : elle baigne tout, tant que le feu se voit
-    const PLAN = TETE + `uniform sampler2D ma, mb; uniform vec4 lieu; uniform vec2 taille, champ; uniform vec4 cadre; uniform mat3 vue, va, vb; uniform vec3 oeil, pa, pb; uniform float cote; out vec2 p; out vec3 ua, ub; flat out float vis;
+    // une flamme est-elle visible ici, vue d'une image du trajet ? Le masque le dit : 1 oui, 0 non. À moitié (dans le château), un objet
+    // est entre deux flammes : seule celle qui est devant lui se voit
+    const VUE = `uniform sampler2D ma, mb, fa, fb; uniform vec3 loin;
+float seul(sampler2D m, sampler2D f, vec3 a) {
+  vec2 q = a.xy / a.z; float v = textureLod(m, q, 0.).g; if (loin.z < .5) return v;
+  if (v < .01 || v > .99) return v;
+  // les distances vont par paliers : on compare les quatre points voisins, en douceur, pour ne pas découper la flamme en escalier
+  vec2 g = vec2(textureSize(f, 0)), u = q * g - .5, w = fract(u); ivec2 i = ivec2(floor(u)), n = ivec2(g) - 1; vec4 e;
+  for (int k = 0; k < 4; k++) e[k] = texelFetch(f, clamp(i + ivec2(k & 1, k >> 1), ivec2(0), n), 0).r * 255.;
+  vec4 d = mix(loin.y * exp((1. - e) / 254. * loin.x), vec4(1e4), lessThan(e, vec4(1.))), s = smoothstep(-.05, .05, d / max(a.z, .1) - .98 + .1 / max(a.z, .1));
+  float c = mix(mix(s.x, s.y, w.x), mix(s.z, s.w, w.x), w.y); return mix(max(0., v * 2. - 1.), min(1., v * 2.), c);
+}
+`;
+    const PLAN = TETE + VUE + `uniform vec4 lieu; uniform vec2 taille, champ; uniform vec4 cadre; uniform mat3 vue, va, vb; uniform vec3 oeil, pa, pb; uniform float cote; out vec2 p; out vec3 ua, ub; flat out float vis;
 vec3 dans(mat3 v, vec3 o, vec3 m) { vec3 q = (m - o) * v; return vec3(q.xy / champ * vec2(.5, -.5) - q.z * .5, -q.z); }
-float vu(vec3 m) { vec3 a = dans(va, pa, m), b = dans(vb, pb, m); return mix(textureLod(ma, a.xy / a.z, 0.).g, textureLod(mb, b.xy / b.z, 0.).g, cote); }
+float vu(vec3 m) { vec3 a = dans(va, pa, m), b = dans(vb, pb, m); return mix(seul(ma, fa, a), seul(mb, fb, b), cote); }
 void main() {
   p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * vec2(5., 3.2) - vec2(2.5, 1.1);
   vec3 D = vue[0] * taille.x * .5, H = vec3(0., 0., taille.y), m = lieu.xyz + D * p.x + H * p.y, q = (m - oeil) * vue; float w = -q.z;
@@ -1857,7 +1997,7 @@ void main() {
   vis = (vu(lieu.xyz + H * .2) + vu(lieu.xyz + H * .5) + vu(lieu.xyz + H * .8) + vu(lieu.xyz + H * .4 - D * .4) + vu(lieu.xyz + H * .4 + D * .4)) * .2;
   gl_Position = w < .3 || vis < .02 ? vec4(2., 2., 2., 1.) : vec4(q.xy / champ * cadre.xy + w * cadre.zw, 0., w);
 }`;
-    const FEU = TETE + `uniform sampler2D ma, mb; uniform vec4 lieu; uniform float heure, cote; in vec2 p; in vec3 ua, ub; flat in float vis; out vec4 sortie;
+    const FEU = TETE + VUE + `uniform vec4 lieu; uniform float heure, cote, eclat; in vec2 p; in vec3 ua, ub; flat in float vis; out vec4 sortie;
 vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx) * 2. - 1.; }
 float g(vec3 i, vec3 f, vec3 o) { return dot(h3(i + o + 60.), f - o); }
 float perlin(vec3 x) {
@@ -1873,11 +2013,11 @@ void main() {
   f += bruit(vec2(x * 2.6, h * 2.3 - t * 3.2 - k * 3.3), k * 7. + 5. + t * .5) * (.1 + 2.1 * smoothstep(.08, 1., h)) - h * h * .3;
   f *= smoothstep(0., .1, y) * step(y, 1.);
   float a = smoothstep(.02, .42, f), coeur = smoothstep(.3, 1.05, f + (1. - h) * .25);
-  if (a > 0.) a *= mix(textureLod(ma, ua.xy / ua.z, 0.).g, textureLod(mb, ub.xy / ub.z, 0.).g, cote);
-  vec3 c = mix(vec3(.86, .24, .03), vec3(1., .42, .07), smoothstep(.05, .5, f)); c = mix(c, vec3(1., .83, .46), coeur); c *= 1. - .25 * smoothstep(.6, 1., h);
+  if (a > 0.) a *= mix(seul(ma, fa, ua), seul(mb, fb, ub), cote);
+  vec3 c = mix(vec3(.86, .24, .03), vec3(1., .42, .07), smoothstep(.05, .5, f)); c = mix(c, vec3(1., .83, .46), coeur); c *= mix(vec3(1.), vec3(1., .62, .4), smoothstep(.55, 1., h));
   // la lueur autour, qui respire avec elle
   float r = length(vec2(x * .8, (p.y - .38) * 1.5)), v = 1. + .07 * sin(t * 3.7 + k * 2.) + .04 * sin(t * 6.1 + k * 5.);
-  float lueur = (.3 * exp(-r * r * 3.4) + .11 * exp(-r * 1.9)) * v * (1. - smoothstep(.9, 1.85, r)) * vis;
+  float lueur = (.3 * exp(-r * r * 3.4) + .11 * exp(-r * 1.9)) * v * (1. - smoothstep(.9, 1.85, r)) * vis * eclat;
   sortie = vec4(c * a + vec3(1., .47, .16) * lueur * (1. - a), a * mix(.5, 1., smoothstep(.1, .75, f)));  // le bord ajoute sa lumière : il n'assombrit jamais ce qu'il y a derrière
 }`;
     const fait = (v, f) => {
@@ -1887,8 +2027,8 @@ void main() {
       return p;
     };
     // la carte graphique prépare ces programmes de son côté : on ne lui demande rien tant qu'elle n'a pas fini
-    const pMaille = fait(MAILLE, PEINT), pFig = fait(FIGURE, POSE), pMele = fait(PLEIN, MELE), pFeu = fait(PLAN, FEU), tousP = [pMaille, pFig, pMele, pFeu], para = gl.getExtension('KHR_parallel_shader_compile');
-    let u = null, casse = false, cibles = [], tw = 0, th = 0;
+    const pMaille = fait(MAILLE, PEINT), pFig = fait(FIGURE, POSE), pMele = fait(PLEIN, MELE), pEcart = fait(PLEIN, ECART), pFeu = fait(PLAN, FEU), pHolo = fait(LUMIERE, ECLAIRE), pBois = fait(SEUIL, BOIS), tousP = [pMaille, pFig, pMele, pEcart, pFeu, pHolo, pBois], para = gl.getExtension('KHR_parallel_shader_compile');
+    let u = null, casse = false, cibles = [], teinte = null, tw = 0, th = 0;
     c.addEventListener('webglcontextlost', () => { if (!casse) { casse = true; perdu(); } });
     const place = (p, noms) => Object.fromEntries(noms.map((n) => [n, gl.getUniformLocation(p, n)]));
     const reglage = (filtre) => {
@@ -1909,6 +2049,10 @@ void main() {
       if (l === tw && h === th) return;
       tw = l; th = h; c.width = l; c.height = h;
       for (const x of cibles) { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.c); gl.deleteTexture(x.z); }
+      if (teinte) { gl.deleteFramebuffer(teinte.f); gl.deleteTexture(teinte.c); }
+      teinte = { f: gl.createFramebuffer(), c: gl.createTexture(), l: Math.ceil(l / 8), h: Math.ceil(h / 8) };
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, teinte.c); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, teinte.l, teinte.h); reglage(gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, teinte.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, teinte.c, 0);
       cibles = [0, 1].map(() => {
         const x = { f: gl.createFramebuffer(), c: gl.createTexture(), z: gl.createTexture() };
         gl.activeTexture(gl.TEXTURE0);
@@ -1942,25 +2086,34 @@ void main() {
         if (para && !tousP.every((p) => gl.getProgramParameter(p, para.COMPLETION_STATUS_KHR))) return null;
         if (!tousP.every(lien)) { casse = true; return false; }
         u = {
-          a: place(pMaille, ['couche', 'fine', 'recul', 'carte', 'masque', 'image', 'nette', 'figA', 'figB', 'boites', 'R', 'T', 'axes', 'oeil', 'chutes', 'gabarits', 'champ', 'loin', 'cadre', 'force', 'taille', 'heure', 'anime']),
+          a: place(pMaille, ['couche', 'fine', 'recul', 'carte', 'masque', 'image', 'nette', 'figA', 'figB', 'boites', 'R', 'T', 'axes', 'oeil', 'chutes', 'gabarits', 'champ', 'loin', 'cadre', 'force', 'taille', 'heure', 'anime', 'laves', 'laveA', 'laveB', 'gonds', 'porte', 'blocA', 'blocB']),
           g: place(pFig, ['figure', 'R', 'T', 'pts', 'champ', 'loin', 'cadre', 'boite', 'pas', 'heure', 'anime', 'sorte']),
-          m: place(pMele, ['ca', 'cb', 'za', 'zb', 'w', 't', 'cas']),
-          f: place(pFeu, ['ma', 'mb', 'lieu', 'taille', 'champ', 'cadre', 'vue', 'va', 'vb', 'oeil', 'pa', 'pb', 'heure', 'cote']),
+          m: place(pMele, ['ca', 'cb', 'za', 'zb', 'ec', 'w', 't', 'cas']),
+          e: place(pEcart, ['ca', 'cb', 'za', 'zb']),
+          f: place(pFeu, ['ma', 'mb', 'fa', 'fb', 'loin', 'lieu', 'taille', 'champ', 'cadre', 'vue', 'va', 'vb', 'oeil', 'pa', 'pb', 'heure', 'cote', 'eclat']),
+          h: place(pHolo, ['distance_', 'lueur', 'nette', 'R', 'T', 'champ', 'bornes', 'cadre', 'boite', 'axes', 'oeil', 'force', 'heure', 'anime', 'hors', 'vj', 'pj']),
+          b: place(pBois, ['image', 'nette', 'vue', 'vk', 'oeil', 'ok', 'champ', 'toile', 'cadre', 'gp', 'gk', 'force', 'blocA', 'blocB']),
         };
         gl.useProgram(pMaille); ['image', 'nette', 'carte', 'masque', 'figA', 'figB', 'fine'].forEach((n, i) => gl.uniform1i(u.a[n], i));
+        for (const [p, q] of [[pMaille, u.a], [pBois, u.b]]) { gl.useProgram(p); gl.uniform3fv(q.blocA, PORTE.flatMap((b) => b.slice(0, 3))); gl.uniform3fv(q.blocB, PORTE.flatMap((b) => b.slice(3))); }
+        gl.uniform1i(u.b.image, 0); gl.uniform1i(u.b.nette, 1);
         gl.useProgram(pFig); gl.uniform1i(u.g.figure, 4);
-        gl.useProgram(pMele); ['ca', 'cb', 'za', 'zb'].forEach((n, i) => gl.uniform1i(u.m[n], i));
-        gl.useProgram(pFeu); gl.uniform1i(u.f.ma, 2); gl.uniform1i(u.f.mb, 3); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+        gl.useProgram(pEcart); ['ca', 'cb', 'za', 'zb'].forEach((n, i) => gl.uniform1i(u.e[n], i));
+        gl.useProgram(pMele); ['ca', 'cb', 'za', 'zb', 'ec'].forEach((n, i) => gl.uniform1i(u.m[n], i));
+        gl.useProgram(pHolo); ['lueur', 'nette', 'distance_'].forEach((n, i) => gl.uniform1i(u.h[n], 4 + i));
+        gl.useProgram(pFeu); gl.uniform1i(u.f.ma, 2); gl.uniform1i(u.f.mb, 3); gl.uniform1i(u.f.fa, 10); gl.uniform1i(u.f.fb, 11); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
         gl.bindVertexArray(gl.createVertexArray()); gl.depthFunc(gl.LEQUAL); gl.clearColor(0, 0, 0, 0);
         return true;
       },
-      // une image du trajet, sa carte et son masque, puis le loup et les tissus s'il y en a (figs : { im, boite } ou null), envoyés à la
+      // une image du trajet, sa carte et son masque, puis le loup et les tissus s'il y en a (figs : { im, boite } ou null) et l'hologramme
+      // (holo : { im, distance, lieu }, sa place dans l'image puis ses deux distances extrêmes), envoyés à la
       // carte graphique : les originaux sont rendus aussitôt
-      image(im, carte, masque, figs, fine) {
+      image(im, carte, masque, figs, fine, holo) {
         const l = im.width, h = im.height, envoie = (x, format, filtre) => x && texture(x, x.width, x.height, format, filtre);
-        const q = { width: l, height: h, t: texture(im, l, h, gl.RGBA8, gl.LINEAR), carte: envoie(carte, gl.R8, gl.NEAREST), masque: envoie(masque, gl.RGBA8, gl.LINEAR), fine: envoie(fine, gl.R8, gl.NEAREST), figs: (figs || []).map((f) => f && { t: envoie(f.im, gl.RGBA8, gl.LINEAR), boite: f.boite }) };
-        q.close = () => { for (const r of [q.t, q.carte, q.masque, q.fine]) if (r) rend(r); for (const f of q.figs) if (f && !casse) gl.deleteTexture(f.t.t); q.close = () => {}; };
+        const q = { width: l, height: h, t: texture(im, l, h, gl.RGBA8, gl.LINEAR), carte: envoie(carte, gl.R8, gl.NEAREST), masque: envoie(masque, gl.RGBA8, gl.LINEAR), fine: envoie(fine, gl.R8, gl.NEAREST), figs: (figs || []).map((f) => f && { t: envoie(f.im, gl.RGBA8, gl.LINEAR), boite: f.boite }), holo: holo ? { t: envoie(holo.im, gl.RGBA8, gl.LINEAR), d: envoie(holo.distance, gl.R8, gl.NEAREST), lieu: holo.lieu } : null };
+        q.close = () => { for (const r of [q.t, q.carte, q.masque, q.fine]) if (r) rend(r); for (const f of q.figs) if (f && !casse) gl.deleteTexture(f.t.t); if (q.holo && !casse) for (const r of [q.holo.t, q.holo.d]) if (r) gl.deleteTexture(r.t); q.close = () => {}; };
         libere(im); libere(carte); libere(masque); libere(fine); if (figs) for (const f of figs) if (f) libere(f.im);
+        if (holo) { libere(holo.im); libere(holo.distance); }
         return q;
       },
       // A et B : { q: l'image, k: sa place, p: d'où on la regarde, nette, force }. w : la part de B. t : le chemin parcouru de A
@@ -1973,16 +2126,25 @@ void main() {
         gl.viewport(0, 0, l, h); gl.useProgram(pMaille); gl.enable(gl.DEPTH_TEST);
         gl.uniform2f(u.a.champ, ...champ); gl.uniform2f(u.a.loin, ...loin); gl.uniform2f(u.a.taille, L, HH); gl.uniform4f(u.a.cadre, ...place4); gl.uniform1f(u.a.heure, ici);
         gl.uniform3fv(u.a.chutes, cam.chutes.flatMap((c) => c.slice(0, 3))); gl.uniform3fv(u.a.gabarits, cam.chutes.flatMap((c) => c.slice(3)));
+        const nl = cam.laves ? cam.laves.length : 0; gl.uniform1i(u.a.laves, nl);
+        if (nl) { gl.uniform3fv(u.a.laveA, cam.laves.flatMap((c) => [c[0], c[2], c[4]])); gl.uniform3fv(u.a.laveB, cam.laves.flatMap((c) => [c[1], c[3], c[5]])); }
         const vues = [A, B].map((s, j) => {
           if (!s) return null;
           const V = camera(cam.m, s.p), S = camera(cam.m, s.k), d = S.P.map((x, i) => x - V.P[i]), figs = s.q.figs, vie = s.q.masque ? anime : 0;
           const R = [S.X, S.Y, S.Z].flatMap((a) => [pt(V.X, a), pt(V.Y, a), pt(V.Z, a)]), T = [pt(V.X, d), pt(V.Y, d), pt(V.Z, d)];
-          gl.useProgram(pMaille); gl.enable(gl.DEPTH_TEST);
+          // l'angle des battants, dans l'image puis en ce moment : leur axe glisse un peu vers le mur en s'ouvrant
+          const gonds = (i) => [-1, 1].flatMap((a) => { const o = cam.angle(i); return [Math.cos(o), -a * Math.sin(o), a * 2.75 + 0.25 + a * 0.9 * Math.sin(Math.min(o, Math.PI / 2)), -63]; }), porte = !!cam.angle && cam.angle(s.k) !== cam.angle(s.p);
+          gl.useProgram(pMaille); gl.enable(gl.DEPTH_TEST); gl.uniform1i(u.a.porte, porte ? 1 : 0); if (porte) gl.uniform4fv(u.a.gonds, gonds(s.k));
           gl.uniformMatrix3fv(u.a.R, false, R); gl.uniform3f(u.a.T, ...T); gl.uniformMatrix3fv(u.a.axes, false, [...S.X, ...S.Y, ...S.Z]); gl.uniform3f(u.a.oeil, ...S.P); gl.uniform3f(u.a.recul, pt(S.X, d), pt(S.Y, d), pt(S.Z, d));
           gl.uniform1f(u.a.anime, vie); gl.uniform1f(u.a.force, s.nette ? s.force : 0); gl.uniform4fv(u.a.boites, [0, 1].flatMap((i) => (figs[i] ? figs[i].boite : [0, 0, 0, 0])));
           lie(0, s.q.t.t); lie(1, (s.nette || s.q).t.t); lie(2, s.q.carte.t); lie(3, (s.q.masque || s.q.t).t); for (const i of [0, 1]) lie(4 + i, (figs[i] ? figs[i].t : s.q.t).t); lie(6, s.q.fine.t);
           gl.bindFramebuffer(gl.FRAMEBUFFER, cibles[j].f); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           for (const i of [0, 1]) { gl.uniform1i(u.a.couche, i); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (s.q.carte.l + 2), s.q.carte.h / 2 + 1); }
+          if (porte) {
+            gl.useProgram(pBois); gl.uniformMatrix3fv(u.b.vue, false, [...V.X, ...V.Y, ...V.Z]); gl.uniform3f(u.b.oeil, ...V.P); gl.uniformMatrix3fv(u.b.vk, false, [...S.X, ...S.Y, ...S.Z]); gl.uniform3f(u.b.ok, ...S.P);
+            gl.uniform2f(u.b.champ, ...champ); gl.uniform2f(u.b.toile, l, h); gl.uniform4f(u.b.cadre, ...place4); gl.uniform4fv(u.b.gp, gonds(s.p)); gl.uniform4fv(u.b.gk, gonds(s.k)); gl.uniform1f(u.b.force, s.nette ? s.force : 0);
+            gl.depthFunc(gl.ALWAYS); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LEQUAL);
+          }
           if (figs.some(Boolean)) {
             gl.useProgram(pFig); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
             gl.uniformMatrix3fv(u.g.R, false, R); gl.uniform3f(u.g.T, ...T); gl.uniform2f(u.g.champ, ...champ); gl.uniform2f(u.g.loin, ...loin); gl.uniform4f(u.g.cadre, ...place4); gl.uniform1f(u.g.heure, ici); gl.uniform1f(u.g.anime, vie);
@@ -1994,21 +2156,36 @@ void main() {
             });
             gl.disable(gl.BLEND);
           }
-          return S;
+          return Object.assign(S, { R, T });
         });
-        gl.disable(gl.DEPTH_TEST); gl.useProgram(pMele); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.uniform1i(u.m.cas, !B ? 0 : t === null ? 1 : 2); gl.uniform1f(u.m.w, w); gl.uniform1f(u.m.t, t || 0);
-        lie(0, cibles[0].c); lie(1, cibles[1].c); lie(2, cibles[0].z); lie(3, cibles[1].z);
+        gl.disable(gl.DEPTH_TEST); lie(0, cibles[0].c); lie(1, cibles[1].c); lie(2, cibles[0].z); lie(3, cibles[1].z);
+        const accorde = B && t !== null && nl > 0;
+        if (accorde) { gl.useProgram(pEcart); gl.bindFramebuffer(gl.FRAMEBUFFER, teinte.f); gl.viewport(0, 0, teinte.l, teinte.h); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.viewport(0, 0, l, h); }
+        // les hologrammes, sur le décor de chacune des deux images : leur lumière s'ajoute, sauf derrière ce qui passe devant. Au bord,
+        // là où l'un d'eux entre dans le champ, l'image qui le voit déjà le donne aussi à l'autre
+        [[0, 0], [1, 1], [0, 1], [1, 0]].forEach(([j, i]) => {
+          const s = i ? B : A, o = B || !(i + j) ? s.q.holo : null, V = vues[i], U = vues[j]; if (!o) return;
+          const fin = s.nette && s.nette.holo;
+          gl.useProgram(pHolo); gl.bindFramebuffer(gl.FRAMEBUFFER, cibles[j].f); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE);
+          gl.uniformMatrix3fv(u.h.R, false, V.R); gl.uniform3f(u.h.T, ...V.T); gl.uniformMatrix3fv(u.h.axes, false, [...V.X, ...V.Y, ...V.Z]); gl.uniform3f(u.h.oeil, ...V.P); gl.uniform2f(u.h.champ, ...champ); gl.uniform4f(u.h.cadre, ...place4);
+          gl.uniform4f(u.h.boite, ...o.lieu.slice(0, 4)); gl.uniform2f(u.h.bornes, o.lieu[4], o.lieu[5]); gl.uniform1f(u.h.heure, ici); gl.uniform1f(u.h.anime, anime); gl.uniform1f(u.h.force, fin ? s.force : 0);
+          gl.uniform1i(u.h.hors, i !== j ? 2 : A.q.holo && B && B.q.holo ? 1 : 0); gl.uniformMatrix3fv(u.h.vj, false, [...U.X, ...U.Y, ...U.Z]); gl.uniform3f(u.h.pj, ...U.P);
+          lie(4, o.t.t); lie(5, (fin || o).t.t); lie(6, o.d.t); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * o.d.l, o.d.h - 1);
+          gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+        });
+        gl.useProgram(pMele); gl.bindFramebuffer(gl.FRAMEBUFFER, null); lie(4, teinte.c);
+        gl.uniform1i(u.m.cas, !B ? 0 : t === null ? 1 : accorde ? 3 : 2); gl.uniform1f(u.m.w, w); gl.uniform1f(u.m.t, t || 0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         // les flammes, par-dessus, les plus lointaines d'abord
         const V = camera(cam.m, B ? A.p + (B.p - A.p) * w : A.p), loinDe = (f) => Math.hypot(f[0] - V.P[0], f[1] - V.P[1], f[2] - V.P[2]), [Va, Vb] = [vues[0], vues[1] || vues[0]];
         if (A.q.masque) {
           gl.useProgram(pFeu); gl.enable(gl.BLEND); lie(2, A.q.masque.t); lie(3, (B && B.q.masque ? B : A).q.masque.t);
+          lie(10, A.q.fine.t); lie(11, (B && B.q.masque ? B : A).q.fine.t); gl.uniform3f(u.f.loin, Math.log(cam.zf / cam.zn), cam.zf, cam.laves ? 1 : 0);
           gl.uniform2f(u.f.champ, ...champ); gl.uniform4f(u.f.cadre, ...place4); gl.uniform1f(u.f.heure, ici); gl.uniform1f(u.f.cote, B ? w : 0);
           gl.uniformMatrix3fv(u.f.vue, false, [...V.X, ...V.Y, ...V.Z]); gl.uniform3f(u.f.oeil, ...V.P);
           gl.uniformMatrix3fv(u.f.va, false, [...Va.X, ...Va.Y, ...Va.Z]); gl.uniform3f(u.f.pa, ...Va.P); gl.uniformMatrix3fv(u.f.vb, false, [...Vb.X, ...Vb.Y, ...Vb.Z]); gl.uniform3f(u.f.pb, ...Vb.P);
-          for (const [i, f] of cam.flammes.map((f, i) => [i, f]).sort((x, y) => loinDe(y[1]) - loinDe(x[1]))) {
-            gl.uniform4f(u.f.lieu, f[0], f[1], f[2], i + 1); gl.uniform2f(u.f.taille, f[3], f[4]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          for (const [i, f] of (cam.vues || cam.flammes.map((_, i) => i)).map((i) => [i, cam.flammes[i]]).sort((x, y) => loinDe(y[1]) - loinDe(x[1]))) {
+            gl.uniform4f(u.f.lieu, f[0], f[1], f[2], i + 1); gl.uniform1f(u.f.eclat, f.length > 5 ? f[5] : 1); gl.uniform2f(u.f.taille, f[3], f[4]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           }
           gl.disable(gl.BLEND);
         }
@@ -2019,14 +2196,14 @@ void main() {
       vide() {
         if (!casse) for (const r of reserve) gl.deleteTexture(r.t);
         reserve.length = 0;
-        if (!casse && tw) { for (const x of cibles) { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.c); gl.deleteTexture(x.z); } cibles = []; tw = th = 0; c.width = c.height = 1; }
+        if (!casse && tw) { for (const x of cibles) { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.c); gl.deleteTexture(x.z); } gl.deleteFramebuffer(teinte.f); gl.deleteTexture(teinte.c); teinte = null; cibles = []; tw = th = 0; c.width = c.height = 1; }
       },
     };
   }
   let relief = null, reliefMort = false;
   // plus de carte graphique pour le relief (pilote relancé, téléphone à court de mémoire) : on revient au fondu
   function reliefPerdu() {
-    relief = null; reliefMort = true;
+    relief = null; reliefMort = true; desPerdue();
     for (const f of Object.values(FILMS)) {
       if (!f.etatRelief) continue;
       f.etatRelief = 3; f.cam = f.cartes = f.fines = f.masques = f.figs = null;
@@ -2278,7 +2455,7 @@ void main() {
     if (f.pleines) posePellicule();
     ctx.globalAlpha = 1;
     const fe = borne((u - IRIS) / (1 - IRIS), 0, 1);
-    iris(F.x, F.y, 1 - fe * fe, f.pleines);
+    if (!DES.actif) iris(F.x, F.y, 1 - fe * fe, f.pleines);  // sinon, la visite continue par la porte
   }
   // la place des feux à l'écran, vus de la place p, et la part visible de chacun : leur place dans le monde et la caméra
   function placeFeux(f, p, X, Y, l, h) {
@@ -2336,6 +2513,213 @@ void main() {
       if (ctx.globalAlpha > 0.02) ctx.drawImage(braiseImg, x - c * 2, y - c * 2, c * 4, c * 4);
     }
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- l'intérieur du château, en relief ----------
+  // de la porte à la tanière, le même trajet continue : une seule caméra, des images calculées d'avance (img/descente-4), et le même
+  // moteur que dehors. Les images sont plus serrées là où le décor défile vite. Elles arrivent par paquets, un peu avant la caméra ;
+  // une toute petite image de chaque endroit (apercu.bin) dépanne si on saute loin. Les flammes, la lave, les hologrammes et la poussière
+  // vivent avec l'horloge de la page. Sur téléphone, debout, en économie de données ou sans WebGL, les anciennes salles restent
+  const DES = { dossier: 'img/descente-5/', refus: [], actif: false, etat: 0, rates: 0, d: null, cam: null, blobs: [], paquets: new Map(), images: new Map(), decode: new Set(), file: [], petites: new Map(), petitsBlobs: null, ancres: null, p: 239, sens: 1, vu: 0, nette: null, feux: null };
+  const desPossible = () => filmPossible && W >= H && !tactile.matches && !reduit && !eco() && !reliefMort && DES.etat !== 3 && !!window.WebGL2RenderingContext;
+  // choisi à chaque mesure de la page, avant de lire les hauteurs : la visite en relief est plus longue que l'ancienne
+  function choisitDescente() {
+    const oui = desPossible();
+    if (oui === DES.actif) return;
+    DES.actif = oui; document.documentElement.classList.toggle('descente', oui); chPrep = -1;
+    if (!oui) desVide();
+  }
+  function desVide() {
+    for (const im of DES.images.values()) libere(im);
+    for (const q of DES.file) for (const x of q.t) libere(x);
+    for (const im of DES.petites.values()) if (im.close) libere(im);
+    DES.images.clear(); DES.file.length = 0; DES.petites.clear(); DES.decode.clear(); desNette(null);
+  }
+  function desPerdue() { DES.etat = 3; if (DES.actif) planifie(); }
+  const desLit = (nom, sorte, options) => fetch(DES.dossier + nom, options).then((x) => (x.ok ? x[sorte]() : Promise.reject(new Error(x.status))));
+  function desRange(b) {
+    const d = new DataView(b), n = d.getUint32(0, true), tout = [];
+    for (let k = 0, o = 4 + 4 * n; k < n; k++) { const t = d.getUint32(4 + 4 * k, true); tout.push(new Blob([new Uint8Array(b, o, t)], { type: 'image/avif' })); o += t; }
+    return tout;
+  }
+  // le plan du trajet, puis les petites images. Rien ne part avant que l'accueil soit bien arrivé
+  function desCharge() {
+    if (DES.etat || !DES.actif || !scene.classList.contains('pret') || (Gs < 1 && G < 1 && film && film.paquets < 2)) return;
+    DES.etat = 1;
+    testeAvif().then((oui) => (oui ? desLit('descente.json', 'json') : Promise.reject(new Error('avif')))).then((d) => {
+      relief = relief || creeRelief(reliefPerdu);
+      if (!relief) { reliefMort = true; desPerdue(); return; }
+      DES.d = d;
+      DES.cam = { th: d.th, asp: d.asp, zn: d.zn, zf: d.zf, m: d.m, laves: d.laves, flammes: d.flammes, vues: [], chutes: Array.from({ length: 8 }, () => [0, 1e6, 0, 1, 1, 0]), reperes: [], angle: (i) => lisse(246, 297, i + 239) * 100 * Math.PI / 180 };
+      const attend = () => { if (!relief) return; const x = relief.pret(); if (x === null) { setTimeout(attend, 40); return; } if (!x) { reliefPerdu(); return; } DES.etat = 2; planifie(); demande(); };
+      attend();
+      const suite = () => { DES.attend = false; demande(); }; DES.attend = true; setTimeout(suite, 8000);  // les petites passent avant les grands paquets : jamais longtemps d'écran noir
+      desLit('apercu.bin', 'arrayBuffer', { priority: 'high' }).then((b) => { DES.petitsBlobs = desRange(b); }).catch(() => {}).then(suite);
+    }).catch(() => { DES.etat = ++DES.rates < 6 ? 0 : 3; if (DES.etat === 3) desPerdue(); else setTimeout(demande, 1000 * 2 ** DES.rates); });
+  }
+  // la place du trajet pour une position de la page. Chaque arrêt tombe pile sur une image (data-place) ; entre deux, la vitesse
+  // change en douceur, sans jamais reculer
+  function desAncres() {
+    if (!DES.d) return;
+    const Y = [chapitres[1].a], K = [239], fin = chapitres[N - 1].b;
+    for (const a of arrets) {
+      const el = a.cle instanceof Element ? a.cle : a.cle && a.cle.el, k = el && +el.dataset.place;
+      if (k && a.y > Y[Y.length - 1] + 1 && a.y < fin - 1) { Y.push(a.y); K.push(k + (a.cle.el ? a.cle.k * 5 : 0)); }
+    }
+    Y.push(fin); K.push(239 + DES.d.m.length - 1);
+    const n = Y.length, e = Y.slice(1).map((y, i) => (K[i + 1] - K[i]) / (y - Y[i])), t = Y.map((_, i) => (i === 0 ? Math.min((FILM_N - 1) / (chapitres[0].b - chapitres[0].a), 3 * e[0]) : i === n - 1 ? e[n - 2] : e[i - 1] * e[i] <= 0 ? 0 : 2 * e[i - 1] * e[i] / (e[i - 1] + e[i])));
+    DES.ancres = { Y, K, t };
+  }
+  function desPlace(g) {
+    const { Y, K, t } = DES.ancres, y = borne(positionDe(g), Y[0], Y[Y.length - 1]); let i = 0;
+    while (i < Y.length - 2 && y > Y[i + 1]) i++;
+    const h = Y[i + 1] - Y[i], x = (y - Y[i]) / h, a = 1 - x;
+    return K[i] * (1 + 2 * x) * a * a + t[i] * h * x * a * a + K[i + 1] * x * x * (3 - 2 * x) - t[i + 1] * h * x * x * a;
+  }
+  // le rang de la dernière image avant la place p
+  function desRang(p) { const c = DES.d.cles; let a = 0, b = c.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (c[m] <= p) a = m; else b = m - 1; } return a; }
+  // les paquets autour de la caméra, devant d'abord. Deux à la fois ; ceux qui sont trop loin derrière un saut sont abandonnés
+  function desPaquets(i) {
+    const { par, cles } = DES.d, n = Math.ceil(cles.length / par), ici = Math.floor(i / par), d = DES.sens;
+    if (G < 1 && Gs < 1 && film && film.proche && film.paquets < reglages(film).max) return;  // l'arrivée d'abord
+    if (DES.attend) return;
+    const veut = [ici, ici + d, ici + 2 * d, ici - d, ici + 3 * d, ici + 4 * d].filter((j) => j >= 0 && j < n);
+    for (const [j, q] of DES.paquets) if (q.ac && !veut.includes(j)) { q.ac.abort(); DES.paquets.delete(j); }
+    for (const j of veut) {
+      if ([...DES.paquets.values()].filter((q) => q.ac).length >= 2) return;
+      if (DES.paquets.has(j)) continue;
+      const q = { ac: new AbortController() };
+      DES.paquets.set(j, q);
+      desLit(`p-${j}.bin`, 'arrayBuffer', { signal: q.ac.signal, priority: j === ici ? 'high' : 'low' }).then((b) => {
+        const t = desRange(b);
+        for (let k = 0; 6 * k < t.length; k++) DES.blobs[j * par + k] = t.slice(6 * k, 6 * k + 6);
+        q.ac = null; demande();
+      }).catch(() => {  // on redemande de moins en moins souvent, puis plus du tout : l'hébergeur bloque les visiteurs trop pressés
+        if (DES.paquets.get(j) !== q) return;
+        q.ac = null; const r = DES.refus[j] = (DES.refus[j] || 0) + 1;
+        if (r < 7) setTimeout(() => { if (DES.paquets.get(j) === q) DES.paquets.delete(j); demande(); }, 1000 * 2 ** r);
+      });
+    }
+  }
+  const DES_AVANT = 16, DES_ARRIERE = 5, DES_GARDE = 27;
+  function desDecode(p, dt) {
+    const i = desRang(p), d = DES.sens, veut = [], n = DES.d.cles.length, dist = (k) => (k - i) * d;
+    desPaquets(i);
+    for (let e = 0; e <= DES_AVANT; e++) { veut.push(i + d * e); if (e < 2) veut.push(i - d * (e || -1)); else if (e <= DES_ARRIERE) veut.push(i - d * e); }
+    for (const k of veut) {
+      if (DES.decode.size >= 6) break;
+      if (k < 0 || k >= n || !DES.blobs[k] || DES.images.has(k) || DES.decode.has(k)) continue;
+      DES.decode.add(k);
+      Promise.all(DES.blobs[k].map((b) => b.size && decode(b))).then((t) => { if (!DES.actif || !DES.decode.has(k)) { for (const x of t) libere(x); return; } DES.file.push({ k, t }); demande(); }, () => { DES.decode.delete(k); });
+    }
+    for (let m = dt > 0.012 ? 2 : 1; m > 0 && DES.file.length && relief; m--) {
+      DES.file.sort((a, b) => Math.abs(b.k - i) - Math.abs(a.k - i));
+      const { k, t } = DES.file.pop(); DES.decode.delete(k);
+      if (dist(k) < -DES_ARRIERE - 3 || dist(k) > DES_AVANT + 3) { for (const x of t) libere(x); continue; }
+      DES.images.set(k, relief.image(t[0], t[1], t[3], null, t[2], t[4] && { im: t[4], distance: t[5], lieu: DES.d.holos[k] }));
+    }
+    if (DES.images.size > DES_GARDE) {
+      const loin = (k) => (dist(k) < 0 ? -dist(k) * 2.4 : dist(k));
+      for (const k of [...DES.images.keys()].sort((a, b) => loin(b) - loin(a)).slice(0, DES.images.size - DES_GARDE)) { libere(DES.images.get(k)); DES.images.delete(k); }
+    }
+  }
+  // combien de places sont prêtes devant la caméra
+  function desPrevu(sens) {
+    if (DES.etat !== 2 || !DES.ancres) return DES.etat === 3 ? 99 : 0;
+    const p = Math.max(239, G < 1 ? 239 : desPlace(G)), c = DES.d.cles;
+    for (let k = desRang(p) + (sens < 0 ? 0 : 1); k >= 0 && k < c.length; k += sens < 0 ? -1 : 1) { if (!DES.images.has(k)) return Math.abs(c[k] - p); if (Math.abs(c[k] - p) > 24) break; }
+    return 99;
+  }
+  // à l'arrêt, sur un grand écran, la même image en pleine définition se pose en fondu
+  function desNette(q) { const a = DES.nette; DES.nette = q; if (a) { a.ac.abort(); libere(a.im); } }
+  function desSuitNette(p, dt) {
+    const c = DES.d.cles[desRang(p + 0.02)], q = DES.nette, la = Math.abs(p - c) < 0.02 && DES.d.arrets.includes(c) && !trajet && toile.width > 2020;
+    if (q && q.c === c && Math.abs(p - c) < 1) { q.a = borne((q.a || 0) + (q.im && la ? dt : -dt) / 0.25, 0, 1); if (la || q.a > 0) return q; }
+    if (q) desNette(null);
+    if (!la || !DES.images.has(desRang(p + 0.02))) return null;
+    const x = { c, im: null, a: 0, ac: new AbortController() };
+    desNette(x);
+    const nom = String(c).padStart(4, '0'), vient = (f) => desLit(f, 'blob', { signal: x.ac.signal }).then(decode);
+    Promise.all([vient(`${nom}.avif`), DES.d.holos[desRang(p + 0.02)] ? vient(`${nom}-h.avif`) : null]).then(([im, o]) => { if (DES.nette !== x || !relief) { libere(im); libere(o); return; } x.im = relief.image(im, null, null, null, null, o && { im: o }); demande(); }).catch(() => {});
+    return null;
+  }
+  // les petites images, étirées, en attendant les vraies
+  function desPetite(p, X, Y, l, h) {
+    const t = DES.d && DES.d.petites; if (!t || !DES.petitsBlobs) return false;
+    let i = 0; while (i < t.length - 1 && t[i + 1] <= p) i++;
+    for (const j of [i, i + 1, i + 2]) if (j < t.length && !DES.petites.has(j)) { DES.petites.set(j, {}); decode(DES.petitsBlobs[j]).then((im) => { DES.petites.set(j, im); demande(); }, () => {}); }
+    for (const [j, im] of DES.petites) if (Math.abs(j - i) > 6 && im.close) { libere(im); DES.petites.delete(j); }
+    const a = DES.petites.get(i), b = DES.petites.get(i + 1), va = a && a.width, vb = b && b.width;
+    if (!va && !vb) return false;
+    ctx.globalAlpha = 1; ctx.drawImage(va ? a : b, X, Y, l, h);
+    if (va && vb) { ctx.globalAlpha = lisse(0.3, 0.7, (p - t[i]) / (t[i + 1] - t[i])); ctx.drawImage(b, X, Y, l, h); ctx.globalAlpha = 1; }
+    return true;
+  }
+  // un point du monde vu à l'écran : x, y, puis sa distance
+  function desVu(p, X, Y, l, h) {
+    const m = DES.d.m, i = Math.min(m.length - 2, Math.floor(p - 239)), t = p - 239 - i, a = m[i], b = m[i + 1], c = a.map((x, j) => x + (b[j] - x) * t), { th, asp } = DES.d;
+    return { P: [c[3], c[7], c[11]], de: (x, y, z) => { const q = [x - c[3], y - c[7], z - c[11]], e = (j) => c[j] * q[0] + c[j + 4] * q[1] + c[j + 8] * q[2], d = -e(2); return [X + (0.5 + e(0) / d / th / asp / 2) * l, Y + (0.5 - e(1) / d / th / 2) * h, d]; } };
+  }
+  // les étincelles du feu de camp et du fourneau, et la poussière : à leur vraie place, à leur vitesse à elles
+  const DES_FOYERS = [[0.25, 182.75, -68.7, 0.55, 4.5, 40, 1225, 1461], [0.25, 105.2, -33.2, 1.6, 2.6, 26, 700, 880]];
+  const part1 = (x) => x - Math.floor(x), hasard = (n) => part1(Math.sin(n) * 43758.5453);
+  function desAir(p, X, Y, l, h) {
+    const V = desVu(p, X, Y, l, h), t = heureVie(), e = h / 2 / DES.d.th;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [x, y, z, r, haut_, n, de, a] of DES_FOYERS) {
+      if (p < de || p > a) continue;
+      for (let i = 0; i < n; i++) {
+        const v = t / (2.6 + 1.7 * hasard(i + 1)) + hasard(i * 1.7 + 3), k = Math.floor(v), s = v - k, g = hasard(i * 12.9 + k * 78.2), g2 = hasard(i * 39.3 + k * 11.1);
+        const q = V.de(x + (g - 0.5) * 2 * r + 0.45 * s * Math.sin(i + s * 5), y + (g2 - 0.5) * r + 0.4 * s * Math.cos(i * 2 + s * 4), z + s * haut_ * (0.6 + g));
+        if (q[2] < 1 || q[2] > 60) continue;
+        const c = Math.max(1.1, 0.05 * e / q[2]);
+        ctx.globalAlpha = Math.pow(1 - s, 0.8) * Math.min(1, s * 8) * 0.9; ctx.drawImage(braiseImg, q[0] - c * 2, q[1] - c * 2, c * 4, c * 4);
+      }
+    }
+    // la poussière flotte dans un cube de huit mètres qui suit la caméra : un grain sorti d'un côté rentre de l'autre, trop pâle pour être vu
+    if (p > 300) for (let i = 0; i < 70; i++) {
+      const c = 8, f = (j, v) => { const o = V.P[j] - c / 2; return o + part1((hasard(i * 3.1 + j * 17 + 1) * c + v * t - o) / c) * c; };
+      const x = f(0, 0.05 * Math.sin(i)), y = f(1, 0.05 * Math.cos(i * 2)), z = f(2, 0.03 + 0.05 * hasard(i + 9)), q = V.de(x, y, z), bord = Math.min(...[x, y, z].map((v, j) => c / 2 - Math.abs(v - V.P[j])));
+      if (q[2] < 0.7 || q[0] < -20 || q[0] > W + 20 || q[1] < -20 || q[1] > H + 20) continue;
+      const r = Math.max(1.2, 0.012 * e / q[2] * (0.7 + 0.8 * hasard(i * 5)));
+      ctx.globalAlpha = lisse(300, 320, p) * 0.34 * lisse(0, 1, bord) * lisse(0.7, 1.6, q[2]) * (0.6 + 0.4 * Math.sin(t * 1.1 + i)); ctx.drawImage(grainImg, q[0] - r, q[1] - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  // les lueurs des feux de dehors continuent sur la façade, puis s'effacent en passant la porte
+  function desLueurs() {
+    if (!DES.feux && film && film.feux) DES.feux = { feux: { lieux: film.feux.lieux, cam: { m: DES.d.m, th: DES.d.th, asp: DES.d.asp }, vus: film.feux.vus.map((v) => Array.from({ length: 80 }, (_, j) => +v[FILM_N - 1] * (1 - lisse(20, 52, j)))) } };
+    return DES.feux;
+  }
+  function interieur(dt) {
+    const f = FILMS.h, s = Math.max(W / f.l, H / f.h) * 1.03, l = f.l * s, h = f.h * s, X = (W - l) / 2 + px * W * 0.006, Y = (H - h) / 2 + py * H * 0.006;
+    if (DES.etat !== 2 || !DES.ancres) { DES.vu = 0; if (noirSaut > 0) noirSaut = 1; return; }
+    const p = DES.p = desPlace(Gs), c = DES.d.cles;
+    if (Math.abs(G - Gs) > 1e-5) DES.sens = G < Gs ? -1 : 1;
+    desDecode(p, dt);
+    const i = desRang(p); let a = i, b = c[i] === p ? i : i + 1;
+    while (a >= 0 && !DES.images.has(a) && i - a < 6) a--;
+    while (b < c.length && !DES.images.has(b) && b - i < 6) b++;
+    const A = DES.images.get(a), B = b === a ? null : DES.images.get(b), petite = () => { ecran(); ctx.globalCompositeOperation = 'source-over'; return desPetite(p, X, Y, l, h); };
+    let fait = false;
+    if (A || B) {
+      const ka = A ? c[a] : c[b], kb = B ? c[b] : ka, e = kb - ka, loin = e > 9 || !A || (!B && p !== ka), x = e ? (p - ka) / e : 0, nette = desSuitNette(p, dt);
+      const vue = (q, k) => ({ q, k: k - 239, p: (loin ? k + borne(p - k, -3, 3) : p) - 239, nette: nette && nette.c === k ? nette.im : null, force: nette && nette.c === k ? nette.a : 0 });
+      const va = A && x < 0.999, vb = B && x > 0.001, w = va && vb ? lisse(loin ? 0.35 : 0.15, loin ? 0.65 : 0.85, x) : 0;
+      if (!loin || Math.min(A ? p - ka : 99, B ? kb - p : 99) < 14) {
+        const V1 = va || !vb ? vue(A || B, A ? ka : kb) : vue(B, kb), V2 = va && vb ? vue(B, kb) : null, z = (toile.width / W) * finesse;
+        const vus = new Set([...(DES.d.vus[A ? a : b] || []), ...(B ? DES.d.vus[b] : [])]); DES.cam.vues = [...vus];
+        relief.dessine(DES.cam, V1, V2, w, V2 ? (loin ? null : x) : 0, Math.round(toile.width * finesse), Math.round(toile.height * finesse), [X * z, Y * z, l * z, h * z], heureVie(), 1);
+        DES.vu = DES.dehors ? 1 : Math.min(1, DES.vu + (DES.vu || noirSaut < 1 ? dt / 0.35 : 1)); DES.dehors = false;  // par la porte, l'image est la même : pas de fondu
+        ecran(); ctx.globalCompositeOperation = 'source-over';
+        if (DES.vu < 1) petite();
+        ctx.globalAlpha = DES.vu; ctx.drawImage(relief.toile, 0, 0, W, H); ctx.globalAlpha = 1; fait = true;
+      }
+    }
+    if (!fait) { DES.vu = 0; if (!petite() && noirSaut > 0) noirSaut = 1; }
+    if (p < 292 && desLueurs()) feuxVivants(DES.feux, p - 239, dt, X, Y, l, h);
+    if (fait) desAir(p, X, Y, l, h);
+    posePellicule(); ctx.globalAlpha = 1;
   }
 
   // la caméra avance vers le château : elle part en douceur, puis garde la même vitesse jusqu'à la porte, sans jamais
@@ -2646,6 +3030,11 @@ void main() {
     let n = 0, a = 0;
     if (c.scene === 'descente') { n = c.etage; a = lisse(0.24, 0.46, u); }
     else if (i > 0 && chapitres[i - 1].scene === 'descente') { n = chapitres[i - 1].etage; a = 1 - lisse(0.08, 0.24, u); }
+    // dans la descente en relief, le nom passe dans le puits sombre et s'en va avant que la salle apparaisse
+    if (DES.actif && DES.ancres) {
+      const p = desPlace(Gs); a = 0;
+      for (const [e, q] of NOMS_ETAGES) if (p > q && p < q + 48) { n = e; a = lisse(q, q + 10, p) * (1 - lisse(q + 38, q + 48, p)); }
+    }
     if (n && n !== etageMontre) { etageMontre = n; etageNum.textContent = ETAGES[n][0]; etageNom.textContent = ETAGES[n][1]; }
     a = Math.round(a * 100) / 100;
     if (a !== etageA) { etageA = a; etage.style.opacity = a; etage.style.transform = `translateY(${((1 - a) * 14).toFixed(1)}px)`; }
@@ -2808,11 +3197,20 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     px = reduit ? 0 : pointeur.x + Math.sin(temps * 0.11) * 0.35;
     py = reduit ? 0 : pointeur.y + Math.cos(temps * 0.083) * 0.22;
     const g = borne(Gs, 0, N - 1e-6), i = Math.floor(g), u = g - i, c = chapitres[i];
-    if (film && film.utile && chPrep > 1 && Gs >= 2) gereFilm(chPrep);
+    if (film && film.utile && (DES.actif ? Math.min(G, Gs) >= 1.5 : chPrep > 1 && Gs >= 2)) gereFilm(chPrep);
     if (film && film.pleine && c.scene !== 'exterieur') lachePleine(film);
     ecran(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
-    if (c.scene === 'exterieur') exterieur(u, dt);
+    if (DES.actif) {
+      desCharge();
+      if (DES.etat === 2 && DES.ancres && i < 1 && Gs > 0.55) { DES.sens = 1; desDecode(239, dt); }
+      else if (DES.etat === 2 && DES.ancres && i < 1 && Gs === G) desPaquets(0);
+    }
+    if (c.scene === 'exterieur') { exterieur(u, dt); DES.dehors = Gs > 0.9 && film && film.etatRelief === 2 && noirSaut <= 0; }
+    else if (DES.actif) {
+      if (film && film.utile && Gs < 1.5) { decodeFilm(film, FILM_N - 1, -1, dt); if (G <= Gs) poseFile(film, FILM_N - 1, dt); if (film.images.size) oublieAncien(); }
+      interieur(dt);
+    }
     else if (c.scene === 'porte') {
       if (film && film.utile) { decodeFilm(film, FILM_N - 1, -1, dt); if (G <= Gs) poseFile(film, FILM_N - 1, dt); if (film.images.size) oublieAncien(); }  // prêt si on remonte dehors
       porte(u, dt);
@@ -2837,7 +3235,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     const c = document.createElement('div');
     c.setAttribute('aria-hidden', 'true'); c.inert = true;
     c.style.cssText = 'position:absolute;left:0;top:0;opacity:.006;pointer-events:none;will-change:opacity';
-    const blocs = [...document.querySelectorAll('.recit .bloc')].slice(0, 2).concat(document.querySelector('.recit .citation') || []);
+    const blocs = [...document.querySelectorAll('.recit .bloc')].slice(0, 2).concat([...document.querySelectorAll('#blocRejoindre, .recit .final, .recit .citation')]);
     for (const b of blocs) { const x = b.cloneNode(true); x.removeAttribute('id'); for (const e of x.querySelectorAll('[id]')) e.removeAttribute('id'); c.append(x); }
     scene.append(c);
     setTimeout(() => c.remove(), 1000);
@@ -2857,7 +3255,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
       chauffoir.drawImage(p.im, 0, 0, 300, 300, 0, 0, 300, 300); envoie(chauffoir);
       return;
     }
-    if (repetee >= REPETITION.length || trajet || Gs !== G || Gs >= I_PORTE || reduit || ts - repeteA < 160) return;
+    if (repetee >= (DES.actif ? 1 : REPETITION.length) || trajet || Gs !== G || Gs >= I_PORTE || reduit || ts - repeteA < 160) return;
     if (!besoins(chapitres[I_PORTE]).every((n) => pretes[n])) return;
     repeteA = ts;
     const vrai = ctx, c = toile;
@@ -2931,6 +3329,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     demande();
   }
 
+  let hauteur = 0;
   function mesure() {
     // si la taille change (fenêtre redimensionnée, téléphone tourné), on reste au même endroit du voyage
     const avant = premier ? -1 : G, wAvant = W, hAvant = H;
@@ -2947,6 +3346,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     unite = Math.min(W, H) / 800;
+    choisitDescente();
     haut = voyage.getBoundingClientRect().top + scrollY;
     const fin = haut + voyage.offsetHeight - H;
     for (const c of chapitres) c.a = c.el.getBoundingClientRect().top + scrollY;
@@ -2954,11 +3354,12 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     disposition();
     // tout est en hauteur d'écran : à une autre taille, le même endroit n'est plus au même nombre de pixels
     // (après la fin du voyage, on reste tout en bas, sur le pied de page)
-    const change = wAvant && hAvant && (W !== wAvant || H !== hAvant);
+    const change = (wAvant && hAvant && (W !== wAvant || H !== hAvant)) || (avant >= 0 && hauteur !== voyage.offsetHeight);
+    hauteur = voyage.offsetHeight;
     if (avant >= 0 && change) {
       scrollTo(0, avant < N ? positionDe(avant) : document.documentElement.scrollHeight);
     }
-    arrets = calculeArrets();
+    arrets = calculeArrets(); desAncres();
     if (ici && change) { scrollTo(0, proche(arretDe(ici.cle)).y); Gs = gDe(scrollY); }
     G = gDe(scrollY);
     if (premier || reduit) { Gs = G; premier = false; }
@@ -3112,8 +3513,9 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     trajet.tPrec = ts;
     // sur un téléphone, si les images qui viennent ne sont pas prêtes, la caméra ralentit en douceur au lieu de se figer. Pas plus
     // de cinq secondes de retard en tout : sans réseau, on avance quand même
-    if (tactile.matches && film && film.utile && G < 1 && !reduit) {
-      const but = trajet.attendu > 5000 ? 1 : mix(0.12, 1, lisse(3, 11, prevu(film, trajet.signe)));
+    const dedans = DES.actif && (G >= 1 || (G > 0.96 && trajet.signe > 0));
+    if (dedans || (tactile.matches && film && film.utile && G < 1 && !reduit)) {
+      const but = trajet.attendu > (dedans ? 9000 : 5000) ? 1 : dedans ? mix(0.05, 1, lisse(1, 16, desPrevu(trajet.signe))) : mix(0.12, 1, lisse(3, 11, prevu(film, trajet.signe)));
       trajet.rythme = trajet.rythme === undefined ? but : mix(trajet.rythme, but, 1 - Math.exp(-reste / 250));
       trajet.t0 += reste * (1 - trajet.rythme); trajet.attendu = (trajet.attendu || 0) + reste * (1 - trajet.rythme);
     }
