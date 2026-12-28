@@ -2567,12 +2567,12 @@ void main() {
   }
 
   // ---------- l'intérieur du château, en relief ----------
-  // de la porte à la tanière, le même trajet continue : une seule caméra, des images calculées d'avance (img/descente-5, et 6 debout), et le même
+  // de la porte à la tanière, le même trajet continue : une seule caméra, des images calculées d'avance (img/descente-7, et 8 debout), et le même
   // moteur que dehors. Les images sont plus serrées là où le décor défile vite. Elles arrivent par paquets, un peu avant la caméra ;
   // une toute petite image de chaque endroit (apercu.bin) dépanne si on saute loin. Les flammes, la lave, les hologrammes et la poussière
   // vivent avec l'horloge de la page. Debout, le trajet a ses propres images, plus légères, et on en garde moins en mémoire. Téléphone couché, en économie
   // de données ou sans WebGL, les anciennes salles restent
-  const DES_FORMATS = { h: { dossier: 'img/descente-5/', avant: 16, arriere: 5, garde: 27 }, v: { dossier: 'img/descente-6/', avant: 11, arriere: 4, garde: 19 } };
+  const DES_FORMATS = { h: { dossier: 'img/descente-7/', avant: 16, arriere: 5, garde: 27 }, v: { dossier: 'img/descente-8/', avant: 11, arriere: 4, garde: 19 } };
   const DES = { dossier: '', format: '', tour: 0, refus: [], actif: false, etat: 0, rates: 0, d: null, cam: null, blobs: [], paquets: new Map(), images: new Map(), decode: new Set(), file: [], petites: new Map(), petitsBlobs: null, ancres: null, p: 239, sens: 1, vu: 0, nette: null, feux: null };
   const desPossible = () => filmPossible && (W < H || !tactile.matches) && !reduit && !eco() && !reliefMort && DES.etat !== 3 && !!window.WebGL2RenderingContext;
   // choisi à chaque mesure de la page, avant de lire les hauteurs : la visite en relief est plus longue que l'ancienne
