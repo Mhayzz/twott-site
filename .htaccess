@@ -1,2 +1,13 @@
 # l'hébergement montre notre page quand une adresse n'existe pas
 ErrorDocument 404 /404.html
+
+# à chaque visite, le navigateur demande s'il existe une page plus récente
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# sans étiquette, l'hébergement compare les dates et répond "rien de neuf" :
+# les images déjà vues ne sont pas téléchargées une deuxième fois
+FileETag None
