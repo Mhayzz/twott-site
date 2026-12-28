@@ -1684,13 +1684,18 @@ h1 {
     const gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
     if (!gl) return null;
     const TETE = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;\n';
+    // un téléphone calcule le même relief avec une case sur deux : quatre fois moins de triangles, sans différence visible, puisque
+    // chaque pixel relit ensuite sa vraie distance
+    const CASE = tactile.matches ? 2 : 1, ACCORD = tactile.matches ? 8 : 24;
     // la maille : un sommet par case de la carte, plus un tour qui déborde de l'image. Elle passe deux fois : couche 0 avec la distance
     // la plus lointaine autour de chaque case, couche 1 avec la plus proche. Chacune ne garde que les pixels qui sont vraiment à elle.
     // La profondeur écrite est l'inverse de la distance : le plus proche passe devant. Le décor ne se déforme jamais : ce qui vit est posé dessus
     const MAILLE = TETE + `uniform sampler2D carte; uniform mat3 R; uniform vec3 T; uniform vec2 champ, loin; uniform vec4 cadre; uniform int couche; out vec2 uv0; out float v0, seule;
 void main() {
-  ivec2 n = textureSize(carte, 0) / ivec2(1, 2), g = ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1)) - 1, i = clamp(g, ivec2(0), n - 1);
-  float pres = texelFetch(carte, i, 0).r * 255., fond = texelFetch(carte, i + ivec2(0, n.y), 0).r * 255., e = couche > 0 ? pres : fond;
+  ivec2 n0 = textureSize(carte, 0) / ivec2(1, 2), n = n0 / ${CASE}, g = ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1)) - 1, i = clamp(g, ivec2(0), n - 1);
+  float pres = 0., fond = 255.;
+  for (int k = 0; k < ${CASE * CASE}; k++) { ivec2 j = i * ${CASE} + ivec2(k % ${CASE}, k / ${CASE}); pres = max(pres, texelFetch(carte, j, 0).r * 255.); fond = min(fond, texelFetch(carte, j + ivec2(0, n0.y), 0).r * 255.); }
+  float e = couche > 0 ? pres : fond;
   float v = (e < 1. ? e : exp((e - 1.) / 254. * loin.x)) / loin.y; v0 = v; seule = step(pres, fond + 2.);
   vec2 uv = (vec2(g) + .5) / vec2(n);
   if (g.x < 0) uv.x = -.15; if (g.y < 0) uv.y = -.15; if (g.x == n.x) uv.x = 1.15; if (g.y == n.y) uv.y = 1.15;
@@ -1958,8 +1963,8 @@ void main() {
 // l'écart de teinte ici, d'après les endroits voisins à la même distance que les deux images voient
 vec3 accord(float z) {
   vec2 n = vec2(textureSize(ca, 0)), u = gl_FragCoord.xy; vec4 s = vec4(0.);
-  for (int k = 0; k < 24; k++) {
-    float x = float(k) + .5, r = n.y * (.004 + .15 * x * x / 576.); vec2 q = u + r * vec2(cos(x * 2.39996), sin(x * 2.39996)); if (q != clamp(q, vec2(0.), n)) continue;
+  for (int k = 0; k < ${ACCORD}; k++) {
+    float x = (float(k) + .5) * ${(24 / ACCORD).toFixed(1)}, r = n.y * (.004 + .15 * x * x / 576.); vec2 q = u + r * vec2(cos(x * 2.39996), sin(x * 2.39996)); if (q != clamp(q, vec2(0.), n)) continue;
     vec4 e = textureLod(ec, q / vec2(textureSize(ec, 0) * 8), 0.); float d = 1. - min(texelFetch(za, ivec2(q), 0).r, texelFetch(zb, ivec2(q), 0).r), g = (d - z) / (.12 * z);
     s += e * (exp(-g * g) + .003) / (.0006 + r * r / (n.y * n.y));
   }
@@ -2118,10 +2123,17 @@ void main() {
       // carte graphique : les originaux sont rendus aussitôt
       image(im, carte, masque, figs, fine, holo) {
         const l = im.width, h = im.height, envoie = (x, format, filtre) => x && texture(x, x.width, x.height, format, filtre);
-        const q = { width: l, height: h, t: texture(im, l, h, gl.RGBA8, gl.LINEAR), carte: envoie(carte, gl.R8, gl.NEAREST), masque: envoie(masque, gl.RGBA8, gl.LINEAR), fine: envoie(fine, gl.R8, gl.NEAREST), figs: (figs || []).map((f) => f && { t: envoie(f.im, gl.RGBA8, gl.LINEAR), boite: f.boite }), holo: holo ? { t: envoie(holo.im, gl.RGBA8, gl.LINEAR), d: envoie(holo.distance, gl.R8, gl.NEAREST), lieu: holo.lieu } : null };
+        const q = { width: l, height: h, t: im.t || texture(im, l, h, gl.RGBA8, gl.LINEAR), carte: envoie(carte, gl.R8, gl.NEAREST), masque: envoie(masque, gl.RGBA8, gl.LINEAR), fine: envoie(fine, gl.R8, gl.NEAREST), figs: (figs || []).map((f) => f && { t: envoie(f.im, gl.RGBA8, gl.LINEAR), boite: f.boite }), holo: holo ? { t: envoie(holo.im, gl.RGBA8, gl.LINEAR), d: envoie(holo.distance, gl.R8, gl.NEAREST), lieu: holo.lieu } : null };
         q.close = () => { for (const r of [q.t, q.carte, q.masque, q.fine]) if (r) rend(r); for (const f of q.figs) if (f && !casse) gl.deleteTexture(f.t.t); if (q.holo && !casse) for (const r of [q.holo.t, q.holo.d]) if (r) gl.deleteTexture(r.t); q.close = () => {}; };
-        libere(im); libere(carte); libere(masque); libere(fine); if (figs) for (const f of figs) if (f) libere(f.im);
+        if (!im.t) libere(im);
+        libere(carte); libere(masque); libere(fine); if (figs) for (const f of figs) if (f) libere(f.im);
         if (holo) { libere(holo.im); libere(holo.distance); }
+        return q;
+      },
+      // la première moitié de l'envoi : l'image seule, ses cartes à l'image suivante. Sur un téléphone, tout envoyer d'un coup fait un accroc
+      debut(im) {
+        const q = { width: im.width, height: im.height, t: texture(im, im.width, im.height, gl.RGBA8, gl.LINEAR), close() { rend(q.t); q.close = () => {}; } };
+        libere(im);
         return q;
       },
       // A et B : { q: l'image, k: sa place, p: d'où on la regarde, nette, force }. w : la part de B. t : le chemin parcouru de A
@@ -2147,7 +2159,7 @@ void main() {
           gl.uniform1f(u.a.anime, vie); gl.uniform1f(u.a.force, s.nette ? s.force : 0); gl.uniform4fv(u.a.boites, [0, 1].flatMap((i) => (figs[i] ? figs[i].boite : [0, 0, 0, 0])));
           lie(0, s.q.t.t); lie(1, (s.nette || s.q).t.t); lie(2, s.q.carte.t); lie(3, (s.q.masque || s.q.t).t); for (const i of [0, 1]) lie(4 + i, (figs[i] ? figs[i].t : s.q.t).t); lie(6, s.q.fine.t);
           gl.bindFramebuffer(gl.FRAMEBUFFER, cibles[j].f); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          for (const i of [0, 1]) { gl.uniform1i(u.a.couche, i); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (s.q.carte.l + 2), s.q.carte.h / 2 + 1); }
+          for (const i of [0, 1]) { gl.uniform1i(u.a.couche, i); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (s.q.carte.l / CASE + 2), s.q.carte.h / 2 / CASE + 1); }
           if (porte) {
             gl.useProgram(pBois); gl.uniformMatrix3fv(u.b.vue, false, [...V.X, ...V.Y, ...V.Z]); gl.uniform3f(u.b.oeil, ...V.P); gl.uniformMatrix3fv(u.b.vk, false, [...S.X, ...S.Y, ...S.Z]); gl.uniform3f(u.b.ok, ...S.P);
             gl.uniform2f(u.b.champ, ...champ); gl.uniform2f(u.b.toile, l, h); gl.uniform4f(u.b.cadre, ...place4); gl.uniform4fv(u.b.gp, gonds(s.p)); gl.uniform4fv(u.b.gk, gonds(s.k)); gl.uniform1f(u.b.force, s.nette ? s.force : 0);
@@ -2288,7 +2300,47 @@ void main() {
   // déchirerait. Si les deux images voisines sont plus éloignées que cela (paquets en route, défilement très rapide), chacune
   // fait donc un petit bout du chemin, et un fondu passe de l'une à l'autre. Sur un téléphone, où une image sur quatre est
   // chargée, chacune fait tout le chemin : le petit écran cache les restes, et le mouvement reste continu
-  let finesse = 1, lenteur = 0.012, mesurees = 0, avantBaisse = 0, cadence = false, ecartMontre = 0, placeMontree = -1;
+  let finesse = tactile.matches ? 0.8 : 1, lenteur = 0.012, mesurees = 0, avantBaisse = 0, cadence = false, ecartMontre = 0, placeMontree = -1;
+  // un appareil qui n'arrive pas à suivre calcule le relief en plus petit. Si ça n'accélère rien, c'est que l'écran a cette
+  // cadence (batterie, 30 images par seconde) : on revient à la pleine finesse
+  function regleFinesse() {
+    if (cadence) return;
+    lenteur = mix(lenteur, dtImage, 0.04);
+    if (++mesurees >= 60 && lenteur > 0.026) {
+      if (avantBaisse && lenteur < 0.045 && lenteur > avantBaisse * 0.9) { cadence = true; finesse = 1; }
+      else if (finesse > 0.5) { finesse = Math.max(0.5, finesse * 0.75); avantBaisse = lenteur; }
+      mesurees = 0;
+    }
+  }
+  // sur un téléphone, on vise 60 images par seconde, et on ne mesure qu'en mouvement : à l'arrêt, une seule image se dessine, trois
+  // fois plus vite. Deux baisses sans effet : ce n'est pas la carte graphique qui freine, on rend la finesse et on attend une minute.
+  // Quand tout va bien depuis trois secondes, on remonte d'un cran, sans jamais repasser par une finesse qui a ralenti
+  const FIN = { bas: 0.45, haut: 1, avant: null, vaines: 0, attend: 0, pose: 1, lente: 0.012, n: 0, veille: 0 };
+  function regleFinessePetit() {
+    if (temps < FIN.attend) { mesurees = 0; return; }
+    lenteur = mix(lenteur, Math.min(dtImage, 0.1), 0.06);
+    if (++mesurees < 24) return;
+    if (lenteur > 0.0195) {
+      if (FIN.avant && lenteur > FIN.avant.lenteur * 0.92) FIN.vaines++; else FIN.vaines = 0;
+      if (FIN.vaines >= 2) { finesse = FIN.avant.finesse; FIN.avant = null; FIN.vaines = 0; FIN.attend = temps + 60; mesurees = 0; return; }
+      if (finesse <= FIN.bas) return;
+      FIN.haut = finesse; FIN.avant = { lenteur, finesse: FIN.vaines ? FIN.avant.finesse : finesse };
+      finesse = Math.max(FIN.bas, finesse * 0.82); mesurees = 0;
+    } else {
+      FIN.avant = null; FIN.vaines = 0;
+      if (lenteur < 0.0178 && mesurees > 180 && finesse * 1.12 < FIN.haut + 0.001) { finesse = Math.min(1, finesse * 1.12); mesurees = 0; }
+    }
+  }
+  // à l'arrêt, l'image reste plus nette ; elle ne baisse que si l'appareil peine vraiment, tout près d'un grand feu par exemple, et
+  // seulement si ça aide
+  function reglePose() {
+    FIN.lente = mix(FIN.lente, Math.min(dtImage, 0.1), 0.06);
+    if (FIN.pose < 0 || ++FIN.n < 45 || FIN.lente < 0.026) return;
+    if (FIN.veille && FIN.lente > FIN.veille * 0.92) FIN.pose = -1;
+    else if (FIN.pose > 0.65) { FIN.veille = FIN.lente; FIN.pose *= 0.8; }
+    FIN.n = 0;
+  }
+  const finessePosee = () => (tactile.matches ? Math.min(1, Math.max(0.8, finesse * 1.4)) * Math.abs(FIN.pose) : Math.max(0.75, finesse));
   // la part de l'image b dans le mélange : selon la place t entre les deux en route, selon l'image où on se pose à l'arrêt
   function part(f, a, b, t, bord) {
     if (b === a || b === Infinity) return 0;
@@ -2317,18 +2369,9 @@ void main() {
     };
     const seule = !qa || !qb || (x === null ? w < 0.001 || w > 0.999 : x < 0.001 || x > 0.999), second = seule && w >= 0.5;
     const A = second ? source(qb, b, pb) : source(qa, a, pa), B = seule ? null : source(qb, b, pb);
-    // un appareil qui n'arrive pas à suivre calcule le relief en plus petit. Si ça n'accélère rien, c'est que l'écran a cette
-    // cadence (batterie, 30 images par seconde) : on revient à la pleine finesse. À l'arrêt, l'image reste assez nette
-    if (!cadence) {
-      lenteur = mix(lenteur, dtImage, 0.04);
-      if (++mesurees >= (petit ? 24 : 60) && lenteur > 0.026) {
-        if (avantBaisse && lenteur < (petit ? 0.037 : 0.045) && lenteur > avantBaisse * 0.9) { cadence = true; finesse = 1; }
-        else if (finesse > 0.5) { finesse = Math.max(0.5, finesse * 0.75); avantBaisse = lenteur; }
-        mesurees = 0;
-      }
-    }
+    if (!petit) regleFinesse(); else if (B) regleFinessePetit(); else reglePose();
     ecartMontre = B ? e : 0; placeMontree = B ? mix(pa, pb, w) : A.p;
-    const g = f.repos >= 1 ? Math.max(0.75, finesse) : finesse, z = (toile.width / W) * g;
+    const g = f.repos >= 1 ? finessePosee() : finesse, z = (toile.width / W) * g;  // à l'arrêt, l'image reste assez nette
     relief.dessine(f.cam, A, B, w, x, Math.round(toile.width * g), Math.round(toile.height * g), [X * z, Y * z, l * z, h * z], heureVie(), 1);
     return placeMontree;
   }
@@ -2634,8 +2677,10 @@ void main() {
     }
     for (let m = dt > 0.012 && !tactile.matches ? 2 : 1; m > 0 && DES.file.length && relief; m--) {
       DES.file.sort((a, b) => Math.abs(b.k - i) - Math.abs(a.k - i));
-      const { k, t } = DES.file.pop(); DES.decode.delete(k);
-      if (dist(k) < -DES_ARRIERE - 3 || dist(k) > DES_AVANT + 3) { for (const x of t) libere(x); continue; }
+      const q = DES.file.pop(), { k, t } = q, inutile = dist(k) < -DES_ARRIERE - 3 || dist(k) > DES_AVANT + 3;
+      if (tactile.matches && !t[0].t && !inutile) { t[0] = relief.debut(t[0]); DES.file.push(q); demande(); continue; }
+      DES.decode.delete(k);
+      if (inutile) { for (const x of t) libere(x); continue; }
       DES.images.set(k, relief.image(t[0], t[1], t[3], null, t[2], t[4] && { im: t[4], distance: t[5], lieu: DES.d.holos[k] }));
     }
     if (DES.images.size > DES_GARDE) {
@@ -2727,9 +2772,10 @@ void main() {
       const vue = (q, k) => ({ q, k: k - 239, p: (loin ? k + borne(p - k, -3, 3) : p) - 239, nette: nette && nette.c === k ? nette.im : null, force: nette && nette.c === k ? nette.a : 0 });
       const va = A && x < 0.999, vb = B && x > 0.001, w = va && vb ? lisse(loin ? 0.35 : 0.15, loin ? 0.65 : 0.85, x) : 0;
       if (!loin || Math.min(A ? p - ka : 99, B ? kb - p : 99) < 14) {
-        const V1 = va || !vb ? vue(A || B, A ? ka : kb) : vue(B, kb), V2 = va && vb ? vue(B, kb) : null, z = (toile.width / W) * finesse;
+        const V1 = va || !vb ? vue(A || B, A ? ka : kb) : vue(B, kb), V2 = va && vb ? vue(B, kb) : null, g = Gs === G && !trajet ? finessePosee() : finesse, z = (toile.width / W) * g;
+        if (!tactile.matches) regleFinesse(); else if (V2) regleFinessePetit(); else if (Gs === G && !trajet) reglePose();
         const vus = new Set([...(DES.d.vus[A ? a : b] || []), ...(B ? DES.d.vus[b] : [])]); DES.cam.vues = [...vus];
-        relief.dessine(DES.cam, V1, V2, w, V2 ? (loin ? null : x) : 0, Math.round(toile.width * finesse), Math.round(toile.height * finesse), [X * z, Y * z, l * z, h * z], heureVie(), 1);
+        relief.dessine(DES.cam, V1, V2, w, V2 ? (loin ? null : x) : 0, Math.round(toile.width * g), Math.round(toile.height * g), [X * z, Y * z, l * z, h * z], heureVie(), 1);
         DES.vu = DES.dehors ? 1 : Math.min(1, DES.vu + (DES.vu || noirSaut < 1 ? dt / 0.35 : 1)); DES.dehors = false;  // par la porte, l'image est la même : pas de fondu
         ecran(); ctx.globalCompositeOperation = 'source-over';
         if (DES.vu < 1) petite();
@@ -3286,6 +3332,23 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     if (repetee >= REPETITION.length) { coulisse.canvas.width = coulisse.canvas.height = 1; coulisse = null; }
   }
 
+  // avec ?mesure à la fin de l'adresse : la fluidité écrite à l'écran, pour comprendre ce qui freine sur un vrai téléphone
+  let releve = null;
+  if (/[?&]mesure/.test(location.search)) {
+    const e = document.createElement('div'), m = { n: 0, pire: 0, t: 0, bas: 999 };
+    e.style.cssText = 'position:fixed;left:8px;top:64px;z-index:99;padding:6px 9px;background:rgba(0,0,0,.75);color:#fff;font:13px/1.45 monospace;white-space:pre;pointer-events:none';
+    document.body.append(e);
+    const g = document.createElement('canvas').getContext('webgl2'), x = g && g.getExtension('WEBGL_debug_renderer_info'), carte = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)).slice(0, 34) : 'aucune';
+    if (g && g.getExtension('WEBGL_lose_context')) g.getExtension('WEBGL_lose_context').loseContext();
+    releve = (dt) => {
+      m.n++; m.t += dt; m.pire = Math.max(m.pire, dt);
+      if (m.t < 1) return;
+      const v = Math.round(m.n / m.t); if (trajet) m.bas = Math.min(m.bas, v);
+      e.textContent = `${v} images/s, au pire ${Math.round(m.pire * 1000)} ms\nen route, au plus bas : ${m.bas < 999 ? m.bas : '?'}\nfinesse ${finesse.toFixed(2)}, toile ${toile.width} x ${toile.height}\nprêtes ${DES.images.size}, attente ${DES.decode.size}, relief ${relief ? 'oui' : 'non'}\n${carte}`;
+      m.n = m.t = m.pire = 0;
+    };
+  }
+
   let dtImage = 0;
   // l'animation tourne tant que la scène est à l'écran ; sans animation (réglage du système), on ne redessine qu'au défilement
   function boucle(ts) {
@@ -3304,10 +3367,11 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     if (noirSaut > 0) noirSaut = reduit ? 0 : Math.max(0, noirSaut - dt / 0.5);
     dtImage = dt;
     dessine(dt);
+    if (releve) releve(dt);
     const encore = tourne() && (!reduit || Gs !== G || trajet);
     lectureFlammes(encore);
     chauffe(ts);
-    if (encore) raf = requestAnimationFrame(boucle);
+    if (encore) demande();  // jamais deux boucles à la fois
     else tPrec = 0;
   }
   // un trajet va jusqu'au bout, même si la scène est sortie de l'écran (pied de page plus haut que la fenêtre)
