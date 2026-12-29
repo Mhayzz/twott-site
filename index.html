@@ -131,6 +131,10 @@ h1 {
 .bouton:hover { background: rgba(26, 30, 40, .9); border-color: rgba(230, 236, 245, .8); }
 .bouton.principal { color: #12151b; background: linear-gradient(180deg, #f3f5f9, #c8d0db); border-color: #f3f5f9; }
 .bouton.principal:hover { background: linear-gradient(180deg, #ffffff, #d5dce6); }
+.mouvement { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .5rem; width: fit-content; margin: 14px auto 0; padding: 0 1rem; font-size: 1.05rem; color: var(--argent-vif); background: rgba(9, 11, 16, .86); border: 1px solid rgba(206, 216, 230, .28); border-radius: 3px; }
+.mouvement[hidden] { display: none; }
+.mouvement button { min-height: 44px; padding: 0 .3rem; font: inherit; color: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: .25em; background: none; border: 0; cursor: pointer; }
+.mouvement button:hover { color: #fff; }
 .indication { margin: 16px 0 0; font-family: var(--police-capitales); font-size: .76rem; font-weight: 600; letter-spacing: .14em; color: var(--argent-vif); text-shadow: 0 0 3px #000, 0 1px 10px rgba(0, 0, 0, .95); }
 .indication::after { content: ""; display: block; width: 1px; height: 30px; margin: 8px auto 0; transform-origin: 50% 0; background: linear-gradient(rgba(226, 232, 242, .85), rgba(226, 232, 242, 0)); animation: indice 2.4s ease-in-out infinite; }
 @keyframes indice { 0%, 100% { transform: scaleY(.35); opacity: .5; } 50% { transform: scaleY(1); opacity: 1; } }
@@ -262,6 +266,8 @@ h1 {
 .pied nav { display: flex; gap: 4px; }
 .pied a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-family: var(--police-capitales); font-size: .78rem; letter-spacing: .1em; color: var(--argent); text-decoration: none; }
 .pied a:hover { color: var(--argent-vif); }
+.sans-mouvement { min-height: 44px; padding: 0 10px; font: inherit; color: var(--argent); text-decoration: underline; text-underline-offset: .25em; background: none; border: 0; cursor: pointer; }
+.sans-mouvement[hidden] { display: none; }
 .pied .signature { flex-basis: 100%; margin-top: .4rem; text-align: center; font-family: var(--police-capitales); font-size: .7rem; letter-spacing: .16em; color: var(--texte-doux); opacity: .75; }
 
 @media (max-width: 699px) {
@@ -496,6 +502,7 @@ h1 {
             <button class="bouton principal" id="entrer" type="button">Entrer</button>
             <a class="bouton" href="https://discord.gg/KfaDcDwTez" target="_blank" rel="noopener">Rejoindre le Discord</a>
           </div>
+          <p class="mouvement" id="mouvement" hidden>Ton appareil coupe les animations. <button type="button">Lancer la visite animée</button></p>
           <p class="indication">Fais défiler pour avancer</p>
         </div>
         <div class="etape">
@@ -656,6 +663,7 @@ h1 {
 <footer class="pied">
   <p>The Wolves Of The Trinity, guilde du serveur Minecraft SAO Chronicles.</p>
   <nav aria-label="Liens du pied de page"><a href="https://wiki.thewolvesofthetrinity.eu" target="_blank" rel="noopener">Le wiki</a><a href="https://map.thewolvesofthetrinity.eu/" target="_blank" rel="noopener">La carte</a><a href="https://discord.gg/KfaDcDwTez" target="_blank" rel="noopener">Discord</a></nav>
+  <button class="sans-mouvement" id="sansMouvement" type="button" hidden>Couper les animations</button>
   <p class="signature">powered by gregexe</p>
 </footer>
 
@@ -706,7 +714,11 @@ h1 {
   const entrer = $('entrer'), blocHall = $('blocHall');
   let ctx = toile.getContext('2d', { alpha: false });  // remplacé un instant par une toile cachée (voir repete)
   const mq = matchMedia('(prefers-reduced-motion: reduce)');
-  let reduit = mq.matches;
+  // un appareil qui coupe les animations montre les mêmes salles que les autres, mais sans mouvement : on passe d'un arrêt au suivant.
+  // Beaucoup de joueurs ont coupé ce réglage pour gagner des images par seconde : un bouton à l'accueil rend la visite animée
+  let mouvementVoulu = false;
+  try { mouvementVoulu = localStorage.getItem('twott-mouvement') === 'oui'; } catch (_) {}
+  let reduit = mq.matches && !mouvementVoulu;
 
   const borne = (x, a, b) => Math.min(b, Math.max(a, x));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -1521,7 +1533,8 @@ h1 {
   const APPOINT = [2, 6, 10, 14, 18, 22, 26, 50, 54, 58, 62, 66, 70, 106, 110, 114, 118, 122, 126];
   const reglages = (f) => (tactile.matches && f.pleines ? FILM_PETIT : f);
   let film = null, ancien = null, filmPossible = parBlob, secours = null;
-  const eco = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || '')); };
+  // seulement si le visiteur économise ses données, ou sur une connexion vraiment très lente : le navigateur dit souvent « 3g » à tort
+  const eco = () => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')); };
 
   // sous Safari, décoder une image bloque la page : c'est donc fait à part, par deux ou trois petits assistants. S'ils ne marchent
   // pas, la page décode elle-même
@@ -2223,7 +2236,7 @@ void main() {
   let relief = null, reliefMort = false;
   // plus de carte graphique pour le relief (pilote relancé, téléphone à court de mémoire) : on revient au fondu
   function reliefPerdu() {
-    relief = null; reliefMort = true; desPerdue();
+    relief = null; reliefMort = true; desAPlat();
     for (const f of Object.values(FILMS)) {
       if (!f.etatRelief) continue;
       f.etatRelief = 3; f.cam = f.cartes = f.fines = f.masques = f.figs = null;
@@ -2239,7 +2252,7 @@ void main() {
   // Le loup et les tissus, visibles sur les FIGURES premières images seulement, arrivent en deux fois : celles de l'accueil d'abord
   const FIGURES = 24;
   function chargeRelief(f) {
-    if (!f.relief || !f.paquets || f.etatRelief || reliefMort || reduit || eco()) return;  // les premières images d'abord
+    if (!f.relief || !f.paquets || f.etatRelief || reliefMort || eco()) return;  // les premières images d'abord
     relief = relief || creeRelief(reliefPerdu);
     if (!relief) { reliefMort = true; return; }
     f.etatRelief = 1;
@@ -2570,15 +2583,16 @@ void main() {
   // de la porte à la tanière, le même trajet continue : une seule caméra, des images calculées d'avance (img/descente-7, et 8 debout), et le même
   // moteur que dehors. Les images sont plus serrées là où le décor défile vite. Elles arrivent par paquets, un peu avant la caméra ;
   // une toute petite image de chaque endroit (apercu.bin) dépanne si on saute loin. Les flammes, la lave, les hologrammes et la poussière
-  // vivent avec l'horloge de la page. Debout, le trajet a ses propres images, plus légères, et on en garde moins en mémoire. Téléphone couché, en économie
-  // de données ou sans WebGL, les anciennes salles restent
+  // vivent avec l'horloge de la page. Debout, le trajet a ses propres images, plus légères, et on en garde moins en mémoire. Sans carte graphique, les
+  // mêmes images défilent à plat (voir desPlate). Les anciennes salles ne restent que pour l'économie de données et les très vieux navigateurs
   const DES_FORMATS = { h: { dossier: 'img/descente-7/', avant: 16, arriere: 5, garde: 27 }, v: { dossier: 'img/descente-8/', avant: 11, arriere: 4, garde: 19 } };
-  const DES = { dossier: '', format: '', tour: 0, refus: [], actif: false, etat: 0, rates: 0, d: null, cam: null, blobs: [], paquets: new Map(), images: new Map(), decode: new Set(), file: [], petites: new Map(), petitsBlobs: null, ancres: null, p: 239, sens: 1, vu: 0, nette: null, feux: null };
-  const desPossible = () => filmPossible && (W < H || !tactile.matches) && !reduit && !eco() && !reliefMort && DES.etat !== 3 && !!window.WebGL2RenderingContext;
+  const DES_COUCHE = { avant: 8, arriere: 3, garde: 14 };  // téléphone couché ou tablette : ces images sont plus lourdes, on en garde moins
+  const DES = { dossier: '', format: '', tour: 0, refus: [], actif: false, plat: false, etat: 0, rates: 0, d: null, cam: null, blobs: [], paquets: new Map(), images: new Map(), decode: new Set(), file: [], petites: new Map(), petitsBlobs: null, ancres: null, p: 239, sens: 1, vu: 0, nette: null, feux: null };
+  const desPossible = () => filmPossible && !eco() && DES.etat !== 3;
   // choisi à chaque mesure de la page, avant de lire les hauteurs : la visite en relief est plus longue que l'ancienne
   function choisitDescente() {
     const oui = desPossible(), format = W >= H ? 'h' : 'v';
-    if (oui && DES.format !== format) { desVide(); desOublie(); DES.format = format; Object.assign(DES, DES_FORMATS[format]); chPrep = -1; }
+    if (oui && DES.format !== format) { desVide(); desOublie(); DES.format = format; Object.assign(DES, DES_FORMATS[format], format === 'h' && tactile.matches ? DES_COUCHE : null); chPrep = -1; }
     if (oui === DES.actif) return;
     DES.actif = oui; document.documentElement.classList.toggle('descente', oui); chPrep = -1;
     if (!oui) desVide();
@@ -2596,6 +2610,15 @@ void main() {
     Object.assign(DES, { refus: [], etat: 0, rates: 0, d: null, cam: null, blobs: [], petitsBlobs: null, ancres: null, p: 239, vu: 0, feux: null, attend: false });
   }
   function desPerdue() { DES.etat = 3; if (DES.actif) planifie(); }
+  // pas de carte graphique (accélération coupée dans le navigateur, pilote relancé) : les mêmes salles, sans relief. Les images sont si
+  // serrées que la plus proche suffit, l'une après l'autre
+  function desAPlat() {
+    if (DES.plat) return;
+    DES.plat = true; desVide();
+    if (DES.etat === 1 && DES.d) DES.etat = 2;
+    planifie(); demande();
+  }
+  const desPlate = (im, holo, lieu) => ({ plate: im, holo: holo ? { im: holo, lieu } : null, close() { libere(im); libere(holo); } });
   const desLit = (nom, sorte, options) => fetch(DES.dossier + nom, options).then((x) => (x.ok ? x[sorte]() : Promise.reject(new Error(x.status))));
   function desRange(b) {
     const d = new DataView(b), n = d.getUint32(0, true), tout = [];
@@ -2608,12 +2631,12 @@ void main() {
     DES.etat = 1; const tour = DES.tour, vieux = () => tour !== DES.tour;
     testeAvif().then((oui) => (oui ? desLit('descente.json', 'json') : Promise.reject(new Error('avif')))).then((d) => {
       if (vieux()) return;
-      relief = relief || creeRelief(reliefPerdu);
-      if (!relief) { reliefMort = true; desPerdue(); return; }
+      if (!reliefMort) relief = relief || creeRelief(reliefPerdu);
+      if (!relief) reliefMort = DES.plat = true;
       DES.d = d;
       DES.cam = { th: d.th, asp: d.asp, zn: d.zn, zf: d.zf, m: d.m, laves: d.laves, flammes: d.flammes, vues: [], chutes: Array.from({ length: 8 }, () => [0, 1e6, 0, 1, 1, 0]), reperes: [], angle: (i) => lisse(246, 297, i + 239) * 100 * Math.PI / 180 };
       const attend = () => { if (!relief || vieux()) return; const x = relief.pret(); if (x === null) { setTimeout(attend, 40); return; } if (!x) { reliefPerdu(); return; } DES.etat = 2; planifie(); demande(); };
-      attend();
+      if (DES.plat) { DES.etat = 2; planifie(); demande(); } else attend();
       const suite = () => { if (vieux()) return; DES.attend = false; demande(); }; DES.attend = true; setTimeout(suite, 8000);  // les petites passent avant les grands paquets : jamais longtemps d'écran noir
       desLit('apercu.bin', 'arrayBuffer', { priority: 'high' }).then((b) => { if (!vieux()) DES.petitsBlobs = desRange(b); }).catch(() => {}).then(suite);
     }).catch(() => { if (vieux()) return; DES.etat = ++DES.rates < 6 ? 0 : 3; if (DES.etat === 3) desPerdue(); else setTimeout(demande, 1000 * 2 ** DES.rates); });
@@ -2673,14 +2696,15 @@ void main() {
       if (DES.decode.size >= (tactile.matches ? 4 : 6)) break;
       if (k < 0 || k >= n || !DES.blobs[k] || DES.images.has(k) || DES.decode.has(k)) continue;
       DES.decode.add(k);
-      Promise.all(DES.blobs[k].map((b) => b.size && decode(b))).then((t) => { if (!DES.actif || tour !== DES.tour || !DES.decode.has(k)) { for (const x of t) libere(x); return; } DES.file.push({ k, t }); demande(); }, () => { if (tour === DES.tour) DES.decode.delete(k); });
+      Promise.all(DES.blobs[k].map((b, j) => b.size && (!DES.plat || (j !== 1 && j !== 5)) && decode(b))).then((t) => { if (!DES.actif || tour !== DES.tour || !DES.decode.has(k)) { for (const x of t) libere(x); return; } DES.file.push({ k, t }); demande(); }, () => { if (tour === DES.tour) DES.decode.delete(k); });
     }
-    for (let m = dt > 0.012 && !tactile.matches ? 2 : 1; m > 0 && DES.file.length && relief; m--) {
+    for (let m = dt > 0.012 && !tactile.matches ? 2 : 1; m > 0 && DES.file.length && (relief || DES.plat); m--) {
       DES.file.sort((a, b) => Math.abs(b.k - i) - Math.abs(a.k - i));
       const q = DES.file.pop(), { k, t } = q, inutile = dist(k) < -DES_ARRIERE - 3 || dist(k) > DES_AVANT + 3;
-      if (tactile.matches && !t[0].t && !inutile) { t[0] = relief.debut(t[0]); DES.file.push(q); demande(); continue; }
+      if (tactile.matches && !DES.plat && !t[0].t && !inutile) { t[0] = relief.debut(t[0]); DES.file.push(q); demande(); continue; }
       DES.decode.delete(k);
       if (inutile) { for (const x of t) libere(x); continue; }
+      if (DES.plat) { const x = desPlate(t[0], t[4], DES.d.holos[k]); x.feux = desFeuxVus(k, t[3], t[2]); for (const j of [1, 2, 3, 5]) libere(t[j]); DES.images.set(k, x); continue; }
       DES.images.set(k, relief.image(t[0], t[1], t[3], null, t[2], t[4] && { im: t[4], distance: t[5], lieu: DES.d.holos[k] }));
     }
     if (DES.images.size > DES_GARDE) {
@@ -2699,13 +2723,13 @@ void main() {
   function desNette(q) { const a = DES.nette; DES.nette = q; if (a) { a.ac.abort(); libere(a.im); } }
   function desSuitNette(p, dt) {
     const c = DES.d.cles[desRang(p + 0.02)], q = DES.nette, la = Math.abs(p - c) < 0.02 && DES.d.arrets.includes(c) && !trajet && toile.width > FILMS[DES.format].l * 1.052;
-    if (q && q.c === c && Math.abs(p - c) < 1) { q.a = borne((q.a || 0) + (q.im && la ? dt : -dt) / 0.25, 0, 1); if (la || q.a > 0) return q; }
+    if (q && q.c === c && Math.abs(p - c) < 1) { q.a = reduit ? +!!(q.im && la) : borne((q.a || 0) + (q.im && la ? dt : -dt) / 0.25, 0, 1); if (la || q.a > 0) return q; }
     if (q) desNette(null);
     if (!la || !DES.images.has(desRang(p + 0.02))) return null;
     const x = { c, im: null, a: 0, ac: new AbortController() };
     desNette(x);
     const nom = String(c).padStart(4, '0'), vient = (f) => desLit(f, 'blob', { signal: x.ac.signal }).then(decode);
-    Promise.all([vient(`${nom}.avif`), DES.d.holos[desRang(p + 0.02)] ? vient(`${nom}-h.avif`) : null]).then(([im, o]) => { if (DES.nette !== x || !relief) { libere(im); libere(o); return; } x.im = relief.image(im, null, null, null, null, o && { im: o }); demande(); }).catch(() => {});
+    Promise.all([vient(`${nom}.avif`), DES.d.holos[desRang(p + 0.02)] ? vient(`${nom}-h.avif`) : null]).then(([im, o]) => { if (DES.nette !== x || !(relief || DES.plat)) { libere(im); libere(o); return; } x.im = DES.plat ? desPlate(im, o) : relief.image(im, null, null, null, null, o && { im: o }); demande(); }).catch(() => {});
     return null;
   }
   // les petites images, étirées, en attendant les vraies
@@ -2756,6 +2780,49 @@ void main() {
     if (!DES.feux && film && film.feux) DES.feux = { feux: { lieux: film.feux.lieux, cam: { m: DES.d.m, th: DES.d.th, asp: DES.d.asp }, vus: film.feux.vus.map((v) => Array.from({ length: 80 }, (_, j) => +v[FILM_N - 1] * (1 - lisse(20, 52, j)))) } };
     return DES.feux;
   }
+  // sans relief, les flammes : la même flamme toute prête que dehors, découpée pour garder sa couleur devant un mur éclairé
+  let flammeNette = null;
+  const pixelsDe = (() => { let c = null; return (im) => { c = c || document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.canvas.width = im.width; c.canvas.height = im.height; c.drawImage(im, 0, 0); return c.getImageData(0, 0, im.width, im.height); }; })();
+  function desFlammeNette() {
+    if (!flammeFixe) { flammeFixe = new Image(); flammeFixe.onload = demande; flammeFixe.src = `${FILMS[DES.format].dossier}flamme.webp`; }
+    if (!flammeFixe.naturalWidth || flammeNette) return flammeNette;
+    const q = pixelsDe(flammeFixe), d = q.data;
+    for (let i = 0; i < d.length; i += 4) { const a = Math.max(d[i], d[i + 1], d[i + 2]), e = a ? 255 / a : 0; d[i] *= e; d[i + 1] *= e * 0.9; d[i + 2] *= e * 0.72; d[i + 3] = a; }
+    flammeNette = document.createElement('canvas'); flammeNette.width = q.width; flammeNette.height = q.height; flammeNette.getContext('2d').putImageData(q, 0, 0);
+    return flammeNette;
+  }
+  // ce que cette image voit de chaque feu : son masque et ses distances disent si un objet passe devant, en cinq points de la flamme
+  function desFeuxVus(k, masque, fine) {
+    const vus = new Map(), { d } = DES, m = masque && pixelsDe(masque), f = fine && pixelsDe(fine), V = desVu(d.cles[k], 0, 0, 1, 1), lu = (q, x, y, c) => (x < 0 || y < 0 || x >= 1 || y >= 1 ? 0 : q.data[(Math.floor(y * q.height) * q.width + Math.floor(x * q.width)) * 4 + c]);
+    if (m) for (const i of d.vus[k] || []) {
+      const [x, y, z, , haut_] = d.flammes[i]; let s = 0;
+      for (const [dx, dz] of [[0, 0.2], [0, 0.5], [0, 0.8], [-0.2, 0.4], [0.2, 0.4]]) {
+        const [u, v, loin] = V.de(x, y, z + haut_ * dz), g = lu(m, u + dx * haut_ / loin / d.th / d.asp / 2, v, 1) / 255;
+        if (g < 0.01 || g > 0.99 || !f) { s += g; continue; }
+        const e = lu(f, u, v, 0), fond = e < 1 ? 1e4 : d.zf * Math.exp((1 - e) / 254 * Math.log(d.zf / d.zn));
+        s += mix(Math.max(0, g * 2 - 1), Math.min(1, g * 2), lisse(-0.05, 0.05, fond / loin - 0.98 + 0.1 / loin));
+      }
+      if (s > 0.1) vus.set(i, s / 5);
+    }
+    return vus;
+  }
+  function desFlammes(k, feux, X, Y, l, h) {
+    const flamme = desFlammeNette(); if (!flamme) return;
+    const V = desVu(DES.d.cles[k], X, Y, l, h), a = ctx.globalAlpha, t = heureVie();
+    for (const [i, vu] of feux) {
+      const [x, y, z, , haut_, eclat = 1] = DES.d.flammes[i], q = V.de(x, y, z); if (q[2] < 0.3) continue;
+      const c = haut_ * h / 2 / DES.d.th / q[2] * 1.6, v = 1 + 0.06 * Math.sin(t * 7.3 + i * 2.1) * Math.sin(t * 4.7 + i);
+      ctx.globalAlpha = a * vu * mix(0.7, 0.95, eclat); ctx.drawImage(flamme, q[0] - c / 2, q[1] - c * v * 0.8125, c, c * v);
+    }
+    ctx.globalAlpha = a;
+  }
+  function desMontrePlate(k, nette, X, Y, l, h) {
+    const q = DES.images.get(k), n = nette && nette.im && nette.c === DES.d.cles[k] && nette.a > 0 ? nette : null, o = q.holo && (n && n.a === 1 && n.im.holo ? n.im.holo.im : q.holo.im), a = ctx.globalAlpha;
+    ctx.drawImage(q.plate, X, Y, l, h);
+    if (n) { ctx.globalAlpha = a * n.a; ctx.drawImage(n.im.plate, X, Y, l, h); ctx.globalAlpha = a; }
+    if (o) { const [x, y, lx, ly] = q.holo.lieu; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(o, X + x * l, Y + y * h, lx * l, ly * h); ctx.globalCompositeOperation = 'source-over'; }
+    desFlammes(k, q.feux, X, Y, l, h);
+  }
   function interieur(dt) {
     const f = FILMS[DES.format], s = Math.max(W / f.l, H / f.h) * 1.03, l = f.l * s, h = f.h * s, X = (W - l) / 2 + px * W * 0.006, Y = (H - h) / 2 + py * H * 0.006;
     if (DES.etat !== 2 || !DES.ancres) { DES.vu = 0; if (noirSaut > 0) noirSaut = 1; return; }
@@ -2767,7 +2834,15 @@ void main() {
     while (b < c.length && !DES.images.has(b) && b - i < 6) b++;
     const A = DES.images.get(a), B = b === a ? null : DES.images.get(b), petite = () => { ecran(); ctx.globalCompositeOperation = 'source-over'; return desPetite(p, X, Y, l, h); };
     let fait = false;
-    if (A || B) {
+    if ((A || B) && DES.plat) {
+      const k = !A ? b : !B || p - c[a] <= c[b] - p ? a : b, nette = desSuitNette(p, dt);
+      if (Math.abs(c[k] - p) < 14) {
+        DES.vu = DES.dehors || reduit ? 1 : Math.min(1, DES.vu + (DES.vu || noirSaut < 1 ? dt / 0.35 : 1)); DES.dehors = false;
+        ecran(); ctx.globalCompositeOperation = 'source-over';
+        if (DES.vu < 1) petite();
+        ctx.globalAlpha = DES.vu; desMontrePlate(k, nette, X, Y, l, h); ctx.globalAlpha = 1; fait = true;
+      }
+    } else if (A || B) {
       const ka = A ? c[a] : c[b], kb = B ? c[b] : ka, e = kb - ka, loin = e > 9 || !A || (!B && p !== ka), x = e ? (p - ka) / e : 0, nette = desSuitNette(p, dt);
       const vue = (q, k) => ({ q, k: k - 239, p: (loin ? k + borne(p - k, -3, 3) : p) - 239, nette: nette && nette.c === k ? nette.im : null, force: nette && nette.c === k ? nette.a : 0 });
       const va = A && x < 0.999, vb = B && x > 0.001, w = va && vb ? lisse(loin ? 0.35 : 0.15, loin ? 0.65 : 0.85, x) : 0;
@@ -2776,14 +2851,14 @@ void main() {
         if (!tactile.matches) regleFinesse(); else if (V2) regleFinessePetit(); else if (Gs === G && !trajet) reglePose();
         const vus = new Set([...(DES.d.vus[A ? a : b] || []), ...(B ? DES.d.vus[b] : [])]); DES.cam.vues = [...vus];
         relief.dessine(DES.cam, V1, V2, w, V2 ? (loin ? null : x) : 0, Math.round(toile.width * g), Math.round(toile.height * g), [X * z, Y * z, l * z, h * z], heureVie(), 1);
-        DES.vu = DES.dehors ? 1 : Math.min(1, DES.vu + (DES.vu || noirSaut < 1 ? dt / 0.35 : 1)); DES.dehors = false;  // par la porte, l'image est la même : pas de fondu
+        DES.vu = DES.dehors || reduit ? 1 : Math.min(1, DES.vu + (DES.vu || noirSaut < 1 ? dt / 0.35 : 1)); DES.dehors = false;  // par la porte, l'image est la même : pas de fondu
         ecran(); ctx.globalCompositeOperation = 'source-over';
         if (DES.vu < 1) petite();
         ctx.globalAlpha = DES.vu; ctx.drawImage(relief.toile, 0, 0, W, H); ctx.globalAlpha = 1; fait = true;
       }
     }
     if (!fait) { DES.vu = 0; if (!petite() && noirSaut > 0) noirSaut = 1; }
-    if (p < 292 && desLueurs()) feuxVivants(DES.feux, p - 239, dt, X, Y, l, h);
+    if (p < 292 && !reduit && desLueurs()) feuxVivants(DES.feux, p - 239, dt, X, Y, l, h);
     if (fait) desAir(p, X, Y, l, h);
     posePellicule(); ctx.globalAlpha = 1;
   }
@@ -3272,7 +3347,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
       if (DES.etat === 2 && DES.ancres && i < 1 && Gs > 0.55) { DES.sens = 1; desDecode(239, dt); }
       else if (DES.etat === 2 && DES.ancres && i < 1 && Gs === G) desPaquets(0);
     }
-    if (c.scene === 'exterieur') { exterieur(u, dt); DES.dehors = Gs > 0.9 && film && film.etatRelief === 2 && noirSaut <= 0; }
+    if (c.scene === 'exterieur') { exterieur(u, dt); DES.dehors = Gs > 0.9 && film && (film.etatRelief === 2 || DES.plat) && noirSaut <= 0; }
     else if (DES.actif) {
       if (film && film.utile && Gs < 1.5) { decodeFilm(film, FILM_N - 1, -1, dt); if (G <= Gs) poseFile(film, FILM_N - 1, dt); if (film.images.size) oublieAncien(); }
       interieur(dt);
@@ -3340,6 +3415,8 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     document.body.append(e);
     const g = document.createElement('canvas').getContext('webgl2'), x = g && g.getExtension('WEBGL_debug_renderer_info'), carte = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)).slice(0, 34) : 'aucune';
     if (g && g.getExtension('WEBGL_lose_context')) g.getExtension('WEBGL_lose_context').loseContext();
+    const salles = () => (!DES.actif ? `anciennes salles : ${eco() ? 'données économisées' : !filmPossible ? 'navigateur trop vieux' : 'images 3D en panne'}` : reduit ? 'salles 3D, animations coupées' : DES.plat ? 'salles 3D à plat, sans carte graphique' : 'salles 3D');
+    const etat = document.createElement('div'); e.before(etat); etat.style.cssText = e.style.cssText; etat.style.top = '184px'; setInterval(() => { etat.textContent = salles(); }, 1000);
     releve = (dt) => {
       m.n++; m.t += dt; m.pire = Math.max(m.pire, dt);
       if (m.t < 1) return;
@@ -3368,7 +3445,7 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
     dtImage = dt;
     dessine(dt);
     if (releve) releve(dt);
-    const encore = tourne() && (!reduit || Gs !== G || trajet);
+    const encore = tourne() && (!reduit || Gs !== G || trajet || DES.file.length || (film && film.file && film.file.length));
     lectureFlammes(encore);
     chauffe(ts);
     if (encore) demande();  // jamais deux boucles à la fois
@@ -3470,9 +3547,16 @@ void main() { vec4 x = face > .5 ? texture(im, t, -.5) : vec4(pow(c, vec3(1. / 2
   }, { passive: true });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; etatActif(); }).observe(voyage);
   document.addEventListener('visibilitychange', etatActif);
-  if (mq.addEventListener) mq.addEventListener('change', (e) => { reduit = e.matches; if (reduit && enseigne) enseigne.fini(); Gs = G; chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6))); demande(); });
+  if (mq.addEventListener) mq.addEventListener('change', (e) => { reduit = e.matches && !mouvementVoulu; if (reduit && enseigne) enseigne.fini(); Gs = G; chPrep = -1; prepare(Math.floor(borne(G, 0, N - 1e-6))); demande(); });
 
   if (!reduit && !eco()) enseigne = creeEnseigne();
+
+  // le bouton de l'accueil et celui du pied de page, pour ceux dont l'appareil coupe les animations : la page repart avec leur choix
+  const choisitMouvement = (oui) => { try { if (oui) localStorage.setItem('twott-mouvement', 'oui'); else localStorage.removeItem('twott-mouvement'); } catch (_) {} location.reload(); };
+  $('mouvement').querySelector('button').addEventListener('click', () => choisitMouvement(true));
+  $('sansMouvement').addEventListener('click', () => choisitMouvement(false));
+  const montreMouvement = () => { $('mouvement').hidden = !reduit; $('sansMouvement').hidden = !(mq.matches && mouvementVoulu); };
+  montreMouvement(); if (mq.addEventListener) mq.addEventListener('change', montreMouvement);
 
   // d'abord les petites images du dehors, pour afficher vite
   if (!filmPossible) for (const nom of ['ciel', 'chateau', 'halo']) charge(nom, 0);
